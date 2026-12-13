@@ -1,3 +1,6 @@
+[![Python MCP QA Pipeline](https://github.com/zenglingni/flomo-mcp-project-python/actions/workflows/python-ci.yml/badge.svg)](https://github.com/zenglingni/flomo-mcp-project-python/actions/workflows/python-ci.yml)
+
+
 这是一份为你量身定制的、**面向大厂高薪测开岗位**的 Python 版 `README.md`。
 
 它完美保留了你 TypeScript 版本中的“双轨制”与“L1-L4 测试金字塔”的核心思想，同时突出了 Python 生态（`pytest`、`asyncio`、`unittest.mock`）的工程实践。
