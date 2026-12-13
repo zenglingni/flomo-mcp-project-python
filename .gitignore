@@ -1,0 +1,24 @@
+# Python 编译产物
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 测试与覆盖率缓存
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 敏感环境变量
+.env
+.env.local
+
+# 本地测试生成的抓包文件
+test_trace.jsonl
+
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# 系统文件
+.DS_Store
