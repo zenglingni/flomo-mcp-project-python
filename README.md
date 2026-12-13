@@ -21,7 +21,14 @@
 
 本项目是一个面向 AI 大模型生态的 **Model Context Protocol (MCP) 服务端应用 (Python 版)**。它允许大模型通过标准化的工具调用（Tool Calling）能力，安全、稳定地与 [Flomo](https://flomoapp.com/) 笔记进行无缝交互。
 
+
 **核心价值**：本项目不仅是业务代码的堆砌，更体现了高级测试开发工程师的工程思维。我们利用 Python 生态的强大测试框架（`pytest` + `asyncio`），从零构建了一套覆盖**业务逻辑、异步通信、物理进程管道与 JSON-RPC 协议时序**的工业级 L1-L4 质量保障体系。
+
+### 🧠 真实的 ReAct Agent 调度引擎 (Agent Client)
+本项目不仅实现了 MCP Server，还提供了一个基于 DeepSeek 驱动的全功能 Agent 客户端 (`src/agent_client.py`)。
+- **自主规划与多步调用**：大模型可根据复杂指令自主决定调用顺序（例如：先搜索，再根据结果读取详情，最后写入新笔记）。
+- **Function Calling 闭环**：自动将 MCP 工具转化为大模型可识别的 Schema，并完整实现“意图识别 -> 工具调度 -> 结果反哺 -> 最终总结”的推理循环。
+- **优雅的异常隔离**：完美处理大模型 API 报错与 MCP 工具执行失败，确保多进程异步通信的绝对稳定。
 
 ## 🏗️ 核心架构 (Architecture)
 
@@ -161,4 +168,42 @@ tests/test_e2e.py::test_e2e_handshake_and_call PASSEDRunning teardown with pytes
 ✅ **PASS：协议校验全部通过**
 (base) zengzini@zengzinideMacBook-Air flomo-mcp-project-python % python tests/check_trace.py test_trace.jsonl
 ✅ **PASS：协议校验全部通过**
+(base) zengzini@zengzinideMacBook-Air flomo-mcp-project-python % 
+
+(base) zengzini@zengzinideMacBook-Air flomo-mcp-project-python % python src/agent_client.py
+⏳ 正在启动 MCP Server 并建立通信管道...
+✅ MCP Server 已就绪！
+[12/13/26 21:38:55] INFO     Processing request of type ListToolsRequest                                   server.py:733
+🔧 已加载 4 个工具: ['write_note', 'search_note', 'read_note', 'delete_note']
+
+👤 用户提问: 帮我搜一下关于 MCP 的笔记，如果有的话，再帮我写一条新笔记，内容是：Agent 通信测试成功，标签 #AI
+
+🧠 正在等待大模型思考...
+
+🔨 大模型决定调用工具: [search_note]
+📦 传入参数: {'keyword': 'MCP'}
+[12/13/26 21:38:58] INFO     Processing request of type CallToolRequest                                    server.py:733
+✅ MCP Server 返回: Found 1 notes.
+
+🧠 正在等待大模型思考...
+
+🔨 大模型决定调用工具: [read_note]
+📦 传入参数: {'id': 1}
+                    INFO     Processing request of type CallToolRequest                                    server.py:733
+✅ MCP Server 返回: Note Details: {'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}
+
+🧠 正在等待大模型思考...
+
+🔨 大模型决定调用工具: [write_note]
+📦 传入参数: {'content': 'Agent 通信测试成功，标签 #AI'}
+[12/13/26 21:38:59] INFO     Processing request of type CallToolRequest                                    server.py:733
+✅ MCP Server 返回: Write success: {'success': True, 'message': 'mock写入成功'}
+
+🧠 正在等待大模型思考...
+
+✨ Agent 最终回答:
+完成了：
+
+1. **搜索 MCP** — 找到 1 条笔记（#1）：「今天学习了 MCP 协议 #AI」
+2. **写入新笔记** — 成功：「Agent 通信测试成功，标签 #AI」
 (base) zengzini@zengzinideMacBook-Air flomo-mcp-project-python % 
