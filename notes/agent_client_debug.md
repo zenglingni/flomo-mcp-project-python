@@ -1,5 +1,10 @@
 # Flomo-MCP-Python | 基于 MCP 协议的 ReAct AI Agent 与全链路质量保障体系
 
+> **⚠️ 重构说明**：Agent 逻辑已全部收敛到 `src/agent_client.py`，原先的
+> `agent_client_debug.py` / `agent_host_client.py` / `agent_hallucination_client.py` 已删除。
+> 需要查看全量报文时改用 `python src/agent_client.py --debug`。
+> 以下为历史记录，命令以本说明为准。
+
 ### 🏆 今晚项目核心总结
 
 1.  **从“死”的协议到“活”的 Agent**：你成功将 DeepSeek 接入 MCP 生态，跑通了 ReAct 循环（思考 -> 调用工具 -> 结果反哺 -> 再思考）。大模型能自主决定“先搜索、再读取、最后写入”，这已经是标准的商业级 AI 应用底座。
@@ -78,7 +83,7 @@ FLOMO_API_URL=https://flomoapp.com/iwh/xxx/xxx/
 ```bash
 python src/agent_client.py
 ```
-*(如果你需要看到底层的 JSON 报文流转，可以运行 `python src/agent_client_debug.py`)*
+*(如果你需要看到底层的 JSON 报文流转，可以运行 `python src/agent_client.py --debug`)*
 
 ### 3. 运行全量自动化测试矩阵
 ```bash
@@ -112,7 +117,7 @@ python tests/check_trace.py test_trace.jsonl
 复制上面的 README，替换掉你 Python 项目里的 `README.md`，然后执行：
 
 ```bash
-git add README.md src/agent_client.py src/agent_client_debug.py
+git add README.md src/agent_client.py
 git commit -m "feat: add real ReAct agent client and observability debug tools"
 git push origin main
 ```

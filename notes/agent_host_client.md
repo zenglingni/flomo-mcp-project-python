@@ -1,3 +1,8 @@
+> **⚠️ 重构说明**：Agent 逻辑已全部收敛到 `src/agent_client.py`，原先的
+> `agent_client_debug.py` / `agent_host_client.py` / `agent_hallucination_client.py` 已删除。
+> 需要查看全量报文时改用 `python src/agent_client.py --debug`。
+> 以下为历史记录，命令以本说明为准。
+
 这是一份为你这个跨语言、全栈、带底层协议与高阶测试架构的“王炸项目”量身定制的详细 `README.md`。
 
 你可以直接把它保存到你的 GitHub 仓库根目录，这会是你简历上最亮眼的门面。
@@ -42,7 +47,7 @@
 ## ✨ 核心特性 (Features)
 
 *   **真实的 ReAct 自主规划**：大模型可根据复合指令动态串联工具。例如：面对“搜笔记并写入新笔记”，大模型会自主按序调用 `search_note` -> `read_note` -> `write_note`，实现复杂的 AI 任务编排。
-*   **全链路可观测性 (Observability)**：自研全量报文调试工具（`agent_client_debug.py`），可将 LLM 的 HTTP 报文与 MCP 的 JSON-RPC 报文在终端完美格式化打印，彻底解决 Agent 异步通信的排查痛点。
+*   **全链路可观测性 (Observability)**：自研全量报文调试模式（`agent_client.py --debug`），可将 LLM 的 HTTP 报文与 MCP 的 JSON-RPC 报文在终端完美格式化打印，彻底解决 Agent 异步通信的排查痛点。
 *   **双轨制通信实现**：除了使用官方 SDK，还提供了**零依赖纯手写**的 Raw Server/Client（直接操作 `stdin/stdout` 与 `readline`），展示对底层报文分包与协议生命周期的绝对掌控。
 
 ## 🧪 高阶测试矩阵 (The Testing Matrix)
@@ -65,8 +70,7 @@ flomo-mcp-project/
 ├── src/
 │   ├── flomo.py                 # Service 层：真实 API 与内存 Mock
 │   ├── server.py                # MCP Server 入口（FastMCP）
-│   ├── agent_client.py          # ReAct Agent 调度器（集成 DeepSeek）
-│   └── agent_client_debug.py    # 全链路报文可视化调试版 Agent
+│   ├── agent_client.py          # ReAct Agent 调度器（集成 DeepSeek，--debug 打印全量报文）
 ├── tests/
 │   ├── test_controller.py       # L1 测试：路由与参数校验
 │   ├── test_service.py          # L2 测试：业务逻辑单测
@@ -94,7 +98,7 @@ FLOMO_API_URL=https://flomoapp.com/iwh/xxx/xxx/
 ```bash
 python src/agent_client.py
 ```
-*(如果你需要看到底层的 JSON 报文流转，可以运行 `python src/agent_client_debug.py`)*
+*(如果你需要看到底层的 JSON 报文流转，可以运行 `python src/agent_client.py --debug`)*
 
 ### 3. 运行全量自动化测试矩阵
 ```bash

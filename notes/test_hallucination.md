@@ -1,3 +1,25 @@
+> **⚠️ 重构说明**：本文是当时的操作记录，其中的“拆文件”方案已回滚。
+> 现在 Agent 只有 `src/agent_client.py` 一份实现（`run_agent(user_query, max_steps, debug)`），
+> `tests/test_hallucination.py` 直接 `from src.agent_client import run_agent`，
+> patch 目标为 `src.agent_client.llm_client.chat.completions.create`。下文命令请勿再执行。
+
+收到！将 `agent_client.py` 重命名为 `agent_hallucination_client.py`，这个命名更能体现它的用途（专门用于幻觉测试场景）。
+
+同时，**请务必修改 `tests/test_hallucination.py` 里的 import 语句**，否则会报 `ModuleNotFoundError`。
+
+---
+
+### 📂 第一步：终端执行重命名
+
+```bash
+mv src/agent_client.py src/agent_hallucination_client.py
+```
+
+---
+
+### 📄 第二步：覆盖 `src/agent_hallucination_client.py`
+
+```python
 """
 @file agent_hallucination_client.py
 @desc 可测试的 Agent 客户端（幻觉测试专用版）。
@@ -176,3 +198,106 @@ async def run_agent(
 # ============================================================================
 if __name__ == "__main__":
     asyncio.run(run_agent())
+```
+
+---
+
+### 📄 第三步：修改 `tests/test_hallucination.py` 的 import 路径
+
+**重构后这一步已不需要**：Agent 只有 `src/agent_client.py` 一个实现，测试里保持
+
+```python
+from src.agent_client import run_agent
+```
+
+即可，同时把 patch 目标写成 `src.agent_client.llm_client.chat.completions.create`。
+
+---
+
+### 🚀 第四步：运行验证
+
+```bash
+# 1. 清理缓存
+rm -rf .pytest_cache tests/__pycache__ src/__pycache__
+
+# 2. 运行所有测试
+pytest tests/test_hallucination.py -v -s
+```
+
+---
+
+### 🎙️ 面试绝杀：为什么最终又合并回一个文件
+
+如果面试官问：**“你这个项目里为什么只有一份 Agent 实现？”**
+
+> “因为生产版、调试版、宿主版、幻觉测试版这四份客户端的 ReAct 循环是逐行重复的，
+> 维护成本远大于拆分带来的收益。最后我把它合并成 `agent_client.py` 里的一个函数：
+> `run_agent(user_query, max_steps=5, debug=False)`。
+> - 测试通过 `user_query` / `max_steps` 注入幻觉场景，不必另开文件；
+> - 调试通过 `debug=True` 打开全量报文打印；
+> - `max_steps` 本身就是 Loop Detection，防止大模型陷入死循环。
+>
+> 关注点分离没有丢，只是从文件级下沉到了参数级——逻辑只有一份，入口靠参数区分。”
+
+---
+
+### 🎯 幻觉测试的完整闭环总结
+
+现在你的项目里，幻觉测试的调用链是这样闭环的：
+
+```text
+[tests/test_hallucination.py] (Mock LLM 返回幻觉 tool_calls)
+        ↓
+[src/agent_client.py] (真实执行工具调用，捕获异常)
+        ↓
+[src/server.py] (MCP Server 拦截不存在的工具/缺失参数)
+        ↓
+[src/agent_client.py] (把 Error 反哺给 messages)
+        ↓
+[tests/test_hallucination.py] (断言 messages 里包含 Error 信息)
+```
+测试结果：
+(base) zengzini@zengzinideMacBook-Air flomo-mcp-project-python % pytest tests/test_hallucination.py -v -s
+================================================= test session starts ==================================================
+platform darwin -- Python 3.12.12, pytest-9.2.0, pluggy-1.6.0 -- /opt/homebrew/Caskroom/miniforge/base/bin/python3.12
+cachedir: .pytest_cache
+rootdir: /Users/zengzini/mcp/flomo-mcp-project-python
+configfile: pytest.ini
+plugins: platformdirs-4.14.8, langsmith-0.16.0, anyio-4.12.1, Faker-40.37.0, deepeval-4.3.4, repeat-0.9.4, xdist-3.8.0, mcp-agent-test-0.1.0, rerunfailures-16.7, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 2 items                                                                                                      
+
+tests/test_hallucination.py::test_hallucination_wrong_tool_name /Users/zengzini/.local/lib/python3.12/site-packages/pydantic_settings/sources/utils.py:51: IncompleteFieldDefinitionWarning: Field 'lifespan' has an incomplete definition: its annotation contains an unresolved forward reference, so settings sources may fail to correctly resolve its value. Call `model_rebuild()` on the model where the field is defined, once all the referenced types are defined.
+  warnings.warn(  # noqa: B028  (called from many sources at differing depths, so no stacklevel is correct)
+[12/14/26 16:34:59] INFO     Processing request of type ListToolsRequest                                   server.py:551
+🔨 准备调用工具: drop_database
+                    INFO     Processing request of type CallToolRequest                                    server.py:551
+✅ 工具返回: Unknown tool: drop_database
+
+✨ Agent 最终回答:
+抱歉，我刚才想调用一个不存在的工具。
+
+✅ 成功拦截幻觉工具，反哺报文: Unknown tool: drop_database
+PASSED
+tests/test_hallucination.py::test_hallucination_missing_params /Users/zengzini/.local/lib/python3.12/site-packages/pydantic_settings/sources/utils.py:51: IncompleteFieldDefinitionWarning: Field 'lifespan' has an incomplete definition: its annotation contains an unresolved forward reference, so settings sources may fail to correctly resolve its value. Call `model_rebuild()` on the model where the field is defined, once all the referenced types are defined.
+  warnings.warn(  # noqa: B028  (called from many sources at differing depths, so no stacklevel is correct)
+[12/14/26 16:35:00] INFO     Processing request of type ListToolsRequest                                   server.py:551
+🔨 准备调用工具: write_note
+                    INFO     Processing request of type CallToolRequest                                    server.py:551
+✅ 工具返回: Error executing tool write_note: 1 validation error for write_noteArguments
+content
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/missing
+
+✨ Agent 最终回答:
+我漏了参数，下次一定补上。
+
+✅ 成功拦截缺失参数，反哺报文: Error executing tool write_note: 1 validation error for write_noteArguments
+content
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/missing
+PASSEDRunning teardown with pytest sessionfinish...
+
+
+================================================== 2 passed in 0.77s ===================================================
+(base) zengzini@zengzinideMacBook-Air flomo-mcp-project-python % 

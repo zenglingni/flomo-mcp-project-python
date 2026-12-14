@@ -23,12 +23,18 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+
+    # 💡 静态检查门禁：规则集固定在 ruff.toml，避免本地/CI 结果不一致
+    - name: Lint (ruff)
+      run: |
+        ruff check src tests
 
     # 💡 L1 / L2 / L3 测试矩阵：包含 Controller 单测、Service 单测、E2E 子进程通信
+    # --cov-fail-under=90 是质量红线（当前实际 100%），用于拦截覆盖率回退
     - name: Run Pytest Matrix
       run: |
-        pytest tests/ -v
+        pytest tests/ -v --cov=src --cov-report=term-missing --cov-fail-under=90
 
     # 💡 L4 独立门禁校验：读取测试生成的 trace 文件，校验 MCP 协议时序
     - name: Run Trace Protocol Validation

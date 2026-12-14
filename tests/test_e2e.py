@@ -2,14 +2,19 @@
 @file test_e2e.py
 @desc L3 E2E 集成测试。通过 subprocess 启动真实 Server 进程进行 Stdio 通信。
 """
-import pytest
-import subprocess
+import asyncio
 import json
 import os
-import asyncio
+import sys
+
+import pytest
+
 from .check_trace import validate_trace
 
-TRACE_FILE = "test_trace.jsonl"
+# 💡 用绝对路径定位被测脚本与抓包文件，保证从任意目录运行都一致
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SERVER_SCRIPT = os.path.join(PROJECT_ROOT, "src", "server.py")
+TRACE_FILE = os.path.join(PROJECT_ROOT, "test_trace.jsonl")
 
 @pytest.mark.asyncio
 async def test_e2e_handshake_and_call():
@@ -20,10 +25,11 @@ async def test_e2e_handshake_and_call():
     # 拉起真实的 Python Server 进程
     env = os.environ.copy()
     env["FLOMO_API_URL"] = "https://mock.test"
-    env["PYTHONPATH"] = os.getcwd() + os.pathsep + env.get("PYTHONPATH", "")
-    
+    env["PYTHONPATH"] = PROJECT_ROOT + os.pathsep + env.get("PYTHONPATH", "")
+
+    # 💡 用 sys.executable 而不是裸 "python"，避免 CI 里 PATH 指向别的解释器
     process = await asyncio.create_subprocess_exec(
-        "python", "src/server.py",
+        sys.executable, SERVER_SCRIPT,
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
@@ -72,7 +78,9 @@ async def test_e2e_handshake_and_call():
         # 3. tools/list
         await send({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         res = await recv()
-        assert len(res["result"]["tools"]) == 4
+        # 💡 断言"至少包含"这四个工具：新增工具不会让用例变红，删工具依然会被拦住
+        tool_names = {tool["name"] for tool in res["result"]["tools"]}
+        assert {"write_note", "search_note", "read_note", "delete_note"} <= tool_names
 
         # 4. tools/call
         await send({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "search_note", "arguments": {"keyword": "MCP"}}})

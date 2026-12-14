@@ -1,5 +1,5 @@
-import sys
 import os
+import sys
 
 # 💡 核心修复 1：动态将项目根目录加入 sys.path
 # 这样无论是用 `pytest` 运行，还是直接用 `python tests/test_hallucination.py` 运行，
@@ -9,16 +9,17 @@ project_root = os.path.dirname(current_dir)
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-import pytest
-import json
-from unittest.mock import patch, MagicMock, AsyncMock
-
-# 💡 导入被测试的真实 Agent 执行函数
-# 注意：这里导入的是重命名后的 agent_hallucination_client
-from src.agent_hallucination_client import run_agent
 
 # 💡 核心修复 2：屏蔽部分烦人的警告（如 Pydantic 内部的 field 定义警告）
 import warnings
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
+# 💡 导入被测试的真实 Agent 执行函数
+# 注意：Agent 逻辑已统一收敛到 agent_client.py，其余 *client*.py 仅是同名入口
+from src.agent_client import run_agent
+
 warnings.filterwarnings("ignore")
 
 
@@ -28,7 +29,7 @@ warnings.filterwarnings("ignore")
 # 如果你只用 @patch 替换它，生成的是普通 MagicMock 对象。
 # 当代码执行到 `await response` 时，会报错 "object MagicMock can't be used in 'await' expression"。
 # 因此，必须加上 new_callable=AsyncMock，告诉 Python："请帮我替换成一个异步的假方法！"
-@patch("src.agent_hallucination_client.llm_client.chat.completions.create", new_callable=AsyncMock)
+@patch("src.agent_client.llm_client.chat.completions.create", new_callable=AsyncMock)
 async def test_hallucination_wrong_tool_name(mock_llm_create):
     """
     测试场景 1：大模型幻觉，调用了不存在的工具名 (drop_database)。
@@ -97,7 +98,7 @@ async def test_hallucination_wrong_tool_name(mock_llm_create):
 
 @pytest.mark.asyncio
 # 同样使用 AsyncMock 修复 await 报错
-@patch("src.agent_hallucination_client.llm_client.chat.completions.create", new_callable=AsyncMock)
+@patch("src.agent_client.llm_client.chat.completions.create", new_callable=AsyncMock)
 async def test_hallucination_missing_params(mock_llm_create):
     """
     测试场景 2：大模型幻觉，调用了正确的工具，但缺少必填参数。

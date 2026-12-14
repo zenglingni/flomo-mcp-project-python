@@ -1,131 +1,306 @@
 """
 @file agent_client.py
-@desc 真实的 AI Agent 客户端。
-核心原理：
-1. 使用 MCP 官方 SDK 拉起本地的 MCP Server 子进程。
-2. 获取 Server 提供的工具列表（Tools），并转换为 OpenAI 标准格式。
-3. 将用户的自然语言输入 + 工具列表发给 DeepSeek 大模型。
-4. 接收大模型的 tool_calls（工具调用意图），通过 MCP Client 执行真实工具。
-5. 将执行结果反哺给大模型，直到大模型生成最终自然语言回答（ReAct 闭环）。
+@desc ReAct Agent 客户端（项目里唯一的 Agent 实现）。
+
+一次 run_agent 调用会走完下面这条完整链路：
+    用户指令
+      → 拉起 MCP Server 子进程（stdio 管道）
+      → 握手 initialize，拉取 tools/list
+      → 把 MCP 工具转成 OpenAI Function Calling 格式
+      → 请求 DeepSeek，拿到 tool_calls
+      → 通过 MCP 执行真实工具，把结果反哺给大模型
+      → 直到大模型不再调工具，输出最终回答（ReAct 闭环）
+
+设计约束：
+1. 全异步。MCP 的 stdio 管道和 LLM 的 HTTP 请求共用同一个事件循环，
+   任何同步阻塞调用都会把管道卡死，所以客户端、管道、工具调用全部用 async。
+2. 失败不崩溃。大模型是"不可信输入源"，它的返回可能出现空 choices、非法 JSON 参数、
+   调用不存在的工具，这些都必须被降级成可读文本，而不是让整个 Agent 抛异常退出。
 """
-import os
-import sys
 import asyncio
 import json
-from dotenv import load_dotenv
-from openai import AsyncOpenAI
+import os
+import sys
+from pathlib import Path
+from typing import Any
 
-# 💡 核心导入：MCP SDK 客户端相关模块
+from dotenv import load_dotenv
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from openai import AsyncOpenAI
+from openai.types.chat import ChatCompletionMessage
 
-# 加载 .env 中的环境变量
+# 加载 .env 中的环境变量（DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL / FLOMO_API_URL 等）
 load_dotenv()
 
-# 初始化 DeepSeek 客户端（兼容 OpenAI 协议）
+# ============================================================================
+# 1. 常量与全局客户端
+# ============================================================================
+# 💡 用绝对路径定位 Server 入口：无论从项目根目录还是任意子目录启动，都能找到它
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SERVER_PATH = PROJECT_ROOT / "src" / "server.py"
+
+# 💡 演示/测试统一走 mock 地址，避免 Agent 运行时往真实 flomo 写入脏数据
+MOCK_API_URL = "https://mock.test"
+
+DEFAULT_QUERY = (
+    "帮我搜一下关于 MCP 的笔记，如果有的话，再帮我写一条新笔记，"
+    "内容是：Agent 通信测试成功，标签 #AI"
+)
+
+# DeepSeek 完全兼容 OpenAI 协议，因此直接复用 AsyncOpenAI。
+# 💡 必须用 AsyncOpenAI：同步客户端会阻塞事件循环，导致 MCP 管道通信死锁。
 llm_client = AsyncOpenAI(
     api_key=os.getenv("DEEPSEEK_API_KEY", "sk-xxx"),
-    base_url=os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
+    base_url=os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
 )
 MODEL_NAME = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 
-async def run_agent():
-    # 1. 配置如何启动 MCP Server 子进程
-    server_params = StdioServerParameters(
-        command="python",
-        args=["src/server.py"],
-        env={
-            **os.environ,
-            # 强制使用 mock 测试地址，避免 Agent 跑测试时往真实 flomo 乱写数据
-            "FLOMO_API_URL": "https://mock.test" 
-        }
+
+def print_json(title: str, data: dict) -> None:
+    """把完整报文格式化打印到终端，仅在 debug 模式调用。
+
+    :param title: 报文标题，用于在长日志里快速定位阶段
+    :param data:  待打印的字典（HTTP 报文或 JSON-RPC 报文）
+    """
+    print(f"\n{'=' * 15} 📨 {title} {'=' * 15}")
+    # ensure_ascii=False 保证中文正常显示（否则会变成 \uXXXX 乱码）
+    print(json.dumps(data, indent=2, ensure_ascii=False))
+    print("=" * 50)
+
+
+# ============================================================================
+# 2. 内部工具函数（把长流程拆成可单独理解、可单独测试的小步骤）
+# ============================================================================
+def _build_server_params() -> StdioServerParameters:
+    """构造"如何启动 MCP Server 子进程"的参数。
+
+    用 sys.executable 而不是裸 "python"，保证 CI 里启动的就是当前解释器；
+    env 里显式注入 FLOMO_API_URL，覆盖 .env 中的真实地址。
+
+    :return: 供 stdio_client 使用的启动参数
+    """
+    return StdioServerParameters(
+        command=sys.executable,
+        args=[str(SERVER_PATH)],
+        env={**os.environ, "FLOMO_API_URL": MOCK_API_URL},
     )
 
-    print("⏳ 正在启动 MCP Server 并建立通信管道...")
-    
-    # 2. 建立与 Server 的物理通信管道
-    async with stdio_client(server_params) as (read_stream, write_stream):
+
+def _to_openai_tools(mcp_tools: list[Any]) -> list[dict[str, Any]]:
+    """把 MCP 的工具定义转成 OpenAI Function Calling 需要的结构。
+
+    MCP 返回的是 pydantic 模型，其中 inputSchema 本身就是标准 JSON Schema，
+    因此可以直接搬到 parameters 字段，大模型据此生成调用参数。
+
+    :param mcp_tools: session.list_tools() 返回的 pydantic 工具列表
+    :return: OpenAI tools 数组
+    """
+    return [
+        {
+            "type": "function",
+            "function": {
+                "name": tool.name,
+                # description 可能为 None，统一兜底成空串，避免下游做二次判空
+                "description": tool.description or "",
+                "parameters": tool.inputSchema,
+            },
+        }
+        for tool in mcp_tools
+    ]
+
+
+async def _ask_llm(
+    messages: list[dict],
+    tools: list[dict[str, Any]],
+    debug: bool,
+) -> ChatCompletionMessage | None:
+    """请求一次大模型。
+
+    边界处理：
+    - HTTP 层异常（断网、402 欠费、限流）：打印后返回 None，由调用方结束循环。
+    - 返回体 choices 为空（部分代理/网关异常时会这样）：同样返回 None，
+      否则继续取 choices[0] 会抛 IndexError，把整个 ReAct 循环带崩。
+
+    :return: 大模型的 message 对象；任何异常情况返回 None
+    """
+    payload = {
+        "model": MODEL_NAME,
+        "messages": messages,   # 完整历史：大模型无状态，每次都全量发送
+        "tools": tools,         # 告诉大模型有哪些工具可调
+        "tool_choice": "auto",  # auto：由大模型自主决定是否调用工具
+    }
+    if debug:
+        print_json("Agent -> DeepSeek (HTTP Request)", payload)
+
+    try:
+        response = await llm_client.chat.completions.create(**payload)
+    except Exception as e:
+        # 💡 不在这里兜底的话，402 欠费/断网会引发 anyio TaskGroup 崩溃，堆栈极难读
+        print(f"❌ API 请求失败: {e}")
+        return None
+
+    if not response.choices:
+        print("❌ API 返回了空 choices，无法解析大模型意图")
+        return None
+
+    llm_msg = response.choices[0].message
+    if debug:
+        print_json("DeepSeek -> Agent (HTTP Response)", llm_msg.model_dump())
+    return llm_msg
+
+
+async def _execute_tool(session: ClientSession, tool_call: Any, debug: bool) -> str:
+    """通过 MCP 管道执行一次工具调用，返回可反哺给大模型的文本。
+
+    业务异常不会中断协议连接，而是被包装成 "Error: ..." 文本返回，
+    这样大模型能看到错误并自我纠错（这也是幻觉测试的核心断言点）。
+
+    边界处理（大模型输出不可信，三种情况都必须降级而不是抛出）：
+    1. arguments 不是合法 JSON → 返回参数解析错误
+    2. 工具不存在 / 参数校验失败 → MCP SDK 抛异常，捕获后返回
+    3. 工具成功但返回空 content → 返回空内容提示，避免 IndexError
+
+    :return: 工具输出文本，或 "Error: ..." 形式的错误文本
+    """
+    fn_name = tool_call.function.name
+
+    # 💡 坑点：大模型返回的 arguments 是 JSON 字符串（偶尔还是 None 或非法 JSON），
+    # 必须先反序列化；解析失败时只降级本次调用，不影响整个 Agent。
+    try:
+        fn_args = json.loads(tool_call.function.arguments or "{}")
+    except json.JSONDecodeError as e:
+        error_text = f"Error: 工具参数不是合法 JSON: {e}"
+        print(f"❌ {error_text}")
+        return error_text
+
+    if debug:
+        print_json(
+            "Agent -> MCP Server (tools/call Request)",
+            {
+                "jsonrpc": "2.0",
+                "id": tool_call.id,  # id 用于请求/响应配对
+                "method": "tools/call",
+                "params": {"name": fn_name, "arguments": fn_args},
+            },
+        )
+    else:
+        print(f"\n🔨 调用工具: [{fn_name}] 参数: {fn_args}")
+
+    try:
+        tool_result = await session.call_tool(fn_name, fn_args)
+    except Exception as e:
+        error_text = f"Error: {str(e)}"
+        print(f"❌ 工具执行失败: {error_text}")
+        return error_text
+
+    # MCP 的 content 是数组（可能含 text/image），这里只取第一个文本块
+    if not tool_result.content:
+        error_text = "Error: 工具返回内容为空"
+        print(f"❌ {error_text}")
+        return error_text
+
+    result_text = tool_result.content[0].text
+    print(f"✅ MCP Server 返回: {result_text}")
+    return result_text
+
+
+# ============================================================================
+# 3. ReAct 主循环
+# ============================================================================
+async def run_agent(
+    user_query: str = DEFAULT_QUERY,
+    max_steps: int = 5,
+    debug: bool = False,
+) -> str | None:
+    """运行 ReAct 模式的 Agent 循环，返回大模型的最终回答文本。
+
+    :param user_query: 用户指令。单测会注入它来模拟各种幻觉场景。
+    :param max_steps:  最大推理步数，充当 Loop Detection 刹车，防止死循环。
+    :param debug:      是否打印 LLM HTTP 报文与 MCP JSON-RPC 报文。
+    :return: 大模型的最终自然语言回答；API 失败或跑满步数时返回 None。
+    """
+    if debug:
+        print("⏳ 正在启动 MCP Server 并建立通信管道...")
+
+    final_answer: str | None = None
+
+    # 建立与 Server 的物理通信管道：read_stream 读子进程 stdout，write_stream 写 stdin
+    async with stdio_client(_build_server_params()) as (read_stream, write_stream):
+        # ClientSession 负责 JSON-RPC 2.0 报文的拼装与解析
         async with ClientSession(read_stream, write_stream) as session:
-            # 初始化 MCP 协议握手
-            await session.initialize()
-            print("✅ MCP Server 已就绪！")
-
-            # 3. 获取 Server 提供的工具列表
-            mcp_tools_resp = await session.list_tools()
-            
-            # 将 MCP 的工具 Schema 转换为 DeepSeek (OpenAI) 认识的 Function Calling 格式
-            openai_tools = []
-            for tool in mcp_tools_resp.tools:
-                openai_tools.append({
-                    "type": "function",
-                    "function": {
-                        "name": tool.name,
-                        "description": tool.description or "",
-                        "parameters": tool.inputSchema
-                    }
-                })
-            
-            print(f"🔧 已加载 {len(openai_tools)} 个工具: {[t['function']['name'] for t in openai_tools]}")
-
-            # ================================================================
-            # 4. 开启多轮对话与 ReAct 循环
-            # ================================================================
-            user_query = "帮我搜一下关于 MCP 的笔记，如果有的话，再帮我写一条新笔记，内容是：Agent 通信测试成功，标签 #AI"
-            print(f"\n👤 用户提问: {user_query}")
-            
-            messages = [{"role": "user", "content": user_query}]
-
-            while True:
-                print("\n🧠 正在等待大模型思考...")
-                # 请求 DeepSeek，并带上工具列表
-                response = await llm_client.chat.completions.create(
-                    model=MODEL_NAME,
-                    messages=messages,
-                    tools=openai_tools,
-                    tool_choice="auto"
+            # ---- 步骤 1：协议握手 ----
+            init_result = await session.initialize()
+            if debug:
+                print_json(
+                    "MCP Server -> Agent (initialize Response)",
+                    {
+                        "serverInfo": {
+                            "name": init_result.serverInfo.name,
+                            "version": init_result.serverInfo.version,
+                        }
+                    },
                 )
 
-                llm_msg = response.choices[0].message
-                # 必须把大模型的回复塞回上下文，维持对话记忆
+            # ---- 步骤 2：拉取工具列表并转换格式 ----
+            mcp_tools = (await session.list_tools()).tools
+            openai_tools = _to_openai_tools(mcp_tools)
+
+            if debug:
+                print_json(
+                    "MCP Server -> Agent (tools/list Response)",
+                    {
+                        "tools": [
+                            {
+                                "name": t.name,
+                                "description": t.description,
+                                "inputSchema": t.inputSchema,
+                            }
+                            for t in mcp_tools
+                        ]
+                    },
+                )
+            else:
+                print(f"🔧 已加载 {len(openai_tools)} 个工具: {[t.name for t in mcp_tools]}")
+
+            # ---- 步骤 3：初始化对话记忆 ----
+            print(f"\n👤 用户提问: {user_query}")
+            messages: list[dict] = [{"role": "user", "content": user_query}]
+
+            # ---- 步骤 4：ReAct 循环（最多 max_steps 轮）----
+            for step in range(1, max_steps + 1):
+                print(f"\n🧠 第 {step} 轮思考中...")
+
+                llm_msg = await _ask_llm(messages, openai_tools, debug)
+                if llm_msg is None:
+                    break  # API 层失败，直接结束，不重试（避免无限打接口）
+
+                # 💡 必须把大模型的回复塞回上下文；调工具时其中包含 tool_calls 与 id
                 messages.append(llm_msg.model_dump())
 
-                # 如果大模型没有要求调用工具，说明思考结束，生成最终回答
+                # 退出条件：没有 tool_calls，说明大模型认为任务已完成
                 if not llm_msg.tool_calls:
-                    print(f"\n✨ Agent 最终回答:\n{llm_msg.content}")
+                    final_answer = llm_msg.content
+                    print(f"\n✨ Agent 最终回答:\n{final_answer}")
                     break
 
-                # ============================================================
-                # 5. 执行大模型请求的工具调用 (Function Calling)
-                # ============================================================
+                # 大模型可能一次要求调用多个工具，逐个执行并反哺结果
                 for tool_call in llm_msg.tool_calls:
-                    fn_name = tool_call.function.name
-                    fn_args = json.loads(tool_call.function.arguments)
-                    
-                    print(f"\n🔨 大模型决定调用工具: [{fn_name}]")
-                    print(f"📦 传入参数: {fn_args}")
-
-                    try:
-                        # 通过 MCP 客户端向 Server 发起真实调用
-                        tool_result = await session.call_tool(fn_name, fn_args)
-                        
-                        # 提取 Server 返回的文本内容
-                        result_text = tool_result.content[0].text
-                        print(f"✅ MCP Server 返回: {result_text}")
-
-                        # 💡 核心闭环：把工具执行结果反哺给大模型
-                        messages.append({
+                    result_text = await _execute_tool(session, tool_call, debug)
+                    messages.append(
+                        {
                             "role": "tool",
-                            "tool_call_id": tool_call.id,
-                            "content": result_text
-                        })
-                    except Exception as e:
-                        print(f"❌ 工具执行失败: {e}")
-                        # 如果工具报错，把错误信息也反哺给大模型，触发自我纠错
-                        messages.append({
-                            "role": "tool",
-                            "tool_call_id": tool_call.id,
-                            "content": f"Error: {str(e)}"
-                        })
+                            "tool_call_id": tool_call.id,  # 与请求配对，否则大模型会"失忆"
+                            "content": result_text,
+                        }
+                    )
+            else:
+                # 💡 for-else：循环跑满 max_steps 仍未 break，说明可能陷入死循环
+                print(f"⚠️ 达到最大推理步数({max_steps})，强制中断，防止死循环。")
 
-if __name__ == "__main__":
-    asyncio.run(run_agent())
+    return final_answer
+
+
+if __name__ == "__main__":  # pragma: no cover
+    # 直接运行即可发起一次真实对话；加 --debug 可看到完整报文流转
+    asyncio.run(run_agent(debug="--debug" in sys.argv))

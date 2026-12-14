@@ -29,6 +29,7 @@
 - **自主规划与多步调用**：大模型可根据复杂指令自主决定调用顺序（例如：先搜索，再根据结果读取详情，最后写入新笔记）。
 - **Function Calling 闭环**：自动将 MCP 工具转化为大模型可识别的 Schema，并完整实现“意图识别 -> 工具调度 -> 结果反哺 -> 最终总结”的推理循环。
 - **优雅的异常隔离**：完美处理大模型 API 报错与 MCP 工具执行失败，确保多进程异步通信的绝对稳定。
+- **可观测与可测试**：Agent 逻辑只有唯一实现，`python src/agent_client.py --debug` 打印 LLM 与 MCP 的全量报文；`max_steps` 兼作死循环保护；单测通过 `user_query` 注入幻觉场景。
 
 ## 🏗️ 核心架构 (Architecture)
 
@@ -60,12 +61,18 @@ source venv/bin/activate  # Windows 使用 venv\Scripts\activate
 
 # 安装依赖
 pip install -r requirements.txt
+
+# 开发/CI 额外依赖（ruff 静态检查 + pytest-cov 覆盖率）
+pip install -r requirements-dev.txt
 ```
 
 ### 2. 运行全量自动化测试
 ```bash
-# 运行 L1 / L2 / L3 自动化测试用例（含 E2E 抓包）
-pytest tests/ -v
+# 静态检查（规则集固定在 ruff.toml，保证本地与 CI 一致）
+ruff check src tests
+
+# 运行 L1 / L2 / L3 自动化测试用例（含 E2E 抓包与覆盖率门禁）
+pytest tests/ -v --cov=src --cov-report=term-missing --cov-fail-under=90
 ```
 
 ### 3. 运行独立的 L4 协议状态机门禁
@@ -80,12 +87,23 @@ python tests/check_trace.py test_trace.jsonl
 flomo-mcp-project-python/
 ├── src/
 │   ├── flomo.py            # Service层：真实 API + 内存 Mock
-│   └── server.py           # Controller层：FastMCP Server 实现
+│   ├── server.py           # Controller层：FastMCP Server 实现
+│   └── agent_client.py     # ReAct Agent 客户端（--debug 打印全量报文）
 ├── tests/
 │   ├── test_service.py     # L2 测试：Service 业务逻辑单测
 │   ├── test_controller.py  # L1 测试：Controller 路由与参数校验
+│   ├── test_delete_note.py # L1 测试：delete_note 工具（mock FlomoClient）
+│   ├── test_hallucination.py # 幻觉拦截测试：错误工具名 / 缺失参数
+│   ├── test_agent.py       # Agent 客户端单测：报文打印、工具执行、步数刹车
 │   ├── test_e2e.py         # L3 测试：真实子进程 Stdio 通信与抓包
 │   └── check_trace.py      # L4 测试：协议状态机校验器
+├── notes/                  # 项目笔记与历史操作记录（非代码）
+│   ├── 代码.md
+│   ├── agent_client_debug.md
+│   ├── agent_host_client.md
+│   └── test_hallucination.md
+├── ruff.toml               # Lint 规则集（本地与 CI 一致）
+├── requirements-dev.txt    # 开发/CI 依赖：ruff + pytest-cov
 ├── pytest.ini              # Pytest 路径与 Asyncio 配置
 ├── requirements.txt        # 项目依赖
 └── README.md
@@ -122,6 +140,7 @@ git push origin main
 ```
 
 测试结果：
+> ⚠️ 以下为重构前的历史终端输出，当时全量用例为 8 个；当前为 15 个用例（含 `test_delete_note.py`），最新结果请以第 2 步命令的实际输出为准。
 (base) zengzini@zengzinideMacBook-Air flomo-mcp-project-python % python tests/check_trace.py test_trace.jsonl
 ✅ **PASS：协议校验全部通过**
 (base) zengzini@zengzinideMacBook-Air flomo-mcp-project-python % pytest tests/test_service.py tests/test_controller.py -v
@@ -207,3 +226,31 @@ tests/test_e2e.py::test_e2e_handshake_and_call PASSEDRunning teardown with pytes
 1. **搜索 MCP** — 找到 1 条笔记（#1）：「今天学习了 MCP 协议 #AI」
 2. **写入新笔记** — 成功：「Agent 通信测试成功，标签 #AI」
 (base) zengzini@zengzinideMacBook-Air flomo-mcp-project-python % 
+
+项目名称：基于 MCP 协议的 AI Agent 调度引擎与全链路质量保障体系 (TS/Python 双栈)
+
+Agent 核心调度架构：独立开发基于 ReAct（Reasoning + Acting）模式的 Agent 客户端。深度集成 DeepSeek 大模型，实现从“意图识别 -> 工具选择 -> 参数解析 -> 结果反哺 -> 最终总结”的完整 Function Calling 闭环。
+自主多步规划能力：系统支持大模型根据复杂指令动态规划执行路径（如自主串联“搜索笔记 -> 读取详情 -> 写入新笔记”），实现高度智能化的任务编排。
+高可用异常隔离机制：针对大模型 API 网络异常（如 402/断网）与 MCP Server 业务异常，设计双层 try-catch 兜底。将错误信息标准化反哺给大模型触发自我纠错，确保异步事件循环不崩溃。
+DevOps 与协议一致性：手写基于状态机的 MCP 协议 Trace 校验器（L4），严苛校验通信时序与 ID 配对；在 CI 流水线中锁定底层 SDK 大版本（mcp<2.0.0），解决依赖漂移导致的跨平台构建失败问题。
+
+项目地址:
+https://github.com/zenglingni/flomo-mcp-project-python
+https://github.com/zenglingni/flomo-mcp-project-ts
+
+
+项目名称：基于 MCP 协议的 AI 助手服务端与全链路质量保障体系（TS/Python 双语言）
+技术栈： TypeScript, Python, MCP SDK, pytest, Vitest, asyncio, GitHub Actions, CI/CD
+
+项目描述：
+针对大模型 AI Agent（智能体）工具调用场景，独立从零开发了 MCP (Model Context Protocol) 服务端，并构建了覆盖“业务逻辑、网络、物理进程、通信协议”的 L1-L4 工业级自动化测试矩阵。
+
+核心职责与产出：
+底层协议掌控与架构设计：不仅熟练运用官方 SDK，更纯手工零依赖手写了基于 stdin/stdout 的原生 JSON-RPC 服务端与客户端，深入掌握流式报文分包、粘包处理与全双工管道通信机制。
+L1~L4 全链路测试基建：运用 unittest.mock (Python) 与 vi.mock (TS) 深度劫持底层路由，实现 0.05s 级零网络依赖的 Controller 单测；通过 asyncio 与 child_process 实现真实子进程 E2E 抓包通信。
+自研 L4 协议状态机门禁：独立开发 check_trace CLI 校验工具。通过状态机严格验证 MCP 通信的 INIT -> READY 时序、请求响应 ID 配对、及丢包检测，将此工具接入 CI 流水线，实现 100% 协议合规性阻断。
+DevOps 与工程化治理：搭建 GitHub Actions 自动化门禁，成功排查并解决跨平台依赖漂移（mcp<2 版本锁定）、Mac 与 Linux 底层原生绑定差异、以及多进程环境变量污染等深水区问题。
+
+项目地址:
+https://github.com/zenglingni/flomo-mcp-project-python
+https://github.com/zenglingni/flomo-mcp-project-ts

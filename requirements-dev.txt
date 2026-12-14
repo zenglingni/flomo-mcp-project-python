@@ -1,0 +1,5 @@
+# 开发/CI 专用依赖：运行 ruff 与覆盖率门禁
+-r requirements.txt
+
+ruff>=0.17.0
+pytest-cov>=6.0.0

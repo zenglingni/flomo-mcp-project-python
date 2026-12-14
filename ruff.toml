@@ -1,0 +1,11 @@
+# 固定的 lint 规则集，保证本地与 CI 行为一致（不依赖开发者主目录下的全局配置）
+target-version = "py311"
+line-length = 120
+
+[lint]
+# ruff 默认规则 + isort 导入排序
+select = ["E4", "E7", "E9", "F", "I"]
+
+[lint.per-file-ignores]
+# 测试文件需要在动态修改 sys.path 之后再导入项目模块，E402 属于预期行为
+"tests/*" = ["E402"]
