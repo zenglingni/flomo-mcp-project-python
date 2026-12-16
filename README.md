@@ -3,7 +3,7 @@
 [![Python MCP QA Pipeline](https://github.com/zenglingni/flomo-mcp-project-python/actions/workflows/python-ci.yml/badge.svg)](https://github.com/zenglingni/flomo-mcp-project-python/actions/workflows/python-ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![MCP](https://img.shields.io/badge/MCP-FastMCP-orange)
-![Coverage](https://img.shields.io/badge/Coverage-97%25-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-100%25-brightgreen)
 ![License](https://img.shields.io/badge/License-Not%20specified-lightgrey)
 
 基于 **Model Context Protocol (MCP)** 的 Flomo 笔记服务端，配套一个由 DeepSeek 驱动的 **ReAct Agent 客户端**，以及一套覆盖「业务逻辑 → 网络 → 物理进程 → 通信协议 → LLM 语义」的 L1-L5 测试、promptfoo 多版本评测与 CI 门禁。
@@ -48,7 +48,7 @@
 
 **质量保障**
 
-- 72 个用例，覆盖 L1 单元 / L2 Service / L3 E2E / L4 协议 / L5 LLM 语义五层
+- 74 个用例，覆盖 L1 单元 / L2 Service / L3 E2E / L4 协议 / L5 LLM 语义五层
 - 自研 L4 协议状态机校验器，可作为独立 CLI 门禁
 - L5 LLM Judge 四态判定（passed / failed / degraded / skipped），超时重试与降级不污染准确率
 - promptfoo 多版本评测：同一批用例横向对比 Agent 版本的功能覆盖、准确率、延迟与资源消耗
@@ -275,13 +275,13 @@ Agent 会**强制注入 `FLOMO_API_URL=https://mock.test`**，因此不会向真
 | L1 | `tests/test_controller.py` | 9 | 工具注册、参数透传、四个工具的异常包装 |
 | L1 | `tests/test_delete_note.py` | 5 | `delete_note` 成功 / 未找到 / 权限不足 / 非法 id / 未知异常 |
 | — | `tests/test_hallucination.py` | 2 | 错误工具名、缺失参数的幻觉拦截与错误反哺 |
-| — | `tests/test_agent.py` | 13 | Agent 辅助函数、LLM 与工具执行的异常边界、debug 全链路、步数刹车 |
+| — | `tests/test_agent.py` | 15 | Agent 辅助函数、异常边界、步数刹车、版本化参数与轨迹采集 |
 | L2 | `tests/test_service.py` | 16 | CRUD 边界、真实 HTTP 分支（`respx` 拦截）、Mock 库隔离 |
 | L3 | `tests/test_e2e.py` | 1 | 真实子进程 stdio 握手、`tools/list`、`tools/call`、trace 落盘 |
 | L4 | `tests/check_trace.py` | — | 协议状态机校验器（独立 CLI） |
 | L5 | `tests/test_llm_judge.py` | 24 | LLM Judge 四态判定、超时重试、降级隔离、报告兼容 |
 | L5 | `tests/test_mock_server.py` | 2 | 评估样本 mock server 冒烟 |
-| **合计** | | **72** | 语句覆盖率 97%（CI 红线 90%） |
+| **合计** | | **74** | 语句覆盖率 100%（CI 红线 90%） |
 
 ### L5 LLM Judge 语义评测
 

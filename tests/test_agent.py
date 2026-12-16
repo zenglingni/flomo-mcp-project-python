@@ -20,6 +20,7 @@
 2. _ask_llm：成功回传 message、API 异常返回 None、空 choices 返回 None。
 3. _execute_tool：成功、工具异常包装、非法 JSON 参数、content 为空。
 4. run_agent：debug 模式正常返回、API 失败立即退出、跑满 max_steps 刹车。
+5. run_agent 版本化参数：system_prompt 注入、allowed_tools 裁剪、trace 成功/错误标记。
 依赖：pytest（asyncio 标记、capfd）、unittest.mock（patch / AsyncMock / MagicMock）、types.SimpleNamespace；
       被替换的模块路径仅为 src.agent_client.llm_client.chat.completions.create
       （常量 LLM_CREATE 统一维护），MCP 子进程保持真实。
@@ -316,3 +317,79 @@ async def test_run_agent_stops_at_max_steps(mock_create):
 
     assert answer is None
     assert mock_create.call_count == 2
+
+
+# ============================================================================
+# 5. 版本化参数：系统提示 / 工具白名单 / 轨迹采集
+# ============================================================================
+@pytest.mark.asyncio
+@patch(LLM_CREATE, new_callable=AsyncMock)
+async def test_run_agent_injects_system_prompt_and_filters_tools(mock_create):
+    """版本策略参数必须真正作用到 LLM 请求，而不是"接收后忽略"。
+
+    场景：传入 system_prompt 且 allowed_tools 只保留 search_note。
+    预期行为：首条 message 为 system；下发给大模型的 tools 只剩 search_note。
+    为什么需要：这两个参数是 promptfoo 多版本评测的差异来源。
+    如果它们被静默忽略，所有版本都会跑成同一份基线，
+    评测报告里的"版本差异"就全是假的。
+    """
+    mock_create.return_value = MagicMock(choices=[MagicMock(message=_fake_llm_message("完成"))])
+
+    answer = await agent_client.run_agent(
+        user_query="随便聊聊",
+        max_steps=1,
+        system_prompt="你是评测专用 Agent，必须先查证再回答",
+        allowed_tools={"search_note"},
+    )
+
+    assert answer == "完成"
+    sent_messages = mock_create.call_args[1]["messages"]
+    sent_tools = mock_create.call_args[1]["tools"]
+    # 系统提示必须在首条，否则模型会把它当成普通用户输入
+    assert sent_messages[0] == {"role": "system", "content": "你是评测专用 Agent，必须先查证再回答"}
+    assert [tool["function"]["name"] for tool in sent_tools] == ["search_note"]
+
+
+@pytest.mark.asyncio
+@patch("src.agent_client._execute_tool", new_callable=AsyncMock)
+@patch(LLM_CREATE, new_callable=AsyncMock)
+async def test_run_agent_trace_marks_success_and_mcp_error(mock_create, mock_execute):
+    """轨迹采集必须区分"成功"与 MCP 框架返回的错误文本。
+
+    场景：两轮工具调用，第一次返回正常文本，第二次返回 FastMCP 的
+          "Error executing tool ...: Execution failed: ..."。
+    预期行为：trace 记录两条，ok 分别为 True / False，且保留工具名与参数。
+    为什么需要：评测报告里的工具失败率直接取自 ok 字段。
+    只认 "Error:" 前缀会把 MCP 包装过的错误误判为成功，
+    导致版本质量被系统性高估——这正是评测最怕的"假绿"。
+    """
+    def tool_call(call_id: str, name: str, arguments: str):
+        call = MagicMock(id=call_id)
+        call.function.name = name
+        call.function.arguments = arguments
+        return call
+
+    responses = [
+        MagicMock(choices=[MagicMock(message=_fake_llm_message("", tool_calls=[
+            tool_call("c1", "search_note", '{"keyword": "MCP"}')
+        ]))]),
+        MagicMock(choices=[MagicMock(message=_fake_llm_message("", tool_calls=[
+            tool_call("c2", "delete_note", '{"id": 3}')
+        ]))]),
+        MagicMock(choices=[MagicMock(message=_fake_llm_message("完成"))]),
+    ]
+    mock_create.side_effect = responses
+    mock_execute.side_effect = [
+        "Found 1 notes: [{'id': 1}]",
+        "Error executing tool delete_note: Execution failed: 无法删除 ID 为 3 的笔记，权限不足(mock模拟)",
+    ]
+
+    trace: list[dict] = []
+    answer = await agent_client.run_agent(user_query="先搜后删", max_steps=3, trace=trace)
+
+    assert answer == "完成"
+    assert [item["tool"] for item in trace] == ["search_note", "delete_note"]
+    assert [item["ok"] for item in trace] == [True, False]
+    assert trace[1]["arguments"] == '{"id": 3}'
+    assert "权限不足" in trace[1]["result"]
+
