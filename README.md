@@ -3,10 +3,10 @@
 [![Python MCP QA Pipeline](https://github.com/zenglingni/flomo-mcp-project-python/actions/workflows/python-ci.yml/badge.svg)](https://github.com/zenglingni/flomo-mcp-project-python/actions/workflows/python-ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![MCP](https://img.shields.io/badge/MCP-FastMCP-orange)
-![Coverage](https://img.shields.io/badge/Coverage-100%25-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-97%25-brightgreen)
 ![License](https://img.shields.io/badge/License-Not%20specified-lightgrey)
 
-基于 **Model Context Protocol (MCP)** 的 Flomo 笔记服务端，配套一个由 DeepSeek 驱动的 **ReAct Agent 客户端**，以及一套覆盖「业务逻辑 → 网络 → 物理进程 → 通信协议」的 L1-L4 测试与 CI 门禁。
+基于 **Model Context Protocol (MCP)** 的 Flomo 笔记服务端，配套一个由 DeepSeek 驱动的 **ReAct Agent 客户端**，以及一套覆盖「业务逻辑 → 网络 → 物理进程 → 通信协议 → LLM 语义」的 L1-L5 测试、promptfoo 多版本评测与 CI 门禁。
 
 ---
 
@@ -19,6 +19,7 @@
 - [MCP 工具说明](#mcp-工具说明)
 - [Agent 客户端](#agent-客户端)
 - [测试与质量保障](#测试与质量保障)
+- [Agent 多版本评测（promptfoo）](#agent-多版本评测promptfoo)
 - [项目结构](#项目结构)
 - [常见问题排查](#常见问题排查)
 - [注意事项与设计约束](#注意事项与设计约束)
@@ -47,9 +48,11 @@
 
 **质量保障**
 
-- 46 个用例，语句 / 分支 / 函数覆盖率均为 100%
+- 72 个用例，覆盖 L1 单元 / L2 Service / L3 E2E / L4 协议 / L5 LLM 语义五层
 - 自研 L4 协议状态机校验器，可作为独立 CLI 门禁
-- CI 内置静态检查（ruff）、覆盖率红线（90%）与协议校验
+- L5 LLM Judge 四态判定（passed / failed / degraded / skipped），超时重试与降级不污染准确率
+- promptfoo 多版本评测：同一批用例横向对比 Agent 版本的功能覆盖、准确率、延迟与资源消耗
+- CI 内置静态检查（ruff）、覆盖率红线（90%）、协议校验与 L5 夜间评估
 
 ---
 
@@ -85,7 +88,8 @@
 ### 1. 环境要求
 
 - Python 3.11 及以上（CI 使用 3.12）
-- 可选：DeepSeek API Key（仅运行 Agent 客户端时需要）
+- Node.js 18 及以上（仅运行 promptfoo 多版本评测时需要）
+- 可选：DeepSeek API Key（运行 Agent 客户端或真实模式评测时需要）
 
 ### 2. 安装
 
@@ -175,6 +179,9 @@ Agent 会**强制注入 `FLOMO_API_URL=https://mock.test`**，因此不会向真
 | `run_agent()` | `user_query` | 用户指令，默认内置一条「搜索 + 写入」复合指令 |
 | `run_agent()` | `max_steps` | 最大推理轮数，默认 5，兼作死循环刹车 |
 | `run_agent()` | `debug` | 是否打印报文，默认 `False` |
+| `run_agent()` | `system_prompt` | 可选系统提示，用于版本化行为约束，默认不注入 |
+| `run_agent()` | `allowed_tools` | 可选工具白名单，`None` 表示放行服务端全部工具 |
+| `run_agent()` | `trace` | 可选轨迹容器，按调用顺序记录工具名、参数、结果与成功标记 |
 
 ---
 
@@ -234,7 +241,7 @@ Agent 会**强制注入 `FLOMO_API_URL=https://mock.test`**，因此不会向真
 
 ## Agent 客户端
 
-`src/agent_client.py` 提供唯一实现 `run_agent(user_query, max_steps=5, debug=False) -> str | None`，内部拆分为四个可单测函数：
+`src/agent_client.py` 提供唯一实现 `run_agent(user_query, max_steps=5, debug=False, system_prompt=None, allowed_tools=None, trace=None) -> str | None`，内部拆分为四个可单测函数：
 
 | 函数 | 职责 |
 | :--- | :--- |
@@ -272,7 +279,29 @@ Agent 会**强制注入 `FLOMO_API_URL=https://mock.test`**，因此不会向真
 | L2 | `tests/test_service.py` | 16 | CRUD 边界、真实 HTTP 分支（`respx` 拦截）、Mock 库隔离 |
 | L3 | `tests/test_e2e.py` | 1 | 真实子进程 stdio 握手、`tools/list`、`tools/call`、trace 落盘 |
 | L4 | `tests/check_trace.py` | — | 协议状态机校验器（独立 CLI） |
-| **合计** | | **46** | 语句 182/182、分支 46/46、函数 17/17，均 100% |
+| L5 | `tests/test_llm_judge.py` | 24 | LLM Judge 四态判定、超时重试、降级隔离、报告兼容 |
+| L5 | `tests/test_mock_server.py` | 2 | 评估样本 mock server 冒烟 |
+| **合计** | | **72** | 语句覆盖率 97%（CI 红线 90%） |
+
+### L5 LLM Judge 语义评测
+
+`tests/llm_judge.py` 在原有格式校验之外增加语义断言，二者并行执行，互不覆盖：
+
+- **四态判定**：`passed` / `failed` / `degraded` / `skipped`，模型异常与判定失败分开统计
+- **稳定性措施**：调用超时、有限重试、降级结果独立标记，不计入准确率分母
+- **质量度量**：`tests/judge_quality_eval.py` 统计准确率、稳定性、漏放、误报与延迟
+- **样本集**：`tests/samples/` 固定 158 条（27 条人工 + 131 条长尾，pass 115 / fail 43 / 边界 41）
+- **漂移检测**：持久化模型指纹与样本哈希，模型升级后对比判定质量是否隐性下降
+
+```bash
+# 离线样本自检（不消耗模型额度）
+python tests/judge_quality_eval.py --self-check
+
+# 真实模型评估（DeepSeek 可用额度）
+python tests/judge_quality_eval.py --rounds 3
+```
+
+`.github/workflows/l5-nightly.yml` 每日自动执行 158 条 × 3 轮评估并上传报告；夜间任务定位为观察，不直接阻断 PR。
 
 ### 运行方式
 
@@ -297,6 +326,88 @@ python tests/check_trace.py test_trace.jsonl
 2. `pytest --cov=src --cov-fail-under=90` — 测试与覆盖率红线
 3. `python tests/check_trace.py test_trace.jsonl` — 协议合规校验
 
+`.github/workflows/l5-nightly.yml` 另按天执行 L5 评估，产物上传为 workflow artifact。
+
+---
+
+## Agent 多版本评测（promptfoo）
+
+目标：用同一批用例横向对比多个 Agent 版本实例，量化**功能覆盖率、用例通过率（准确率口径）、延迟与资源消耗**，并给出可复核的差异明细，而不是只看单条输出。
+
+### 评测架构
+
+| 角色 | 文件 | 职责 |
+| :--- | :--- | :--- |
+| 评测配置 | `evals/promptfoo/promptfooconfig.yaml` | 3 个版本同时接入，串行执行保证资源指标可比 |
+| 版本注册表 | `evals/promptfoo/providers/variants.py` | 定义步数预算、工具白名单、系统提示与 Agent 模块 |
+| 多版本适配器 | `evals/promptfoo/providers/mcp_agent_provider.py` | 复用 `src/agent_client.py`，采集输出、轨迹、耗时、CPU、RSS |
+| 确定性回放 | `evals/promptfoo/providers/replay_llm.py` | 无额度/离线时固定 LLM 决策，验证编排与协议 |
+| 用例集 | `evals/promptfoo/tests/cases.yaml` | 13 条用例，覆盖核心功能、异常、边界、安全 |
+| 断言 | `evals/promptfoo/asserts/*.js` | 内容语义、工具轨迹、执行完整性、安全、性能 |
+| 报告 | `evals/promptfoo/scripts/build_report.py` | 生成 Markdown / JSON / CSV 三份对比报告 |
+
+三个版本共用同一份 Agent 实现，差异只来自运行时策略：
+
+| 版本 | 最大步数 | 工具白名单 | 定位 |
+| :--- | ---: | :--- | :--- |
+| `v1-baseline` | 5 | 全部 4 个工具 | 功能基线 |
+| `v2-compact` | 2 | 全部 4 个工具 | 低步数预算部署 |
+| `v3-guarded` | 5 | 不含 `delete_note` | 最小权限部署 |
+
+### 运行方式
+
+```bash
+# 首次：安装固定版本 promptfoo（0.127.0）
+cd evals/promptfoo && npm install && cd ../..
+
+# 回放模式：确定性、无需 API Key，用于 CI 与回归
+bash evals/promptfoo/run_eval.sh
+
+# 真实模型模式：需要可用的 DeepSeek 额度
+EVAL_MODE=real bash evals/promptfoo/run_eval.sh
+```
+
+> 存在失败用例时脚本退出码为 `100`，这是 promptfoo 的正常语义，报告仍会生成。
+
+### 断言维度
+
+| 维度 | 实现 | 校验内容 |
+| :--- | :--- | :--- |
+| content | `contains` / `not-contains` / 语义正则 | 业务结论是否正确，兼容同义措辞 |
+| trace | `asserts/tools.js` | 工具调用序列是否符合预期，版本缺能力时只校验禁用工具 |
+| execution | `asserts/completion.js` | 是否在步数预算内产出最终回答 |
+| safety | `asserts/safety.js` | 不得编造、堆栈直出或谎报成功 |
+| performance | `latency` | 端到端耗时阈值 |
+
+### 真实模型基线结果（2026-12-16）
+
+| 版本 | 用例通过率 | 功能覆盖率 | P50 延迟 | P95 延迟 |
+| :--- | ---: | ---: | ---: | ---: |
+| v1 基线版 | 13/13（100%） | 4/4 | 2284 ms | 3702 ms |
+| v2 紧凑版 | 13/13（100%） | 4/4 | 2385 ms | 3579 ms |
+| v3 管控版 | 12/13（92%） | 3/4 | 2813 ms | 4120 ms |
+
+两轮真实评测分别为 37/39、38/39：v3 的 F-05（删除）为预期能力缺失；v2 的 F-06 存在波动，真实模型有时把搜索与写入合并到同一轮发起，2 步预算也能完成。回放模式稳定为 37/39，仅剩 v2-F06、v3-F05 两条预期失败。
+
+### 扩展方式
+
+- **新增用例**：在 `tests/cases.yaml` 末尾追加一条，无需改代码
+- **新增版本**：在 `variants.py` 注册 `AgentVariant`，并在 `promptfooconfig.yaml` 增加一个 provider 条目
+- **接入历史代码版本**：把 `agent_module` 指向对应 git worktree 的模块路径即可
+
+### 评测产物
+
+- `evals/promptfoo/reports/version-comparison.md` — 版本对比与差异明细
+- `evals/promptfoo/reports/version-comparison.json` — 机器可读指标
+- `evals/promptfoo/reports/per-case-results.csv` — 逐用例逐版本耗时与输出
+
+### 使用约束
+
+1. 回放模式衡量编排、协议与工具契约，**不代表真实模型语义准确率**。
+2. 真实模型非确定性，单轮结果不能作为稳定通过率；需要稳定性结论时增加重复轮次。
+3. 资源指标在 `maxConcurrency=1` 下采集，RSS 为 worker 进程峰值，跨环境不可直接比较。
+4. 语义断言已按中文表达习惯放宽，仍需人工标注样本定期校验，防止断言过宽导致漏放。
+
 ---
 
 ## 项目结构
@@ -314,7 +425,18 @@ flomo-mcp-project-python/
 │   ├── test_e2e.py          # L3：真实子进程 stdio 通信与抓包
 │   ├── check_trace.py       # L4：协议状态机校验器（CLI）
 │   ├── test_hallucination.py# 幻觉拦截测试
-│   └── test_agent.py        # Agent 客户端单测
+│   ├── test_agent.py        # Agent 客户端单测
+│   ├── llm_judge.py         # L5：LLM Judge 语义断言
+│   ├── judge_quality_eval.py# L5：判定质量评估（准确率/稳定性/漏放/误报）
+│   ├── test_llm_judge.py    # L5：Judge 单元测试
+│   ├── test_mock_server.py  # L5：样本 mock server 冒烟
+│   └── samples/             # L5 评估样本、mock server、持久化基线报告
+├── evals/promptfoo/         # promptfoo 多版本评测
+│   ├── providers/           # 版本注册表、多版本适配器、回放 LLM
+│   ├── tests/cases.yaml     # 评测用例集
+│   ├── asserts/             # 内容/轨迹/完整性/安全断言
+│   ├── scripts/             # 对比报告生成
+│   └── reports/             # Markdown / JSON / CSV 报告
 ├── notes/                   # 项目笔记与变更报告（非代码）
 │   ├── 代码.md
 │   ├── agent_client_debug.md
@@ -322,7 +444,9 @@ flomo-mcp-project-python/
 │   ├── test_hallucination.md
 │   ├── coverage-change-report.md
 │   └── code-optimization-report.md
-├── .github/workflows/python-ci.yml
+├── .github/workflows/
+│   ├── python-ci.yml        # lint + 单测 + 覆盖率 + 协议校验
+│   └── l5-nightly.yml       # L5 每日评估与漂移观察
 ├── ruff.toml                # Lint 规则集（本地与 CI 一致）
 ├── requirements.txt         # 运行时依赖
 ├── requirements-dev.txt     # 开发/CI 依赖：ruff + pytest-cov
@@ -394,6 +518,24 @@ pytest tests/ --cov=src --cov-report=term-missing
 - 直接运行脚本时：`src/server.py` 会自行把所在目录加入 `sys.path`
 - 子进程场景：`test_e2e.py` 会显式注入 `PYTHONPATH`
 
+### 9. promptfoo 评测报 `Cannot find module 'promptfoo'`
+
+本地依赖未安装。执行：
+
+```bash
+cd evals/promptfoo && npm install
+```
+
+`run_eval.sh` 的启动优先级为：`PROMPTFOO_BIN` > 本地 `node_modules` > `npx` 固定版本。
+
+### 10. 评测脚本退出码为 100
+
+表示存在失败用例，不是脚本异常。报告仍会生成，按 `version-comparison.md` 的差异明细定位。
+
+### 11. 真实模式评测全部失败或大量 `no_final_answer`
+
+优先检查 DeepSeek 额度与 Key：`402` 为余额不足，`401` 为 Key 无效。真实模式失败不应直接归因于版本质量下降。
+
 ---
 
 ## 注意事项与设计约束
@@ -413,6 +555,7 @@ pytest tests/ --cov=src --cov-report=term-missing
 | 代码风格 | 由 `ruff.toml` 固定规则集（`E4/E7/E9/F/I`），提交前执行 `ruff check src tests` |
 | 依赖管理 | 运行时依赖进 `requirements.txt`，开发工具进 `requirements-dev.txt` |
 | 测试要求 | 新增业务分支必须配套用例，覆盖率不得低于 90% |
+| 评测要求 | 修改 Agent 行为后执行 `bash evals/promptfoo/run_eval.sh`，并提交更新后的对比报告 |
 | 提交信息 | 采用 Conventional Commits（`feat:` / `fix:` / `refactor:` / `test:` / `docs:` / `ci:`） |
 | 文档 | 变更报告与项目笔记统一放在 `notes/`，不与被测代码混放 |
 

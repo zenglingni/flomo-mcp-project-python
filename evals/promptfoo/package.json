@@ -1,0 +1,9 @@
+{
+  "name": "flomo-mcp-agent-eval",
+  "private": true,
+  "version": "1.0.0",
+  "description": "promptfoo 多版本评测工具的本地依赖清单（仅工具链，不属于 Python 运行时）",
+  "devDependencies": {
+    "promptfoo": "0.127.0"
+  }
+}

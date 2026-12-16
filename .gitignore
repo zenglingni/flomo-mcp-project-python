@@ -32,3 +32,8 @@ docs/
 # L5 Judge 评估产物（CI 运行时在仓库根生成，属临时文件，基线报告在 tests/samples/reports/）
 l5-report.json
 report-r3.json
+
+# promptfoo 本地缓存与原始结果（报告与用例需纳入版本控制）
+evals/promptfoo/.promptfoo/
+evals/promptfoo/node_modules/
+evals/promptfoo/reports/promptfoo-results.json

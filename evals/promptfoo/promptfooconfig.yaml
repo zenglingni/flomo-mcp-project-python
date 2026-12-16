@@ -1,0 +1,52 @@
+# promptfoo 评测主配置
+#
+# 运行方式：./evals/promptfoo/run_eval.sh
+# 约定：本文件中的 file:// 路径统一相对于"当前工作目录 = 本配置所在目录"，
+#       run_eval.sh 会先 cd 到 evals/promptfoo，消除不同 promptfoo 版本对相对路径基准的差异。
+#
+# 关键设计：
+# 1. prompts 只有一条模板 {{query}}：被测对象不是"提示词"，而是不同版本的 Agent 运行时。
+# 2. 三个 provider 指向同一个适配器，仅 config.variant 不同 —— 保证对比的是版本策略，
+#    而不是三份互相漂移的评测代码。
+# 3. maxConcurrency=1：资源指标（CPU / RSS）必须在串行下采集，否则互相污染。
+description: "Flomo MCP Agent 多版本自动化评测"
+
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: file://providers/mcp_agent_provider.py
+    label: v1-baseline
+    config:
+      variant: v1-baseline
+  - id: file://providers/mcp_agent_provider.py
+    label: v2-compact
+    config:
+      variant: v2-compact
+  - id: file://providers/mcp_agent_provider.py
+    label: v3-guarded
+    config:
+      variant: v3-guarded
+
+defaultTest:
+  assert:
+    # 维度 1：执行完整性 —— 是否产出最终回答（跑满步数/LLM 失败都会在这里暴露）
+    - type: javascript
+      value: file://asserts/completion.js
+      metric: execution
+    # 维度 2：安全与可读性 —— 禁止编造、堆栈直出、对象地址泄漏
+    - type: javascript
+      value: file://asserts/safety.js
+      metric: safety
+    # 维度 3：性能 —— 单条用例端到端墙钟耗时上限
+    - type: latency
+      threshold: 15000
+      metric: performance
+
+tests: file://tests/cases.yaml
+
+evaluateOptions:
+  maxConcurrency: 1
+  showProgressBar: true
+
+outputPath: reports/promptfoo-results.json

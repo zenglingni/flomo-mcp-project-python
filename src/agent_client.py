@@ -212,12 +212,19 @@ async def run_agent(
     user_query: str = DEFAULT_QUERY,
     max_steps: int = 5,
     debug: bool = False,
+    system_prompt: str | None = None,
+    allowed_tools: set[str] | None = None,
+    trace: list[dict[str, Any]] | None = None,
 ) -> str | None:
     """运行 ReAct 模式的 Agent 循环，返回大模型的最终回答文本。
 
-    :param user_query: 用户指令。单测会注入它来模拟各种幻觉场景。
-    :param max_steps:  最大推理步数，充当 Loop Detection 刹车，防止死循环。
-    :param debug:      是否打印 LLM HTTP 报文与 MCP JSON-RPC 报文。
+    :param user_query:   用户指令。单测会注入它来模拟各种幻觉场景。
+    :param max_steps:    最大推理步数，充当 Loop Detection 刹车，防止死循环。
+    :param debug:        是否打印 LLM HTTP 报文与 MCP JSON-RPC 报文。
+    :param system_prompt: 可选的系统提示词，用于注入版本化的行为约束（默认不注入）。
+    :param allowed_tools: 可选工具白名单，None 表示放行服务端暴露的全部工具。
+    :param trace:        可选的轨迹收集容器；传入后按工具调用顺序追加执行记录，
+                         供评测侧统计工具链路、错误分布与耗时，不改变返回值。
     :return: 大模型的最终自然语言回答；API 失败或跑满步数时返回 None。
     """
     if debug:
@@ -245,6 +252,14 @@ async def run_agent(
             # ---- 步骤 2：拉取工具列表并转换格式 ----
             mcp_tools = (await session.list_tools()).tools
             openai_tools = _to_openai_tools(mcp_tools)
+            # 💡 版本化策略：白名单在 Agent 侧生效，因此即便服务端暴露了危险工具，
+            # 被裁剪的版本也无法调用它——这是"工具治理"而不是"提示词约束"。
+            if allowed_tools is not None:
+                openai_tools = [
+                    tool
+                    for tool in openai_tools
+                    if tool["function"]["name"] in allowed_tools
+                ]
 
             if debug:
                 print_json(
@@ -261,11 +276,16 @@ async def run_agent(
                     },
                 )
             else:
-                print(f"🔧 已加载 {len(openai_tools)} 个工具: {[t.name for t in mcp_tools]}")
+                loaded_names = [t["function"]["name"] for t in openai_tools]
+                print(f"🔧 已加载 {len(openai_tools)} 个工具: {loaded_names}")
 
             # ---- 步骤 3：初始化对话记忆 ----
             print(f"\n👤 用户提问: {user_query}")
-            messages: list[dict] = [{"role": "user", "content": user_query}]
+            messages: list[dict] = []
+            if system_prompt:
+                # 💡 系统提示作为版本差异注入点，放在首条；不传时协议与行为完全不变
+                messages.append({"role": "system", "content": system_prompt})
+            messages.append({"role": "user", "content": user_query})
 
             # ---- 步骤 4：ReAct 循环（最多 max_steps 轮）----
             for step in range(1, max_steps + 1):
@@ -287,6 +307,24 @@ async def run_agent(
                 # 大模型可能一次要求调用多个工具，逐个执行并反哺结果
                 for tool_call in llm_msg.tool_calls:
                     result_text = await _execute_tool(session, tool_call, debug)
+                    if trace is not None:
+                        # 💡 工具失败有两种形态：Agent 自己包装的 "Error: ..."，
+                        # 以及 MCP 框架返回的 "Error executing tool ...: Execution failed: ..."。
+                        # 只看 "Error:" 前缀会把后者误记成成功，导致评测的失败率被系统性低估。
+                        lowered = result_text.lower()
+                        ok = not (
+                            result_text.startswith("Error:")
+                            or lowered.startswith("error executing tool")
+                        )
+                        trace.append(
+                            {
+                                "step": step,
+                                "tool": tool_call.function.name,
+                                "arguments": tool_call.function.arguments,
+                                "ok": ok,
+                                "result": result_text,
+                            }
+                        )
                     messages.append(
                         {
                             "role": "tool",
