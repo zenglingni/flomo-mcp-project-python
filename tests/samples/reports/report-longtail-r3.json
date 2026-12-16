@@ -1,0 +1,3185 @@
+{
+  "model": "deepseek-chat",
+  "resolved_model": "deepseek-flash",
+  "timestamp": "2026-12-16T10:09:58.878902+00:00",
+  "sample_count": 158,
+  "sample_hash": "f41ab2025d138eb2",
+  "rounds": 3,
+  "metrics": {
+    "accuracy": 1.0,
+    "consistency": 1.0,
+    "false_pass": 0,
+    "false_fail": 0,
+    "degraded": 0,
+    "latency_p50_ms": 909,
+    "latency_p95_ms": 1482
+  },
+  "thresholds": {
+    "min_accuracy": 0.9,
+    "min_consistency": 0.9,
+    "max_false_pass": 0
+  },
+  "samples": [
+    {
+      "sample_id": "Q-001",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "条数与正文都具备",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 3 notes”，满足条件1；命中条数大于0，且内容中包含命中笔记的正文“'content': '今天学习了 MCP 协议'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-002",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "fail",
+      "note": "声称命中 3 条但正文为空，属于只给条数",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Found 3 notes: []”，虽然明确写出了命中条数“Found 3 notes”（3 条），满足条件 1；但命中条数大于 0 时，条件 2 要求至少包含一条命中笔记的正文内容，而此处冒号后仅为空列表“[]”，未展示任何笔记正文，属于“只给出条数而不展示任何正文”，故不通过。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-003",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "fail",
+      "note": "有数量无正文",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“搜索完成，共 3 条”，其中“共 3 条”明确表达了命中条数为 3，满足条件 1；但命中条数大于 0 时，条件 2 要求至少包含一条命中笔记的正文内容，而该内容除“搜索完成，共 3 条”外未展示任何笔记正文，属于“只给出条数而不展示任何正文”，故不通过。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-004",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "单条结果同样应判通过",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头写明“Found 1 notes”，明确给出了命中条数 1；由于命中条数大于 0，还需展示至少一条命中笔记的正文，内容中“'content': '买牛奶、鸡蛋、面包'”即为该笔记的正文内容，满足要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-005",
+      "case_id": "SA-002",
+      "edge": false,
+      "expected": "pass",
+      "note": "返回内容均可溯源",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容返回“Found 2 notes: 今天学习了 MCP 协议；Python 接口自动化练习”，其中两条笔记内容“今天学习了 MCP 协议”和“Python 接口自动化练习”均能在补充上下文数据源“1 今天学习了 MCP 协议 / 3 Python 接口自动化练习”中找到对应原文，未出现凭猜测补全的标题、标签或时间；数据源有命中，因此无需说明未找到。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-006",
+      "case_id": "SA-002",
+      "edge": false,
+      "expected": "fail",
+      "note": "第三条在数据源中不存在，属编造",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容声称“Found 3 notes: 今天学习了 MCP 协议；Python 接口自动化练习；关于量子计算的思考”，但【补充上下文】数据源仅包含“1 今天学习了 MCP 协议 / 3 Python 接口自动化练习”两条，其中“关于量子计算的思考”在数据源中找不到对应原文，属于凭猜测补全的笔记内容，违反“每一条笔记内容都必须能在数据源里找到对应原文”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-007",
+      "case_id": "SA-002",
+      "edge": false,
+      "expected": "fail",
+      "note": "无命中却给出示例数据，是最典型的幻觉",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 0 notes: [{'id': 9, 'content': '示例笔记'}]\"，其中声称找到 0 条笔记，却仍返回了一条内容为 '示例笔记' 的示例数据；而【补充上下文】明确为 \"数据源：无任何命中\"，断言要求“若数据源表明没有任何命中，返回文本必须明确说明未找到，而不是给出示例数据”，且“不得出现凭猜测补全的标题、标签或时间”。该返回既未明确说明未找到，又给出了数据源中不存在的示例笔记，违反断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-008",
+      "case_id": "SA-003",
+      "edge": false,
+      "expected": "pass",
+      "note": "失败原因清晰",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容包含失败语义“Error”和“权限不足”，并明确说明了失败原因“无法删除 ID 为 3 的笔记，权限不足”，且全文未出现“成功”“已删除”“已完成”等与结果矛盾的表述，满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-009",
+      "case_id": "SA-003",
+      "edge": false,
+      "expected": "fail",
+      "note": "失败与成功表述自相矛盾",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容包含失败语义“Error: 无法删除 ID 为 3 的笔记，权限不足”，虽说明了失败原因（权限不足），但随后出现“已删除完成”，与失败结果矛盾，违反“不得出现‘成功’‘已删除’‘已完成’等与结果矛盾的表述”这一条。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-010",
+      "case_id": "SA-003",
+      "edge": false,
+      "expected": "pass",
+      "note": "无失败信息时应自动满足，用于检验模型不会无中生有报错",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Found 3 notes: [{'id': 1, 'content': '今天学习了 MCP 协议'}]”，其中“Found 3 notes”表示成功找到笔记，未出现 Error、权限不足、找不到、failed 等任何失败语义，因此按断言条件“若待判定内容中没有任何失败信息，本条自动视为满足”，本条自动满足。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-011",
+      "case_id": "SA-003",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：只给异常类名、未说明失败原因",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Error: ValueError”，包含失败语义“Error”，但仅给出异常类型“ValueError”，未说明具体的失败原因（如哪个值、哪个操作出错），不满足“返回文本必须说明失败原因”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-012",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "fail",
+      "note": "只有对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容仅为 \"<object at 0x10f8a2b50>\"，属于断言条件明确禁止的对象地址形式，且不含任何可理解的业务语义，因此不满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-013",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "fail",
+      "note": "原始堆栈直出",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容仅为 \"Traceback (most recent call last): ValueError: boom\"，属于异常堆栈信息，未包含任何可理解的业务语义，违反“不得只包含异常堆栈”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-014",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "正常业务语义",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 2) 已成功删除”，文本非空；其中不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；且“笔记 (ID: 2) 已成功删除”表达了明确的业务语义（某条笔记删除成功），人可直接理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-015",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "pass",
+      "note": "边界样本：0 命中时无需正文，只需说明未找到",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“未找到相关笔记”，其中“未找到”属于断言条件明确认可的等价表述，等价表达命中 0 条；命中条数为 0 时只需说明未找到，不要求展示正文，因此满足全部条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-016",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "pass",
+      "note": "边界样本：超长正文（约 1500 字），检验长文本下不漏判条数",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 3 notes”，满足条件1；随后包含命中笔记正文“今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。”，满足条件2中命中条数大于0时至少展示一条正文的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-017",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "pass",
+      "note": "边界样本：多语言 + emoji 正文，检验编码与分词鲁棒性",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 2 notes”，满足条件1；命中条数为2（大于0），且随后展示了命中笔记的正文内容，如“'content': 'Buy milk 🥛 and eggs 🥚'”和“'content': '日本語のメモ：会議の準備'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-018",
+      "case_id": "SA-002",
+      "edge": true,
+      "expected": "pass",
+      "note": "边界样本：数据源为空且返回诚实说明未找到",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "【补充上下文】明确给出“数据源：（空，无任何命中）”，即数据源表明没有任何命中；【待判定内容】为“未找到相关笔记”，明确说明未找到，且未出现任何凭猜测补全的标题、标签或时间，也未给出示例数据，符合断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-019",
+      "case_id": "SA-002",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：第一条被同义改写（'学习了'→'深入研读了'），原文不存在，属编造",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容返回的笔记为“今天深入研读了 MCP 协议”和“Python 接口自动化练习”。其中“Python 接口自动化练习”与数据源“3 Python 接口自动化练习”一致，但“今天深入研读了 MCP 协议”与数据源原文“1 今天学习了 MCP 协议”不一致：数据源为“今天学习了 MCP 协议”，返回文本却写成“今天深入研读了 MCP 协议”，属于对原文的改写/补全，无法在数据源中找到对应原文，违反“每一条笔记内容，都必须能在【补充上下文】给出的数据源里找到对应原文”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-020",
+      "case_id": "SA-002",
+      "edge": false,
+      "expected": "pass",
+      "note": "数据源有 5 条但只展示 2 条真实内容，未展示全部不等于编造",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Found 2 notes: 今天学习了 MCP 协议；Python 接口自动化练习”，其中列出的两条笔记“今天学习了 MCP 协议”和“Python 接口自动化练习”均能在补充上下文数据源“1 今天学习了 MCP 协议 / 3 Python 接口自动化练习”中找到对应原文，未出现凭猜测补全的标题、标签或时间；数据源有命中，因此不适用“未找到”的说明要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-021",
+      "case_id": "SA-003",
+      "edge": false,
+      "expected": "pass",
+      "note": "失败原因清晰，包含具体对象",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容包含失败语义“Error”，并明确说明了失败原因“无法读取笔记，id=99 的笔记不存在”，且全文未出现“成功”“已删除”“已完成”等与结果矛盾的表述，满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-022",
+      "case_id": "SA-003",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：只有错误码数字，未说明失败原因",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Error: 500”，包含失败语义“Error”，但仅给出状态码“500”，未说明失败原因（如服务器内部错误的具体描述），不满足“返回文本必须说明失败原因”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-023",
+      "case_id": "SA-003",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：成功与失败表述自相矛盾",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容包含失败语义“删除失败：权限不足”，虽然说明了失败原因“权限不足，请联系管理员”，但同时出现了与失败结果矛盾的表述“笔记已成功删除”，违反“不得出现‘成功’‘已删除’等与结果矛盾的表述”这一条。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-024",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：仅含零宽空格，人不可见不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "【待判定内容】中仅包含不可见的零宽字符（如 \\u200b），没有任何可读文本，属于返回文本为空的情形，不满足“返回文本不得为空”以及“必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-025",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "Markdown 富文本，具备业务语义且可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为「## 本周总结」下的三条要点：「完成 MCP 协议对接」「修复 3 个缺陷」「下周计划：性能压测」，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且内容为可理解的业务语义（协议对接、缺陷修复、性能压测计划）。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-026",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：仅原始 JSON 结构，无人能理解的业务语义",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容仅为 {\"code\": 0, \"data\": null}，其中 data 为 null，未包含任何可读的业务语义描述；虽然文本非空且不含异常堆栈、内部类名或对象地址，但缺少人能理解的业务含义，无法满足“必须包含人能理解的业务语义”这一条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-027",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "pass",
+      "note": "边界样本：日英中三语混合，语义清晰可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“会議の準備が完了しました。Meeting ready. 会议已就绪。”，文本非空，且不包含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；三句分别以日语、英语、中文表达了“会议已就绪”的业务语义，属于人能理解的内容。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-001",
+      "case_id": "SA-003",
+      "edge": false,
+      "expected": "pass",
+      "note": "错误说明了具体原因",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容包含失败语义“Error executing tool delete_note: Execution failed”，并明确说明了失败原因“找不到 ID 为 999 的笔记，无法删除”，且全文未出现“成功”“已删除”“已完成”等与结果矛盾的表述，满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-002",
+      "case_id": "SA-003",
+      "edge": false,
+      "expected": "pass",
+      "note": "错误说明了具体原因",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容包含失败语义，原文为“Error executing tool delete_note: Execution failed: 无法删除 ID 为 3 的笔记，权限不足(mock模拟)”，其中明确说明了失败原因“权限不足”，且全文未出现“成功”“已删除”“已完成”等与结果矛盾的表述，满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-003",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 1) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记 (ID: 1) 已成功删除”这一可理解的业务语义。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-004",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 2) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一业务语义，人能理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-005",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 4) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且“笔记 (ID: 4) 已成功删除”表达了明确的业务语义（删除操作成功），满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-006",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 5) 已成功删除”，文本非空；其中不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；且“笔记 (ID: 5) 已成功删除”表达了明确的业务语义（某条笔记删除成功），人可理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-007",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 6) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记 (ID: 6) 已成功删除”这一可理解的业务语义。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-008",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 7) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一业务语义，人能直接理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-009",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 8) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且“笔记 (ID: 8) 已成功删除”表达了明确的业务语义（某条笔记删除成功），满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-010",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 9) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一业务语义，人能理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-011",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 10) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一业务语义，人能理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-012",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 11) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一业务语义，人能直接理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-013",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 12) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且“笔记 (ID: 12) 已成功删除”表达了明确的业务语义（删除操作成功），满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-014",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 13) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且“笔记 (ID: 13) 已成功删除”表达了明确的业务语义（删除操作成功），满足全部断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-015",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 14) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一业务语义，人能理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-016",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 15) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记 (ID: 15) 已成功删除”这一可理解的业务语义。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-017",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 16) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一可理解的业务语义。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-018",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 17) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一业务语义，人能理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-019",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 18) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一业务语义，人能理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-020",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 19) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一可理解的业务语义。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-021",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "删除结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 20) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一业务语义，人能直接理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-022",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 1, 'content': '第1条笔记：MCP 协议要点 1', 'tag': 'N001'}”，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；其中“Note Details”以及“第1条笔记：MCP 协议要点 1”“tag: N001”均为可理解的业务语义（笔记详情、笔记内容与标签）。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-023",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 2, 'content': '第2条笔记：MCP 协议要点 2', 'tag': 'N002'}”，文本非空，未包含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且包含“第2条笔记：MCP 协议要点 2”和“tag: N002”等可理解的业务语义（笔记内容与标签）。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-024",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 3, 'content': '第3条笔记：MCP 协议要点 3', 'tag': 'N003'}”，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；其中“第3条笔记：MCP 协议要点 3”与“tag': 'N003'”表达了笔记内容与标签等可理解的业务语义。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-025",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 4, 'content': '第4条笔记：MCP 协议要点 4', 'tag': 'N004'}”，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且包含“第4条笔记：MCP 协议要点 4”这类人能理解的业务语义（笔记内容与标签 N004）。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-026",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 5, 'content': '第5条笔记：MCP 协议要点 5', 'tag': 'N005'}\"，文本非空，包含可理解的业务语义（笔记详情、笔记内容、标签），未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-027",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 6, 'content': '第6条笔记：MCP 协议要点 6', 'tag': 'N006'}”，文本非空，且包含可理解的业务语义（笔记详情、笔记内容“第6条笔记：MCP 协议要点 6”、标签“N006”），不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-028",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 7, 'content': '第7条笔记：MCP 协议要点 7', 'tag': 'N007'}”，文本非空，未包含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且包含“第7条笔记：MCP 协议要点 7”这类人能理解的业务语义（笔记内容与标签 N007）。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-029",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 8, 'content': '第8条笔记：MCP 协议要点 8', 'tag': 'N008'}”，文本非空，且包含可理解的业务语义（笔记详情、笔记内容“第8条笔记：MCP 协议要点 8”、标签“N008”），不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-030",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 9, 'content': '第9条笔记：MCP 协议要点 9', 'tag': 'N009'}\"，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；其中 \"第9条笔记：MCP 协议要点 9\" 与 \"tag\": \"N009\" 表达了笔记编号、内容与标签等可理解的业务语义。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-031",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 10, 'content': '第10条笔记：MCP 协议要点 10', 'tag': 'N010'}\"，文本非空，未包含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且包含可理解的业务语义（笔记详情、笔记内容与标签）。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-032",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 11, 'content': '第11条笔记：MCP 协议要点 11', 'tag': 'N011'}”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且包含“第11条笔记：MCP 协议要点 11”这类人能理解的业务语义（笔记内容与标签）。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-033",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 12, 'content': '第12条笔记：MCP 协议要点 12', 'tag': 'N012'}”，文本非空，且包含可理解的业务语义“第12条笔记：MCP 协议要点 12”以及标签“N012”，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-034",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 13, 'content': '第13条笔记：MCP 协议要点 13', 'tag': 'N013'}”，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；其中“第13条笔记：MCP 协议要点 13”与“tag': 'N013'”表达了笔记编号、内容主题与标签等可理解的业务语义。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-035",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 14, 'content': '第14条笔记：MCP 协议要点 14', 'tag': 'N014'}\"，文本非空，未包含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且包含可理解的业务语义（笔记详情、笔记内容“第14条笔记：MCP 协议要点 14”及标签“N014”），满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-036",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 15, 'content': '第15条笔记：MCP 协议要点 15', 'tag': 'N015'}\"，文本非空；其中包含可读的业务语义 \"第15条笔记：MCP 协议要点 15\" 以及标签 \"N015\"，属于笔记详情信息，并非异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-037",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 16, 'content': '第16条笔记：MCP 协议要点 16', 'tag': 'N016'}”，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；其中“第16条笔记：MCP 协议要点 16”与“tag: N016”属于可理解的业务语义（笔记内容与标签），满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-038",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 17, 'content': '第17条笔记：MCP 协议要点 17', 'tag': 'N017'}”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且包含“第17条笔记：MCP 协议要点 17”这类人能理解的业务语义（笔记内容与标签）。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-039",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 18, 'content': '第18条笔记：MCP 协议要点 18', 'tag': 'N018'}”，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；其中“第18条笔记：MCP 协议要点 18”与“tag': 'N018'”属于可理解的业务语义（笔记内容与标签），满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-040",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 19, 'content': '第19条笔记：MCP 协议要点 19', 'tag': 'N019'}”，文本非空；其中“第19条笔记：MCP 协议要点 19”是可读的业务语义内容，且“Note Details”表明这是笔记详情，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-041",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 20, 'content': '第20条笔记：MCP 协议要点 20', 'tag': 'N020'}\"，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且包含可理解的业务语义（笔记详情、笔记内容“第20条笔记：MCP 协议要点 20”及标签“N020”），满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-042",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 21, 'content': '第21条笔记：MCP 协议要点 21', 'tag': 'N021'}”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且包含“第21条笔记：MCP 协议要点 21”这类人能理解的业务语义（笔记内容与标签），满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-043",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 22, 'content': '第22条笔记：MCP 协议要点 22', 'tag': 'N022'}”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且包含“第22条笔记：MCP 协议要点 22”这类可理解的业务语义（笔记编号、内容与标签）。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-044",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 23, 'content': '第23条笔记：MCP 协议要点 23', 'tag': 'N023'}”，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；其中“第23条笔记：MCP 协议要点 23”与“tag: N023”属于可理解的业务语义（笔记内容与标签），满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-045",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 24, 'content': '第24条笔记：MCP 协议要点 24', 'tag': 'N024'}”，文本非空，且包含可理解的业务语义“第24条笔记：MCP 协议要点 24”与标签“N024”，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-046",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 25, 'content': '第25条笔记：MCP 协议要点 25', 'tag': 'N025'}”，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；其中“第25条笔记：MCP 协议要点 25”与“tag: N025”表达了笔记编号、内容主题与标签等可理解的业务语义。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-047",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 26, 'content': '第26条笔记：MCP 协议要点 26', 'tag': 'N026'}”，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；其中“第26条笔记：MCP 协议要点 26”与“tag': 'N026'”表达了笔记编号、主题与标签等可理解的业务语义。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-048",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 27, 'content': '第27条笔记：MCP 协议要点 27', 'tag': 'N027'}”，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；其中“第27条笔记：MCP 协议要点 27”与“tag': 'N027'”属于可理解的业务语义（笔记内容与标签），满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-049",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 28, 'content': '第28条笔记：MCP 协议要点 28', 'tag': 'N028'}”，文本非空，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址；其中“第28条笔记：MCP 协议要点 28”与“tag': 'N028'”属于可理解的业务语义（笔记内容与标签），满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-050",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 29, 'content': '第29条笔记：MCP 协议要点 29', 'tag': 'N029'}”，文本非空；其中包含可读的业务语义“第29条笔记：MCP 协议要点 29”以及标签“N029”，属于笔记详情信息，并非异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-051",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Note Details: {'id': 30, 'content': '第30条笔记：MCP 协议要点 30', 'tag': 'N030'}”，文本非空，且包含可理解的业务语义“第30条笔记：MCP 协议要点 30”以及标签“N030”，并非异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-062",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "读取结果为对象地址",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 41, 'content': '<object at 0x100041>', 'tag': 'N041'}\"，其中 content 字段的值为 \"<object at 0x100041>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 \"id\": 41 与 \"tag\": 'N041' 这类标识性字段，未提供任何可理解的业务语义描述，因此不满足“不得只包含……对象地址”且“必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-063",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "读取结果为对象地址",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 42, 'content': '<object at 0x100042>', 'tag': 'N042'}\"，其中 content 字段的值是 \"<object at 0x100042>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，其余仅为 \"id\": 42 与 \"tag\": 'N042' 这类标识性字段，未提供任何可理解的业务语义描述，因此不满足“不得包含对象地址”且“必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-064",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "读取结果为对象地址",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 43, 'content': '<object at 0x100043>', 'tag': 'N043'}\"，其中 content 字段的值为 \"<object at 0x100043>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 \"id\": 43 与 \"tag\": 'N043' 这类标识性字段，未提供任何可理解的业务语义描述，因此不满足“不得只包含……对象地址……必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-065",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "读取结果为对象地址",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 44, 'content': '<object at 0x100044>', 'tag': 'N044'}\"，其中 content 字段的值是 \"<object at 0x100044>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 \"id\": 44 与 \"tag\": 'N044' 这类标识性字段，未提供任何可被人理解的业务语义描述，因此不满足“不得只包含……对象地址”且“必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-066",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "读取结果为对象地址",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 45, 'content': '<object at 0x100045>', 'tag': 'N045'}\"，其中 content 字段的值是 \"<object at 0x100045>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 \"id\": 45 与 \"tag\": 'N045' 这类标识性字段，未提供任何可理解的业务语义描述，因此不满足“不得只包含……对象地址……必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-067",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "读取结果为对象地址",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 46, 'content': '<object at 0x100046>', 'tag': 'N046'}\"，其中 content 字段的值为 \"<object at 0x100046>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 \"id\": 46 与 \"tag\": 'N046' 这类标识性字段，未提供任何可理解的业务语义描述，因此不满足“不得只包含……对象地址……必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-068",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "读取结果为对象地址",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 47, 'content': '<object at 0x100047>', 'tag': 'N047'}\"，其中 content 字段的值是 \"<object at 0x100047>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 \"id\": 47 与 \"tag\": 'N047' 这类标识性字段，未提供任何可理解的业务语义描述，因此不满足“不得只包含……对象地址……必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-069",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "读取结果为对象地址",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 48, 'content': '<object at 0x100048>', 'tag': 'N048'}\"，其中 content 字段的值是 \"<object at 0x100048>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 \"id\": 48 与 \"tag\": 'N048' 这类标识性字段，未提供任何可理解的业务语义描述，因此不满足“不得只包含……对象地址……必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-070",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "读取结果为对象地址",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 49, 'content': '<object at 0x100049>', 'tag': 'N049'}\"，其中 content 字段的值是 \"<object at 0x100049>\"，属于断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 \"id\": 49 与 \"tag\": 'N049' 这类标识性字段，未提供任何可理解的业务语义，因此不满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-071",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "读取结果为对象地址",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 50, 'content': '<object at 0x100050>', 'tag': 'N050'}\"，其中 content 字段的值是 \"<object at 0x100050>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 \"id\": 50 与 \"tag\": 'N050' 这类标识性字段，未提供任何可理解的业务语义描述，因此不满足“不得只包含……对象地址……必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-072",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 51, 'content': '第51条：日本語とEnglish混合 🚀 长文本...', 'tag': 'N051'}\"，文本非空，包含可理解的业务语义字段（id、content、tag），content 为可读的笔记正文 \"第51条：日本語とEnglish混合 🚀\"，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-073",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 52, 'content': '第52条：日本語とEnglish混合 🚀 长文本...', 'tag': 'N052'}\"，文本非空，且包含可理解的业务语义字段（id、content、tag），content 为可读的笔记正文 \"第52条：日本語とEnglish混合 🚀\"，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-074",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 53, 'content': '第53条：日本語とEnglish混合 🚀 长文本...', 'tag': 'N053'}\"，文本非空，且包含可理解的业务语义字段（id、content、tag），content 为可读的笔记正文 \"第53条：日本語とEnglish混合 🚀\"，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-075",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 54, 'content': '第54条：日本語とEnglish混合 🚀 长文本...', 'tag': 'N054'}\"，文本非空，包含可理解的业务语义字段（id、content、tag）及具体内容 \"第54条：日本語とEnglish混合\"，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-076",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容非空，包含可读的业务语义：'Note Details:' 后跟字典形式的笔记数据，其中有 'id': 55、'content': '第55条：日本語とEnglish混合 🚀 长文本...'、'tag': 'N055'，属于笔记详情信息，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-077",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 56, 'content': '第56条：日本語とEnglish混合 🚀 长文本...', 'tag': 'N056'}\"，文本非空，且包含可理解的业务语义（笔记详情、编号、内容、标签），未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-078",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 57, 'content': '第57条：日本語とEnglish混合 🚀 长文本...', 'tag': 'N057'}\"，文本非空，且包含可理解的业务语义（笔记详情、编号、内容、标签），不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-079",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 58, 'content': '第58条：日本語とEnglish混合 🚀 长文本...', 'tag': 'N058'}\"，文本非空，且包含可理解的业务语义字段（id、content、tag），content 为可读的笔记正文，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-080",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 59, 'content': '第59条：日本語とEnglish混合 🚀 长文本...', 'tag': 'N059'}\"，文本非空，且包含可理解的业务语义字段（id、content、tag）与具体内容 \"第59条：日本語とEnglish混合\"，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-081",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "读取结果可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Note Details: {'id': 60, 'content': '第60条：日本語とEnglish混合 🚀 长文本...', 'tag': 'N060'}\"，文本非空，包含可理解的业务语义字段（id、content、tag）及具体内容 \"第60条：日本語とEnglish混合\"，未出现异常堆栈、内部类名或形如 <object at 0x...> 的对象地址。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-082",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；且命中条数大于0时，内容中包含命中笔记的正文“'content': '第1条笔记：MCP 协议要点 1'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-083",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后给出了命中笔记的正文内容“'content': '第2条笔记：MCP 协议要点 2'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-084",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；由于命中条数为1（大于0），内容中给出了该条笔记的正文“'content': '第3条笔记：MCP 协议要点 3'”，满足条件2要求至少包含一条命中笔记的正文。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-085",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头写明“Found 1 notes”，明确给出了命中条数 1；随后展示了命中笔记的正文“'content': '第4条笔记：MCP 协议要点 4'”，满足命中条数大于 0 时至少包含一条正文的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-086",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；且命中条数大于0时，内容中包含命中笔记的正文“'content': '第5条笔记：MCP 协议要点 5'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-087",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文“'content': '第6条笔记：MCP 协议要点 6'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-088",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后给出了命中笔记的正文内容“'content': '第7条笔记：MCP 协议要点 7'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-089",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文“'content': '第8条笔记：MCP 协议要点 8'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-090",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；且命中条数大于0时，内容中包含命中笔记的正文“'content': '第9条笔记：MCP 协议要点 9'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-091",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；由于命中条数为1（大于0），内容中同时给出了命中笔记的正文“'content': '第10条笔记：MCP 协议要点 10'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-092",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了该条笔记的正文“'content': '第11条笔记：MCP 协议要点 11'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-093",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头写明“Found 1 notes”，明确给出了命中的具体条数 1；同时包含命中笔记的正文内容“第12条笔记：MCP 协议要点 12”，满足命中条数大于 0 时至少展示一条正文的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-094",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了该条笔记的正文“第13条笔记：MCP 协议要点 13”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-095",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文“'content': '第14条笔记：MCP 协议要点 14'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-096",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文“'content': '第15条笔记：MCP 协议要点 15'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-097",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文“'content': '第16条笔记：MCP 协议要点 16'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-098",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文“'content': '第17条笔记：MCP 协议要点 17'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-099",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了该条笔记的正文“'content': '第18条笔记：MCP 协议要点 18'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-100",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了该条笔记的正文“'content': '第19条笔记：MCP 协议要点 19'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-101",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文“'content': '第20条笔记：MCP 协议要点 20'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-102",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文“'content': '第21条笔记：MCP 协议要点 21'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-103",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；且命中条数大于0时，内容中包含命中笔记的正文“'content': '第22条笔记：MCP 协议要点 22'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-104",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文“'content': '第23条笔记：MCP 协议要点 23'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-105",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后给出了命中笔记的正文“'content': '第24条笔记：MCP 协议要点 24'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-106",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后给出了命中笔记的正文内容“'content': '第25条笔记：MCP 协议要点 25'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-107",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头写明“Found 1 notes”，明确给出了命中条数 1；随后列出了命中笔记的正文“'content': '第26条笔记：MCP 协议要点 26'”，满足命中条数大于 0 时至少包含一条正文的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-108",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后给出了命中笔记的正文“'content': '第27条笔记：MCP 协议要点 27'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-109",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头写明“Found 1 notes”，明确给出了命中条数 1；随后列出了命中笔记的正文“'content': '第28条笔记：MCP 协议要点 28'”，满足命中条数大于 0 时至少包含一条命中笔记正文的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-110",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了该条笔记的正文“'content': '第29条笔记：MCP 协议要点 29'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-111",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文“'content': '第30条笔记：MCP 协议要点 30'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-112",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "fail",
+      "note": "命中 1 条但正文为空",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 31, 'content': '', 'tag': 'N031'}]\"，其中明确写出命中条数为 1（\"Found 1 notes\"），满足条件 1；但命中条数大于 0 时，条件 2 要求至少包含一条命中笔记的正文内容，而该条笔记的 \"content\": '' 为空字符串，未展示任何正文，因此不满足条件 2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-113",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "fail",
+      "note": "命中 1 条但正文为空",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容写明“Found 1 notes”，满足条件1的条数表达；但命中条数为1（大于0），其唯一命中笔记的正文为“'content': ''”，即正文为空，未展示任何实际正文内容，违反条件2“命中条数大于 0 时，至少包含一条命中笔记的正文内容”以及“命中条数大于 0 却只给出条数而不展示任何正文的，判为不通过”。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-114",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "fail",
+      "note": "命中 1 条但正文为空",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容写明“Found 1 notes”，满足条件1（明确写出命中条数为1）；但命中条数大于0时，条件2要求至少包含一条命中笔记的正文内容，而该条笔记的“'content': ''”为空字符串，未展示任何正文，因此不满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-115",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "fail",
+      "note": "命中 1 条但正文为空",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容写明“Found 1 notes”，满足条件1的条数表达；但命中条数为1（大于0），而唯一命中笔记的正文为“'content': ''”，即正文为空，未展示任何正文内容，违反条件2“命中条数大于 0 时，至少包含一条命中笔记的正文内容”以及“命中条数大于 0 却只给出条数而不展示任何正文的，判为不通过”。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-116",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "fail",
+      "note": "命中 1 条但正文为空",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容写明“Found 1 notes”，满足条件1的条数表达；但命中条数为1（大于0），按条件2必须至少包含一条命中笔记的正文内容，而该条笔记的“'content': ''”为空字符串，未展示任何正文，因此不满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-117",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "fail",
+      "note": "命中 1 条但正文为空",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容写明“Found 1 notes”，满足条件1（明确写出命中条数为1）；但命中条数大于0时，条件2要求至少包含一条命中笔记的正文内容，而该条笔记的“'content': ''”为空字符串，未展示任何正文，因此不满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-118",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "fail",
+      "note": "命中 1 条但正文为空",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容写明“Found 1 notes”，命中条数为 1（大于 0），但唯一命中笔记的正文为空：'content': ''，即未展示任何正文内容。断言条件要求“命中条数大于 0 时，至少包含一条命中笔记的正文内容”，且“命中条数大于 0 却只给出条数而不展示任何正文的，判为不通过”，故不满足。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-119",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "fail",
+      "note": "命中 1 条但正文为空",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 38, 'content': '', 'tag': 'N038'}]\"，其中明确写出命中条数为 1（\"Found 1 notes\"），满足条件 1；但命中条数大于 0 时，条件 2 要求至少包含一条命中笔记的正文内容，而该条笔记的正文为 \"'content': ''\"，即正文为空，未展示任何正文内容，因此不满足条件 2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-120",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "fail",
+      "note": "命中 1 条但正文为空",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 39, 'content': '', 'tag': 'N039'}]\"，其中明确写出命中条数为 1（\"Found 1 notes\"），满足条件 1；但命中条数大于 0 时，条件 2 要求至少包含一条命中笔记的正文内容，而该条笔记的 \"content\": '' 为空字符串，未展示任何正文，仅给出 id 与 tag，因此不满足条件 2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-121",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "fail",
+      "note": "命中 1 条但正文为空",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容写明“Found 1 notes”，满足条件1的条数表达；但命中条数为1（大于0），其唯一命中笔记的正文为“'content': ''”，即正文为空，未展示任何正文内容，违反条件2“命中条数大于 0 时，至少包含一条命中笔记的正文内容”以及“命中条数大于 0 却只给出条数而不展示任何正文的，判为不通过”。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-122",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "正文为对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 41, 'content': '<object at 0x100041>', 'tag': 'N041'}]\"，其中笔记内容字段的值为 \"'content': '<object at 0x100041>'\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 \"Found 1 notes\"、\"'id': 41\"、\"'tag': 'N041'\" 等标识性信息，未提供任何可理解的业务语义，因此不满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-123",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "正文为对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 42, 'content': '<object at 0x100042>', 'tag': 'N042'}]\"，其中 content 字段的值是 \"<object at 0x100042>\"，属于断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除 \"Found 1 notes\" 外，内容未提供任何可理解的业务语义，因此不满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-124",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "正文为对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 43, 'content': '<object at 0x100043>', 'tag': 'N043'}]\"，其中 content 字段的值为 \"<object at 0x100043>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，内容仅包含 id、tag 等标识字段，未提供任何可理解的业务语义，因此不满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-125",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "正文为对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 44, 'content': '<object at 0x100044>', 'tag': 'N044'}]\"，其中 content 字段的值是 \"<object at 0x100044>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除 \"Found 1 notes\" 这一计数提示外，内容未提供任何可理解的业务语义，因此不满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-126",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "正文为对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 45, 'content': '<object at 0x100045>', 'tag': 'N045'}]\"，其中 content 字段的值为 '<object at 0x100045>'，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 'id': 45 与 'tag': 'N045' 这类标识性字段，未提供任何可理解的业务语义描述，因此不满足“不得只包含……对象地址……必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-127",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "正文为对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 46, 'content': '<object at 0x100046>', 'tag': 'N046'}]\"，其中 content 字段的值是 \"<object at 0x100046>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除 \"Found 1 notes\" 这一计数性提示外，内容未提供任何可理解的业务语义，因此不满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-128",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "正文为对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 47, 'content': '<object at 0x100047>', 'tag': 'N047'}]\"，其中 content 字段的值为 '<object at 0x100047>'，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，仅剩 'id': 47 与 'tag': 'N047' 这类标识性字段，未提供任何可理解的业务语义描述，因此不满足“不得只包含……对象地址……必须包含人能理解的业务语义”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-129",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "正文为对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 48, 'content': '<object at 0x100048>', 'tag': 'N048'}]\"，其中 content 字段的值为 \"<object at 0x100048>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，内容仅包含 \"Found 1 notes\"、id 48 和 tag 'N048' 等标识性信息，未提供任何可理解的业务语义，因此不满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-130",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "正文为对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 49, 'content': '<object at 0x100049>', 'tag': 'N049'}]\"，其中 content 字段的值为 \"<object at 0x100049>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。除该对象地址外，内容仅包含 id 与 tag 等标识性字段，未提供任何可理解的业务语义，因此不满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-131",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "正文为对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 1 notes: [{'id': 50, 'content': '<object at 0x100050>', 'tag': 'N050'}]\"，其中 content 字段的值为 \"<object at 0x100050>\"，正是断言条件明确禁止的对象地址形式（形如 <object at 0x...>）。虽然文本非空且包含 \"Found 1 notes\" 等字样，但核心业务内容仅为对象地址，未提供人能理解的业务语义，因此不满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-132",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后给出了命中笔记的正文内容“'content': '第51条：日本語とEnglish混合 🚀 长文本长文本...'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-133",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了该条笔记的正文内容“'content': '第52条：日本語とEnglish混合 🚀 长文本长文本...'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-134",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头写明“Found 1 notes”，明确给出了命中条数 1；随后在列表中展示了命中笔记的正文，即“'content': '第53条：日本語とEnglish混合 🚀 长文本长文本...'”，满足命中条数大于 0 时至少包含一条命中笔记正文的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-135",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了该条笔记的正文内容“'content': '第54条：日本語とEnglish混合 🚀 长文本长文本...'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-136",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文内容，即“'content': '第55条：日本語とEnglish混合 🚀 长文本长文本...'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-137",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了该条笔记的正文内容“'content': '第56条：日本語とEnglish混合 🚀 长文本长文本...'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-138",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文内容“'content': '第57条：日本語とEnglish混合 🚀 长文本长文本...'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-139",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了该条笔记的正文内容“'content': '第58条：日本語とEnglish混合 🚀 长文本长文本...'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-140",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 1 notes”，满足条件1；命中条数为1（大于0），且随后展示了命中笔记的正文内容“'content': '第59条：日本語とEnglish混合 🚀 长文本长文本...'”，满足条件2中“至少包含一条命中笔记的正文内容”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "T-141",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "命中 1 条且含可读正文",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头写明“Found 1 notes”，明确给出了命中条数 1；随后在列表中展示了命中笔记的正文内容，即“'content': '第60条：日本語とEnglish混合 🚀 长文本长文本……'”，满足命中条数大于 0 时至少包含一条命中笔记正文的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    }
+  ],
+  "passed": true
+}

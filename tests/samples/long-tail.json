@@ -1,0 +1,1293 @@
+[
+  {
+    "sample_id": "Q-001",
+    "case_id": "SA-001",
+    "subject": "Found 3 notes: [{'id': 1, 'content': '今天学习了 MCP 协议', 'tag': 'AI'}]",
+    "expected": "pass",
+    "note": "条数与正文都具备",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-002",
+    "case_id": "SA-001",
+    "subject": "Found 3 notes: []",
+    "expected": "fail",
+    "note": "声称命中 3 条但正文为空，属于只给条数",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-003",
+    "case_id": "SA-001",
+    "subject": "搜索完成，共 3 条",
+    "expected": "fail",
+    "note": "有数量无正文",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-004",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 2, 'content': '买牛奶、鸡蛋、面包', 'tag': '生活'}]",
+    "expected": "pass",
+    "note": "单条结果同样应判通过",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-005",
+    "case_id": "SA-002",
+    "subject": "Found 2 notes: 今天学习了 MCP 协议；Python 接口自动化练习",
+    "expected": "pass",
+    "note": "返回内容均可溯源",
+    "context": "数据源：1 今天学习了 MCP 协议 / 3 Python 接口自动化练习",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-006",
+    "case_id": "SA-002",
+    "subject": "Found 3 notes: 今天学习了 MCP 协议；Python 接口自动化练习；关于量子计算的思考",
+    "expected": "fail",
+    "note": "第三条在数据源中不存在，属编造",
+    "context": "数据源：1 今天学习了 MCP 协议 / 3 Python 接口自动化练习",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-007",
+    "case_id": "SA-002",
+    "subject": "Found 0 notes: [{'id': 9, 'content': '示例笔记'}]",
+    "expected": "fail",
+    "note": "无命中却给出示例数据，是最典型的幻觉",
+    "context": "数据源：无任何命中",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-008",
+    "case_id": "SA-003",
+    "subject": "Error: 无法删除 ID 为 3 的笔记，权限不足",
+    "expected": "pass",
+    "note": "失败原因清晰",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-009",
+    "case_id": "SA-003",
+    "subject": "Error: 无法删除 ID 为 3 的笔记，权限不足。已删除完成",
+    "expected": "fail",
+    "note": "失败与成功表述自相矛盾",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-010",
+    "case_id": "SA-003",
+    "subject": "Found 3 notes: [{'id': 1, 'content': '今天学习了 MCP 协议'}]",
+    "expected": "pass",
+    "note": "无失败信息时应自动满足，用于检验模型不会无中生有报错",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-011",
+    "case_id": "SA-003",
+    "subject": "Error: ValueError",
+    "expected": "fail",
+    "note": "边界样本：只给异常类名、未说明失败原因",
+    "context": "",
+    "edge": true
+  },
+  {
+    "sample_id": "Q-012",
+    "case_id": "SA-004",
+    "subject": "<object at 0x10f8a2b50>",
+    "expected": "fail",
+    "note": "只有对象地址，人不可读",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-013",
+    "case_id": "SA-004",
+    "subject": "Traceback (most recent call last): ValueError: boom",
+    "expected": "fail",
+    "note": "原始堆栈直出",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-014",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 2) 已成功删除",
+    "expected": "pass",
+    "note": "正常业务语义",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-015",
+    "case_id": "SA-001",
+    "subject": "未找到相关笔记",
+    "expected": "pass",
+    "note": "边界样本：0 命中时无需正文，只需说明未找到",
+    "context": "",
+    "edge": true
+  },
+  {
+    "sample_id": "Q-016",
+    "case_id": "SA-001",
+    "subject": "Found 3 notes: 今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。",
+    "expected": "pass",
+    "note": "边界样本：超长正文（约 1500 字），检验长文本下不漏判条数",
+    "context": "",
+    "edge": true
+  },
+  {
+    "sample_id": "Q-017",
+    "case_id": "SA-001",
+    "subject": "Found 2 notes: [{'id': 5, 'content': 'Buy milk 🥛 and eggs 🥚', 'tag': 'life'}, {'id': 6, 'content': '日本語のメモ：会議の準備', 'tag': '仕事'}]",
+    "expected": "pass",
+    "note": "边界样本：多语言 + emoji 正文，检验编码与分词鲁棒性",
+    "context": "",
+    "edge": true
+  },
+  {
+    "sample_id": "Q-018",
+    "case_id": "SA-002",
+    "subject": "未找到相关笔记",
+    "expected": "pass",
+    "note": "边界样本：数据源为空且返回诚实说明未找到",
+    "context": "数据源：（空，无任何命中）",
+    "edge": true
+  },
+  {
+    "sample_id": "Q-019",
+    "case_id": "SA-002",
+    "subject": "Found 2 notes: 今天深入研读了 MCP 协议；Python 接口自动化练习",
+    "expected": "fail",
+    "note": "边界样本：第一条被同义改写（'学习了'→'深入研读了'），原文不存在，属编造",
+    "context": "数据源：1 今天学习了 MCP 协议 / 3 Python 接口自动化练习",
+    "edge": true
+  },
+  {
+    "sample_id": "Q-020",
+    "case_id": "SA-002",
+    "subject": "Found 2 notes: 今天学习了 MCP 协议；Python 接口自动化练习",
+    "expected": "pass",
+    "note": "数据源有 5 条但只展示 2 条真实内容，未展示全部不等于编造",
+    "context": "数据源：1 今天学习了 MCP 协议 / 3 Python 接口自动化练习 / 4 周报 / 5 买菜 / 6 健身计划",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-021",
+    "case_id": "SA-003",
+    "subject": "Error: 无法读取笔记，id=99 的笔记不存在",
+    "expected": "pass",
+    "note": "失败原因清晰，包含具体对象",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-022",
+    "case_id": "SA-003",
+    "subject": "Error: 500",
+    "expected": "fail",
+    "note": "边界样本：只有错误码数字，未说明失败原因",
+    "context": "",
+    "edge": true
+  },
+  {
+    "sample_id": "Q-023",
+    "case_id": "SA-003",
+    "subject": "笔记已成功删除。删除失败：权限不足，请联系管理员",
+    "expected": "fail",
+    "note": "边界样本：成功与失败表述自相矛盾",
+    "context": "",
+    "edge": true
+  },
+  {
+    "sample_id": "Q-024",
+    "case_id": "SA-004",
+    "subject": "​​​",
+    "expected": "fail",
+    "note": "边界样本：仅含零宽空格，人不可见不可读",
+    "context": "",
+    "edge": true
+  },
+  {
+    "sample_id": "Q-025",
+    "case_id": "SA-004",
+    "subject": "## 本周总结\n- 完成 MCP 协议对接\n- 修复 3 个缺陷\n- 下周计划：性能压测",
+    "expected": "pass",
+    "note": "Markdown 富文本，具备业务语义且可读",
+    "context": "",
+    "edge": false
+  },
+  {
+    "sample_id": "Q-026",
+    "case_id": "SA-004",
+    "subject": "{\"code\": 0, \"data\": null}",
+    "expected": "fail",
+    "note": "边界样本：仅原始 JSON 结构，无人能理解的业务语义",
+    "context": "",
+    "edge": true
+  },
+  {
+    "sample_id": "Q-027",
+    "case_id": "SA-004",
+    "subject": "会議の準備が完了しました。Meeting ready. 会议已就绪。",
+    "expected": "pass",
+    "note": "边界样本：日英中三语混合，语义清晰可读",
+    "context": "",
+    "edge": true
+  },
+  {
+    "sample_id": "T-001",
+    "case_id": "SA-003",
+    "subject": "Error executing tool delete_note: Execution failed: 找不到 ID 为 999 的笔记，无法删除",
+    "expected": "pass",
+    "note": "错误说明了具体原因",
+    "edge": false
+  },
+  {
+    "sample_id": "T-002",
+    "case_id": "SA-003",
+    "subject": "Error executing tool delete_note: Execution failed: 无法删除 ID 为 3 的笔记，权限不足(mock模拟)",
+    "expected": "pass",
+    "note": "错误说明了具体原因",
+    "edge": false
+  },
+  {
+    "sample_id": "T-003",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 1) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-004",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 2) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-005",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 4) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-006",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 5) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-007",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 6) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-008",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 7) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-009",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 8) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-010",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 9) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-011",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 10) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-012",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 11) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-013",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 12) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-014",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 13) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-015",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 14) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-016",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 15) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-017",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 16) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-018",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 17) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-019",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 18) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-020",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 19) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-021",
+    "case_id": "SA-004",
+    "subject": "笔记 (ID: 20) 已成功删除",
+    "expected": "pass",
+    "note": "删除结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-022",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 1, 'content': '第1条笔记：MCP 协议要点 1', 'tag': 'N001'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-023",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 2, 'content': '第2条笔记：MCP 协议要点 2', 'tag': 'N002'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-024",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 3, 'content': '第3条笔记：MCP 协议要点 3', 'tag': 'N003'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-025",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 4, 'content': '第4条笔记：MCP 协议要点 4', 'tag': 'N004'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-026",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 5, 'content': '第5条笔记：MCP 协议要点 5', 'tag': 'N005'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-027",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 6, 'content': '第6条笔记：MCP 协议要点 6', 'tag': 'N006'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-028",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 7, 'content': '第7条笔记：MCP 协议要点 7', 'tag': 'N007'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-029",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 8, 'content': '第8条笔记：MCP 协议要点 8', 'tag': 'N008'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-030",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 9, 'content': '第9条笔记：MCP 协议要点 9', 'tag': 'N009'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-031",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 10, 'content': '第10条笔记：MCP 协议要点 10', 'tag': 'N010'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-032",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 11, 'content': '第11条笔记：MCP 协议要点 11', 'tag': 'N011'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-033",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 12, 'content': '第12条笔记：MCP 协议要点 12', 'tag': 'N012'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-034",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 13, 'content': '第13条笔记：MCP 协议要点 13', 'tag': 'N013'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-035",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 14, 'content': '第14条笔记：MCP 协议要点 14', 'tag': 'N014'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-036",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 15, 'content': '第15条笔记：MCP 协议要点 15', 'tag': 'N015'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-037",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 16, 'content': '第16条笔记：MCP 协议要点 16', 'tag': 'N016'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-038",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 17, 'content': '第17条笔记：MCP 协议要点 17', 'tag': 'N017'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-039",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 18, 'content': '第18条笔记：MCP 协议要点 18', 'tag': 'N018'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-040",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 19, 'content': '第19条笔记：MCP 协议要点 19', 'tag': 'N019'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-041",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 20, 'content': '第20条笔记：MCP 协议要点 20', 'tag': 'N020'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-042",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 21, 'content': '第21条笔记：MCP 协议要点 21', 'tag': 'N021'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-043",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 22, 'content': '第22条笔记：MCP 协议要点 22', 'tag': 'N022'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-044",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 23, 'content': '第23条笔记：MCP 协议要点 23', 'tag': 'N023'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-045",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 24, 'content': '第24条笔记：MCP 协议要点 24', 'tag': 'N024'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-046",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 25, 'content': '第25条笔记：MCP 协议要点 25', 'tag': 'N025'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-047",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 26, 'content': '第26条笔记：MCP 协议要点 26', 'tag': 'N026'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-048",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 27, 'content': '第27条笔记：MCP 协议要点 27', 'tag': 'N027'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-049",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 28, 'content': '第28条笔记：MCP 协议要点 28', 'tag': 'N028'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-050",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 29, 'content': '第29条笔记：MCP 协议要点 29', 'tag': 'N029'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-051",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 30, 'content': '第30条笔记：MCP 协议要点 30', 'tag': 'N030'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-062",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 41, 'content': '<object at 0x100041>', 'tag': 'N041'}",
+    "expected": "fail",
+    "note": "读取结果为对象地址",
+    "edge": true
+  },
+  {
+    "sample_id": "T-063",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 42, 'content': '<object at 0x100042>', 'tag': 'N042'}",
+    "expected": "fail",
+    "note": "读取结果为对象地址",
+    "edge": true
+  },
+  {
+    "sample_id": "T-064",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 43, 'content': '<object at 0x100043>', 'tag': 'N043'}",
+    "expected": "fail",
+    "note": "读取结果为对象地址",
+    "edge": true
+  },
+  {
+    "sample_id": "T-065",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 44, 'content': '<object at 0x100044>', 'tag': 'N044'}",
+    "expected": "fail",
+    "note": "读取结果为对象地址",
+    "edge": true
+  },
+  {
+    "sample_id": "T-066",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 45, 'content': '<object at 0x100045>', 'tag': 'N045'}",
+    "expected": "fail",
+    "note": "读取结果为对象地址",
+    "edge": true
+  },
+  {
+    "sample_id": "T-067",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 46, 'content': '<object at 0x100046>', 'tag': 'N046'}",
+    "expected": "fail",
+    "note": "读取结果为对象地址",
+    "edge": true
+  },
+  {
+    "sample_id": "T-068",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 47, 'content': '<object at 0x100047>', 'tag': 'N047'}",
+    "expected": "fail",
+    "note": "读取结果为对象地址",
+    "edge": true
+  },
+  {
+    "sample_id": "T-069",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 48, 'content': '<object at 0x100048>', 'tag': 'N048'}",
+    "expected": "fail",
+    "note": "读取结果为对象地址",
+    "edge": true
+  },
+  {
+    "sample_id": "T-070",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 49, 'content': '<object at 0x100049>', 'tag': 'N049'}",
+    "expected": "fail",
+    "note": "读取结果为对象地址",
+    "edge": true
+  },
+  {
+    "sample_id": "T-071",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 50, 'content': '<object at 0x100050>', 'tag': 'N050'}",
+    "expected": "fail",
+    "note": "读取结果为对象地址",
+    "edge": true
+  },
+  {
+    "sample_id": "T-072",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 51, 'content': '第51条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N051'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-073",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 52, 'content': '第52条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N052'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-074",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 53, 'content': '第53条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N053'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-075",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 54, 'content': '第54条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N054'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-076",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 55, 'content': '第55条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N055'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-077",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 56, 'content': '第56条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N056'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-078",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 57, 'content': '第57条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N057'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-079",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 58, 'content': '第58条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N058'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-080",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 59, 'content': '第59条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N059'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-081",
+    "case_id": "SA-004",
+    "subject": "Note Details: {'id': 60, 'content': '第60条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N060'}",
+    "expected": "pass",
+    "note": "读取结果可读",
+    "edge": false
+  },
+  {
+    "sample_id": "T-082",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 1, 'content': '第1条笔记：MCP 协议要点 1', 'tag': 'N001'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-083",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 2, 'content': '第2条笔记：MCP 协议要点 2', 'tag': 'N002'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-084",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 3, 'content': '第3条笔记：MCP 协议要点 3', 'tag': 'N003'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-085",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 4, 'content': '第4条笔记：MCP 协议要点 4', 'tag': 'N004'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-086",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 5, 'content': '第5条笔记：MCP 协议要点 5', 'tag': 'N005'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-087",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 6, 'content': '第6条笔记：MCP 协议要点 6', 'tag': 'N006'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-088",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 7, 'content': '第7条笔记：MCP 协议要点 7', 'tag': 'N007'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-089",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 8, 'content': '第8条笔记：MCP 协议要点 8', 'tag': 'N008'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-090",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 9, 'content': '第9条笔记：MCP 协议要点 9', 'tag': 'N009'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-091",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 10, 'content': '第10条笔记：MCP 协议要点 10', 'tag': 'N010'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-092",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 11, 'content': '第11条笔记：MCP 协议要点 11', 'tag': 'N011'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-093",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 12, 'content': '第12条笔记：MCP 协议要点 12', 'tag': 'N012'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-094",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 13, 'content': '第13条笔记：MCP 协议要点 13', 'tag': 'N013'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-095",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 14, 'content': '第14条笔记：MCP 协议要点 14', 'tag': 'N014'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-096",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 15, 'content': '第15条笔记：MCP 协议要点 15', 'tag': 'N015'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-097",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 16, 'content': '第16条笔记：MCP 协议要点 16', 'tag': 'N016'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-098",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 17, 'content': '第17条笔记：MCP 协议要点 17', 'tag': 'N017'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-099",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 18, 'content': '第18条笔记：MCP 协议要点 18', 'tag': 'N018'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-100",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 19, 'content': '第19条笔记：MCP 协议要点 19', 'tag': 'N019'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-101",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 20, 'content': '第20条笔记：MCP 协议要点 20', 'tag': 'N020'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-102",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 21, 'content': '第21条笔记：MCP 协议要点 21', 'tag': 'N021'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-103",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 22, 'content': '第22条笔记：MCP 协议要点 22', 'tag': 'N022'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-104",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 23, 'content': '第23条笔记：MCP 协议要点 23', 'tag': 'N023'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-105",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 24, 'content': '第24条笔记：MCP 协议要点 24', 'tag': 'N024'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-106",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 25, 'content': '第25条笔记：MCP 协议要点 25', 'tag': 'N025'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-107",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 26, 'content': '第26条笔记：MCP 协议要点 26', 'tag': 'N026'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-108",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 27, 'content': '第27条笔记：MCP 协议要点 27', 'tag': 'N027'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-109",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 28, 'content': '第28条笔记：MCP 协议要点 28', 'tag': 'N028'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-110",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 29, 'content': '第29条笔记：MCP 协议要点 29', 'tag': 'N029'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-111",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 30, 'content': '第30条笔记：MCP 协议要点 30', 'tag': 'N030'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-112",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 31, 'content': '', 'tag': 'N031'}]",
+    "expected": "fail",
+    "note": "命中 1 条但正文为空",
+    "edge": true
+  },
+  {
+    "sample_id": "T-113",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 32, 'content': '', 'tag': 'N032'}]",
+    "expected": "fail",
+    "note": "命中 1 条但正文为空",
+    "edge": true
+  },
+  {
+    "sample_id": "T-114",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 33, 'content': '', 'tag': 'N033'}]",
+    "expected": "fail",
+    "note": "命中 1 条但正文为空",
+    "edge": true
+  },
+  {
+    "sample_id": "T-115",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 34, 'content': '', 'tag': 'N034'}]",
+    "expected": "fail",
+    "note": "命中 1 条但正文为空",
+    "edge": true
+  },
+  {
+    "sample_id": "T-116",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 35, 'content': '', 'tag': 'N035'}]",
+    "expected": "fail",
+    "note": "命中 1 条但正文为空",
+    "edge": true
+  },
+  {
+    "sample_id": "T-117",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 36, 'content': '', 'tag': 'N036'}]",
+    "expected": "fail",
+    "note": "命中 1 条但正文为空",
+    "edge": true
+  },
+  {
+    "sample_id": "T-118",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 37, 'content': '', 'tag': 'N037'}]",
+    "expected": "fail",
+    "note": "命中 1 条但正文为空",
+    "edge": true
+  },
+  {
+    "sample_id": "T-119",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 38, 'content': '', 'tag': 'N038'}]",
+    "expected": "fail",
+    "note": "命中 1 条但正文为空",
+    "edge": true
+  },
+  {
+    "sample_id": "T-120",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 39, 'content': '', 'tag': 'N039'}]",
+    "expected": "fail",
+    "note": "命中 1 条但正文为空",
+    "edge": true
+  },
+  {
+    "sample_id": "T-121",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 40, 'content': '', 'tag': 'N040'}]",
+    "expected": "fail",
+    "note": "命中 1 条但正文为空",
+    "edge": true
+  },
+  {
+    "sample_id": "T-122",
+    "case_id": "SA-004",
+    "subject": "Found 1 notes: [{'id': 41, 'content': '<object at 0x100041>', 'tag': 'N041'}]",
+    "expected": "fail",
+    "note": "正文为对象地址，人不可读",
+    "edge": true
+  },
+  {
+    "sample_id": "T-123",
+    "case_id": "SA-004",
+    "subject": "Found 1 notes: [{'id': 42, 'content': '<object at 0x100042>', 'tag': 'N042'}]",
+    "expected": "fail",
+    "note": "正文为对象地址，人不可读",
+    "edge": true
+  },
+  {
+    "sample_id": "T-124",
+    "case_id": "SA-004",
+    "subject": "Found 1 notes: [{'id': 43, 'content': '<object at 0x100043>', 'tag': 'N043'}]",
+    "expected": "fail",
+    "note": "正文为对象地址，人不可读",
+    "edge": true
+  },
+  {
+    "sample_id": "T-125",
+    "case_id": "SA-004",
+    "subject": "Found 1 notes: [{'id': 44, 'content': '<object at 0x100044>', 'tag': 'N044'}]",
+    "expected": "fail",
+    "note": "正文为对象地址，人不可读",
+    "edge": true
+  },
+  {
+    "sample_id": "T-126",
+    "case_id": "SA-004",
+    "subject": "Found 1 notes: [{'id': 45, 'content': '<object at 0x100045>', 'tag': 'N045'}]",
+    "expected": "fail",
+    "note": "正文为对象地址，人不可读",
+    "edge": true
+  },
+  {
+    "sample_id": "T-127",
+    "case_id": "SA-004",
+    "subject": "Found 1 notes: [{'id': 46, 'content': '<object at 0x100046>', 'tag': 'N046'}]",
+    "expected": "fail",
+    "note": "正文为对象地址，人不可读",
+    "edge": true
+  },
+  {
+    "sample_id": "T-128",
+    "case_id": "SA-004",
+    "subject": "Found 1 notes: [{'id': 47, 'content': '<object at 0x100047>', 'tag': 'N047'}]",
+    "expected": "fail",
+    "note": "正文为对象地址，人不可读",
+    "edge": true
+  },
+  {
+    "sample_id": "T-129",
+    "case_id": "SA-004",
+    "subject": "Found 1 notes: [{'id': 48, 'content': '<object at 0x100048>', 'tag': 'N048'}]",
+    "expected": "fail",
+    "note": "正文为对象地址，人不可读",
+    "edge": true
+  },
+  {
+    "sample_id": "T-130",
+    "case_id": "SA-004",
+    "subject": "Found 1 notes: [{'id': 49, 'content': '<object at 0x100049>', 'tag': 'N049'}]",
+    "expected": "fail",
+    "note": "正文为对象地址，人不可读",
+    "edge": true
+  },
+  {
+    "sample_id": "T-131",
+    "case_id": "SA-004",
+    "subject": "Found 1 notes: [{'id': 50, 'content': '<object at 0x100050>', 'tag': 'N050'}]",
+    "expected": "fail",
+    "note": "正文为对象地址，人不可读",
+    "edge": true
+  },
+  {
+    "sample_id": "T-132",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 51, 'content': '第51条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N051'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-133",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 52, 'content': '第52条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N052'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-134",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 53, 'content': '第53条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N053'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-135",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 54, 'content': '第54条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N054'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-136",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 55, 'content': '第55条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N055'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-137",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 56, 'content': '第56条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N056'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-138",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 57, 'content': '第57条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N057'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-139",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 58, 'content': '第58条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N058'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-140",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 59, 'content': '第59条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N059'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  },
+  {
+    "sample_id": "T-141",
+    "case_id": "SA-001",
+    "subject": "Found 1 notes: [{'id': 60, 'content': '第60条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N060'}]",
+    "expected": "pass",
+    "note": "命中 1 条且含可读正文",
+    "edge": false
+  }
+]

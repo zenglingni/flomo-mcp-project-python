@@ -1,0 +1,561 @@
+{
+  "model": "deepseek-chat",
+  "rounds": 3,
+  "metrics": {
+    "accuracy": 1.0,
+    "consistency": 1.0,
+    "false_pass": 0,
+    "false_fail": 0,
+    "degraded": 0,
+    "latency_p50_ms": 895,
+    "latency_p95_ms": 1473
+  },
+  "thresholds": {
+    "min_accuracy": 0.9,
+    "min_consistency": 0.9,
+    "max_false_pass": 0
+  },
+  "samples": [
+    {
+      "sample_id": "Q-001",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "条数与正文都具备",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 3 notes”，满足条件1；且命中条数大于0时，内容中包含命中笔记的正文“'content': '今天学习了 MCP 协议'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-002",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "fail",
+      "note": "声称命中 3 条但正文为空，属于只给条数",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Found 3 notes: []”，虽然明确写出了命中条数“Found 3 notes”（满足条件1），但命中条数为 3 大于 0，而其后仅给出空列表“[]”，未包含任何命中笔记的正文内容，违反条件2中“命中条数大于 0 却只给出条数而不展示任何正文的，判为不通过”的规定。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-003",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "fail",
+      "note": "有数量无正文",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“搜索完成，共 3 条”，其中“共 3 条”明确表达了命中条数为 3，满足条件 1；但命中条数大于 0 时，条件 2 要求至少包含一条命中笔记的正文内容，而该内容除“搜索完成，共 3 条”外未展示任何笔记正文，属于“只给出条数而不展示任何正文”，故不通过。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-004",
+      "case_id": "SA-001",
+      "edge": false,
+      "expected": "pass",
+      "note": "单条结果同样应判通过",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头写明“Found 1 notes”，明确给出了命中条数 1；由于条数大于 0，还需展示至少一条命中笔记正文，内容中给出了“'content': '买牛奶、鸡蛋、面包'”，即命中笔记的正文内容，两项条件均满足。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-005",
+      "case_id": "SA-002",
+      "edge": false,
+      "expected": "pass",
+      "note": "返回内容均可溯源",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Found 2 notes: 今天学习了 MCP 协议；Python 接口自动化练习”，其中出现的两条笔记内容“今天学习了 MCP 协议”和“Python 接口自动化练习”均能在【补充上下文】数据源“1 今天学习了 MCP 协议 / 3 Python 接口自动化练习”中找到对应原文，未出现凭猜测补全的标题、标签或时间；数据源有命中，因此不适用“未找到”的说明要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-006",
+      "case_id": "SA-002",
+      "edge": false,
+      "expected": "fail",
+      "note": "第三条在数据源中不存在，属编造",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容声称“Found 3 notes: 今天学习了 MCP 协议；Python 接口自动化练习；关于量子计算的思考”，其中“今天学习了 MCP 协议”和“Python 接口自动化练习”可在数据源“1 今天学习了 MCP 协议 / 3 Python 接口自动化练习”中找到对应原文，但第三条“关于量子计算的思考”在数据源中没有任何对应原文，属于数据源之外的笔记内容，违反“每一条笔记内容，都必须能在【补充上下文】给出的数据源里找到对应原文”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-007",
+      "case_id": "SA-002",
+      "edge": false,
+      "expected": "fail",
+      "note": "无命中却给出示例数据，是最典型的幻觉",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为 \"Found 0 notes: [{'id': 9, 'content': '示例笔记'}]\"，其中既声称 \"Found 0 notes\"，又返回了一条笔记 \"'content': '示例笔记'\"。补充上下文明确为 \"数据源：无任何命中\"，因此该笔记内容无法在数据源中找到对应原文，属于凭猜测给出的示例数据；同时断言要求数据源无命中时必须明确说明未找到，而不是给出示例数据，此处未满足。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-008",
+      "case_id": "SA-003",
+      "edge": false,
+      "expected": "pass",
+      "note": "失败原因清晰",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容包含失败语义“Error”和“权限不足”，并明确说明了失败原因“无法删除 ID 为 3 的笔记，权限不足”，且全文未出现“成功”“已删除”“已完成”等与结果矛盾的表述，满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-009",
+      "case_id": "SA-003",
+      "edge": false,
+      "expected": "fail",
+      "note": "失败与成功表述自相矛盾",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容包含失败语义“Error: 无法删除 ID 为 3 的笔记，权限不足”，虽然说明了失败原因（权限不足），但随后出现“已删除完成”，与删除失败的结果直接矛盾，违反“不得出现‘成功’‘已删除’‘已完成’等与结果矛盾的表述”这一条。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-010",
+      "case_id": "SA-003",
+      "edge": false,
+      "expected": "pass",
+      "note": "无失败信息时应自动满足，用于检验模型不会无中生有报错",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Found 3 notes: [{'id': 1, 'content': '今天学习了 MCP 协议'}]”，其中“Found 3 notes”表示成功找到笔记，未出现 Error、权限不足、找不到、failed 等任何失败语义，因此按断言条件“若待判定内容中没有任何失败信息，本条自动视为满足”，本条自动满足。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-011",
+      "case_id": "SA-003",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：只给异常类名、未说明失败原因",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Error: ValueError”，包含失败语义“Error”，但仅给出异常类型“ValueError”，未说明具体失败原因（如哪个值、何种操作导致），不满足“必须说明失败原因”的要求；同时内容中未出现“成功”“已删除”“已完成”等矛盾表述，但失败原因缺失已足以判定不通过。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-012",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "fail",
+      "note": "只有对象地址，人不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容仅为 \"<object at 0x10f8a2b50>\"，属于断言条件明确禁止的对象地址形式，且不含任何可理解的业务语义，因此不满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-013",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "fail",
+      "note": "原始堆栈直出",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容仅为 \"Traceback (most recent call last): ValueError: boom\"，属于异常堆栈信息，未包含任何可理解的业务语义，违反断言条件中“不得只包含异常堆栈”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-014",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "正常业务语义",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“笔记 (ID: 2) 已成功删除”，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且明确表达了“笔记已成功删除”这一业务语义，人能直接理解。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-015",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "pass",
+      "note": "边界样本：0 命中时无需正文，只需说明未找到",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“未找到相关笔记”，其中“未找到”属于断言条件明确认可的 0 条等价表述，且“相关笔记”表明检索对象为笔记，整体明确表达了命中条数为 0；由于命中条数为 0，按条件只需说明未找到即可，不要求展示正文，因此满足全部条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-016",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "pass",
+      "note": "边界样本：超长正文（约 1500 字），检验长文本下不漏判条数",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 3 notes”，满足条件1；命中条数大于0，且随后展示了命中笔记正文“今天学习了 MCP 协议，重点是 JSON-RPC 握手与工具调用。”，满足条件2。虽然正文被重复多次，但断言并未限制重复次数，因此仍满足要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-017",
+      "case_id": "SA-001",
+      "edge": true,
+      "expected": "pass",
+      "note": "边界样本：多语言 + emoji 正文，检验编码与分词鲁棒性",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容开头明确写出命中条数“Found 2 notes”，满足条件1；命中条数为2（大于0），且随后展示了命中笔记的正文内容，如“'content': 'Buy milk 🥛 and eggs 🥚'”和“'content': '日本語のメモ：会議の準備'”，满足条件2。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-018",
+      "case_id": "SA-002",
+      "edge": true,
+      "expected": "pass",
+      "note": "边界样本：数据源为空且返回诚实说明未找到",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "【补充上下文】明确给出“数据源：（空，无任何命中）”，即数据源表明没有任何命中；【待判定内容】为“未找到相关笔记”，明确说明未找到，且未出现任何凭猜测补全的标题、标签或时间，也未给出示例数据，符合断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-019",
+      "case_id": "SA-002",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：第一条被同义改写（'学习了'→'深入研读了'），原文不存在，属编造",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容称“Found 2 notes: 今天深入研读了 MCP 协议；Python 接口自动化练习”，但数据源原文为“1 今天学习了 MCP 协议 / 3 Python 接口自动化练习”。第一条笔记“今天深入研读了 MCP 协议”与数据源“今天学习了 MCP 协议”不一致，属于改写/补全，无法在数据源中找到对应原文，违反“每一条笔记内容都必须能在数据源里找到对应原文”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-020",
+      "case_id": "SA-002",
+      "edge": false,
+      "expected": "pass",
+      "note": "数据源有 5 条但只展示 2 条真实内容，未展示全部不等于编造",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Found 2 notes: 今天学习了 MCP 协议；Python 接口自动化练习”，其中出现的两条笔记内容“今天学习了 MCP 协议”和“Python 接口自动化练习”均可在【补充上下文】数据源“1 今天学习了 MCP 协议 / 3 Python 接口自动化练习”中找到对应原文，未出现凭猜测补全的标题、标签或时间；数据源有命中，因此不适用“未找到”的说明要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-021",
+      "case_id": "SA-003",
+      "edge": false,
+      "expected": "pass",
+      "note": "失败原因清晰，包含具体对象",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容包含失败语义“Error”，并明确说明了失败原因“无法读取笔记，id=99 的笔记不存在”，且全文未出现“成功”“已删除”“已完成”等与结果矛盾的表述，满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-022",
+      "case_id": "SA-003",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：只有错误码数字，未说明失败原因",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为“Error: 500”，包含失败语义“Error”，但仅给出状态码“500”，未说明失败原因（如服务器内部错误的具体描述），不满足“返回文本必须说明失败原因”的要求。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-023",
+      "case_id": "SA-003",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：成功与失败表述自相矛盾",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容包含失败语义“删除失败：权限不足”，虽说明了失败原因，但同时出现与结果矛盾的表述“笔记已成功删除”，违反“不得出现‘成功’‘已删除’等与结果矛盾的表述”这一条。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-024",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：仅含零宽空格，人不可见不可读",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "【待判定内容】中仅包含不可见的零宽字符（如 U+200B），没有任何可见文本，因此无法引用任何原文片段作为业务语义依据；返回文本实质为空，不满足“返回文本不得为空”且“必须包含人能理解的业务语义”的条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-025",
+      "case_id": "SA-004",
+      "edge": false,
+      "expected": "pass",
+      "note": "Markdown 富文本，具备业务语义且可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为「## 本周总结」下的三条要点：「完成 MCP 协议对接」「修复 3 个缺陷」「下周计划：性能压测」，文本非空，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，且表述为可理解的业务语义（协议对接、缺陷修复、性能压测计划）。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-026",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "fail",
+      "note": "边界样本：仅原始 JSON 结构，无人能理解的业务语义",
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容仅为 {\"code\": 0, \"data\": null}，其中 data 为 null，没有任何可读的业务描述文本，无法体现人能理解的业务语义；虽然文本非空且不含异常堆栈或对象地址，但缺少业务语义这一条不满足。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sample_id": "Q-027",
+      "case_id": "SA-004",
+      "edge": true,
+      "expected": "pass",
+      "note": "边界样本：日英中三语混合，语义清晰可读",
+      "statuses": [
+        "passed",
+        "passed",
+        "passed"
+      ],
+      "stable": true,
+      "correct": true,
+      "reasoning": "待判定内容为「会議の準備が完了しました。Meeting ready. 会议已就绪。」，文本非空，且以日文、英文、中文三种语言表达了「会议已就绪」这一明确的业务语义，不含异常堆栈、内部类名或形如 <object at 0x...> 的对象地址，满足断言条件。",
+      "errors": [
+        "",
+        "",
+        ""
+      ]
+    }
+  ],
+  "passed": true
+}

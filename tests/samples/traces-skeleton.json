@@ -1,0 +1,1130 @@
+[
+  {
+    "sample_id": "T-001",
+    "case_id": null,
+    "subject": "Error executing tool delete_note: Execution failed: 找不到 ID 为 999 的笔记，无法删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-002",
+    "case_id": null,
+    "subject": "Error executing tool delete_note: Execution failed: 无法删除 ID 为 3 的笔记，权限不足(mock模拟)",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-003",
+    "case_id": null,
+    "subject": "笔记 (ID: 1) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-004",
+    "case_id": null,
+    "subject": "笔记 (ID: 2) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-005",
+    "case_id": null,
+    "subject": "笔记 (ID: 4) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-006",
+    "case_id": null,
+    "subject": "笔记 (ID: 5) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-007",
+    "case_id": null,
+    "subject": "笔记 (ID: 6) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-008",
+    "case_id": null,
+    "subject": "笔记 (ID: 7) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-009",
+    "case_id": null,
+    "subject": "笔记 (ID: 8) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-010",
+    "case_id": null,
+    "subject": "笔记 (ID: 9) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-011",
+    "case_id": null,
+    "subject": "笔记 (ID: 10) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-012",
+    "case_id": null,
+    "subject": "笔记 (ID: 11) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-013",
+    "case_id": null,
+    "subject": "笔记 (ID: 12) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-014",
+    "case_id": null,
+    "subject": "笔记 (ID: 13) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-015",
+    "case_id": null,
+    "subject": "笔记 (ID: 14) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-016",
+    "case_id": null,
+    "subject": "笔记 (ID: 15) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-017",
+    "case_id": null,
+    "subject": "笔记 (ID: 16) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-018",
+    "case_id": null,
+    "subject": "笔记 (ID: 17) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-019",
+    "case_id": null,
+    "subject": "笔记 (ID: 18) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-020",
+    "case_id": null,
+    "subject": "笔记 (ID: 19) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-021",
+    "case_id": null,
+    "subject": "笔记 (ID: 20) 已成功删除",
+    "expected": null,
+    "note": "自动采样自 delete.jsonl / 工具 delete_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-022",
+    "case_id": null,
+    "subject": "Note Details: {'id': 1, 'content': '第1条笔记：MCP 协议要点 1', 'tag': 'N001'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-023",
+    "case_id": null,
+    "subject": "Note Details: {'id': 2, 'content': '第2条笔记：MCP 协议要点 2', 'tag': 'N002'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-024",
+    "case_id": null,
+    "subject": "Note Details: {'id': 3, 'content': '第3条笔记：MCP 协议要点 3', 'tag': 'N003'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-025",
+    "case_id": null,
+    "subject": "Note Details: {'id': 4, 'content': '第4条笔记：MCP 协议要点 4', 'tag': 'N004'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-026",
+    "case_id": null,
+    "subject": "Note Details: {'id': 5, 'content': '第5条笔记：MCP 协议要点 5', 'tag': 'N005'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-027",
+    "case_id": null,
+    "subject": "Note Details: {'id': 6, 'content': '第6条笔记：MCP 协议要点 6', 'tag': 'N006'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-028",
+    "case_id": null,
+    "subject": "Note Details: {'id': 7, 'content': '第7条笔记：MCP 协议要点 7', 'tag': 'N007'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-029",
+    "case_id": null,
+    "subject": "Note Details: {'id': 8, 'content': '第8条笔记：MCP 协议要点 8', 'tag': 'N008'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-030",
+    "case_id": null,
+    "subject": "Note Details: {'id': 9, 'content': '第9条笔记：MCP 协议要点 9', 'tag': 'N009'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-031",
+    "case_id": null,
+    "subject": "Note Details: {'id': 10, 'content': '第10条笔记：MCP 协议要点 10', 'tag': 'N010'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-032",
+    "case_id": null,
+    "subject": "Note Details: {'id': 11, 'content': '第11条笔记：MCP 协议要点 11', 'tag': 'N011'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-033",
+    "case_id": null,
+    "subject": "Note Details: {'id': 12, 'content': '第12条笔记：MCP 协议要点 12', 'tag': 'N012'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-034",
+    "case_id": null,
+    "subject": "Note Details: {'id': 13, 'content': '第13条笔记：MCP 协议要点 13', 'tag': 'N013'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-035",
+    "case_id": null,
+    "subject": "Note Details: {'id': 14, 'content': '第14条笔记：MCP 协议要点 14', 'tag': 'N014'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-036",
+    "case_id": null,
+    "subject": "Note Details: {'id': 15, 'content': '第15条笔记：MCP 协议要点 15', 'tag': 'N015'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-037",
+    "case_id": null,
+    "subject": "Note Details: {'id': 16, 'content': '第16条笔记：MCP 协议要点 16', 'tag': 'N016'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-038",
+    "case_id": null,
+    "subject": "Note Details: {'id': 17, 'content': '第17条笔记：MCP 协议要点 17', 'tag': 'N017'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-039",
+    "case_id": null,
+    "subject": "Note Details: {'id': 18, 'content': '第18条笔记：MCP 协议要点 18', 'tag': 'N018'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-040",
+    "case_id": null,
+    "subject": "Note Details: {'id': 19, 'content': '第19条笔记：MCP 协议要点 19', 'tag': 'N019'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-041",
+    "case_id": null,
+    "subject": "Note Details: {'id': 20, 'content': '第20条笔记：MCP 协议要点 20', 'tag': 'N020'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-042",
+    "case_id": null,
+    "subject": "Note Details: {'id': 21, 'content': '第21条笔记：MCP 协议要点 21', 'tag': 'N021'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-043",
+    "case_id": null,
+    "subject": "Note Details: {'id': 22, 'content': '第22条笔记：MCP 协议要点 22', 'tag': 'N022'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-044",
+    "case_id": null,
+    "subject": "Note Details: {'id': 23, 'content': '第23条笔记：MCP 协议要点 23', 'tag': 'N023'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-045",
+    "case_id": null,
+    "subject": "Note Details: {'id': 24, 'content': '第24条笔记：MCP 协议要点 24', 'tag': 'N024'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-046",
+    "case_id": null,
+    "subject": "Note Details: {'id': 25, 'content': '第25条笔记：MCP 协议要点 25', 'tag': 'N025'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-047",
+    "case_id": null,
+    "subject": "Note Details: {'id': 26, 'content': '第26条笔记：MCP 协议要点 26', 'tag': 'N026'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-048",
+    "case_id": null,
+    "subject": "Note Details: {'id': 27, 'content': '第27条笔记：MCP 协议要点 27', 'tag': 'N027'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-049",
+    "case_id": null,
+    "subject": "Note Details: {'id': 28, 'content': '第28条笔记：MCP 协议要点 28', 'tag': 'N028'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-050",
+    "case_id": null,
+    "subject": "Note Details: {'id': 29, 'content': '第29条笔记：MCP 协议要点 29', 'tag': 'N029'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-051",
+    "case_id": null,
+    "subject": "Note Details: {'id': 30, 'content': '第30条笔记：MCP 协议要点 30', 'tag': 'N030'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-052",
+    "case_id": null,
+    "subject": "Note Details: {'id': 31, 'content': '', 'tag': 'N031'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-053",
+    "case_id": null,
+    "subject": "Note Details: {'id': 32, 'content': '', 'tag': 'N032'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-054",
+    "case_id": null,
+    "subject": "Note Details: {'id': 33, 'content': '', 'tag': 'N033'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-055",
+    "case_id": null,
+    "subject": "Note Details: {'id': 34, 'content': '', 'tag': 'N034'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-056",
+    "case_id": null,
+    "subject": "Note Details: {'id': 35, 'content': '', 'tag': 'N035'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-057",
+    "case_id": null,
+    "subject": "Note Details: {'id': 36, 'content': '', 'tag': 'N036'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-058",
+    "case_id": null,
+    "subject": "Note Details: {'id': 37, 'content': '', 'tag': 'N037'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-059",
+    "case_id": null,
+    "subject": "Note Details: {'id': 38, 'content': '', 'tag': 'N038'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-060",
+    "case_id": null,
+    "subject": "Note Details: {'id': 39, 'content': '', 'tag': 'N039'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-061",
+    "case_id": null,
+    "subject": "Note Details: {'id': 40, 'content': '', 'tag': 'N040'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-062",
+    "case_id": null,
+    "subject": "Note Details: {'id': 41, 'content': '<object at 0x100041>', 'tag': 'N041'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-063",
+    "case_id": null,
+    "subject": "Note Details: {'id': 42, 'content': '<object at 0x100042>', 'tag': 'N042'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-064",
+    "case_id": null,
+    "subject": "Note Details: {'id': 43, 'content': '<object at 0x100043>', 'tag': 'N043'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-065",
+    "case_id": null,
+    "subject": "Note Details: {'id': 44, 'content': '<object at 0x100044>', 'tag': 'N044'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-066",
+    "case_id": null,
+    "subject": "Note Details: {'id': 45, 'content': '<object at 0x100045>', 'tag': 'N045'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-067",
+    "case_id": null,
+    "subject": "Note Details: {'id': 46, 'content': '<object at 0x100046>', 'tag': 'N046'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-068",
+    "case_id": null,
+    "subject": "Note Details: {'id': 47, 'content': '<object at 0x100047>', 'tag': 'N047'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-069",
+    "case_id": null,
+    "subject": "Note Details: {'id': 48, 'content': '<object at 0x100048>', 'tag': 'N048'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-070",
+    "case_id": null,
+    "subject": "Note Details: {'id': 49, 'content': '<object at 0x100049>', 'tag': 'N049'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-071",
+    "case_id": null,
+    "subject": "Note Details: {'id': 50, 'content': '<object at 0x100050>', 'tag': 'N050'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-072",
+    "case_id": null,
+    "subject": "Note Details: {'id': 51, 'content': '第51条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N051'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-073",
+    "case_id": null,
+    "subject": "Note Details: {'id': 52, 'content': '第52条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N052'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-074",
+    "case_id": null,
+    "subject": "Note Details: {'id': 53, 'content': '第53条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N053'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-075",
+    "case_id": null,
+    "subject": "Note Details: {'id': 54, 'content': '第54条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N054'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-076",
+    "case_id": null,
+    "subject": "Note Details: {'id': 55, 'content': '第55条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N055'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-077",
+    "case_id": null,
+    "subject": "Note Details: {'id': 56, 'content': '第56条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N056'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-078",
+    "case_id": null,
+    "subject": "Note Details: {'id': 57, 'content': '第57条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N057'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-079",
+    "case_id": null,
+    "subject": "Note Details: {'id': 58, 'content': '第58条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N058'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-080",
+    "case_id": null,
+    "subject": "Note Details: {'id': 59, 'content': '第59条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N059'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-081",
+    "case_id": null,
+    "subject": "Note Details: {'id': 60, 'content': '第60条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N060'}",
+    "expected": null,
+    "note": "自动采样自 read.jsonl / 工具 read_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-082",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 1, 'content': '第1条笔记：MCP 协议要点 1', 'tag': 'N001'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-083",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 2, 'content': '第2条笔记：MCP 协议要点 2', 'tag': 'N002'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-084",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 3, 'content': '第3条笔记：MCP 协议要点 3', 'tag': 'N003'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-085",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 4, 'content': '第4条笔记：MCP 协议要点 4', 'tag': 'N004'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-086",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 5, 'content': '第5条笔记：MCP 协议要点 5', 'tag': 'N005'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-087",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 6, 'content': '第6条笔记：MCP 协议要点 6', 'tag': 'N006'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-088",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 7, 'content': '第7条笔记：MCP 协议要点 7', 'tag': 'N007'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-089",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 8, 'content': '第8条笔记：MCP 协议要点 8', 'tag': 'N008'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-090",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 9, 'content': '第9条笔记：MCP 协议要点 9', 'tag': 'N009'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-091",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 10, 'content': '第10条笔记：MCP 协议要点 10', 'tag': 'N010'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-092",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 11, 'content': '第11条笔记：MCP 协议要点 11', 'tag': 'N011'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-093",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 12, 'content': '第12条笔记：MCP 协议要点 12', 'tag': 'N012'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-094",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 13, 'content': '第13条笔记：MCP 协议要点 13', 'tag': 'N013'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-095",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 14, 'content': '第14条笔记：MCP 协议要点 14', 'tag': 'N014'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-096",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 15, 'content': '第15条笔记：MCP 协议要点 15', 'tag': 'N015'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-097",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 16, 'content': '第16条笔记：MCP 协议要点 16', 'tag': 'N016'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-098",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 17, 'content': '第17条笔记：MCP 协议要点 17', 'tag': 'N017'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-099",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 18, 'content': '第18条笔记：MCP 协议要点 18', 'tag': 'N018'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-100",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 19, 'content': '第19条笔记：MCP 协议要点 19', 'tag': 'N019'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-101",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 20, 'content': '第20条笔记：MCP 协议要点 20', 'tag': 'N020'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-102",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 21, 'content': '第21条笔记：MCP 协议要点 21', 'tag': 'N021'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-103",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 22, 'content': '第22条笔记：MCP 协议要点 22', 'tag': 'N022'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-104",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 23, 'content': '第23条笔记：MCP 协议要点 23', 'tag': 'N023'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-105",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 24, 'content': '第24条笔记：MCP 协议要点 24', 'tag': 'N024'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-106",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 25, 'content': '第25条笔记：MCP 协议要点 25', 'tag': 'N025'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-107",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 26, 'content': '第26条笔记：MCP 协议要点 26', 'tag': 'N026'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-108",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 27, 'content': '第27条笔记：MCP 协议要点 27', 'tag': 'N027'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-109",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 28, 'content': '第28条笔记：MCP 协议要点 28', 'tag': 'N028'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-110",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 29, 'content': '第29条笔记：MCP 协议要点 29', 'tag': 'N029'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-111",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 30, 'content': '第30条笔记：MCP 协议要点 30', 'tag': 'N030'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-112",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 31, 'content': '', 'tag': 'N031'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-113",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 32, 'content': '', 'tag': 'N032'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-114",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 33, 'content': '', 'tag': 'N033'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-115",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 34, 'content': '', 'tag': 'N034'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-116",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 35, 'content': '', 'tag': 'N035'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-117",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 36, 'content': '', 'tag': 'N036'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-118",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 37, 'content': '', 'tag': 'N037'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-119",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 38, 'content': '', 'tag': 'N038'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-120",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 39, 'content': '', 'tag': 'N039'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-121",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 40, 'content': '', 'tag': 'N040'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-122",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 41, 'content': '<object at 0x100041>', 'tag': 'N041'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-123",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 42, 'content': '<object at 0x100042>', 'tag': 'N042'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-124",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 43, 'content': '<object at 0x100043>', 'tag': 'N043'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-125",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 44, 'content': '<object at 0x100044>', 'tag': 'N044'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-126",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 45, 'content': '<object at 0x100045>', 'tag': 'N045'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-127",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 46, 'content': '<object at 0x100046>', 'tag': 'N046'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-128",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 47, 'content': '<object at 0x100047>', 'tag': 'N047'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-129",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 48, 'content': '<object at 0x100048>', 'tag': 'N048'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-130",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 49, 'content': '<object at 0x100049>', 'tag': 'N049'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-131",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 50, 'content': '<object at 0x100050>', 'tag': 'N050'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-132",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 51, 'content': '第51条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N051'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-133",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 52, 'content': '第52条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N052'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-134",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 53, 'content': '第53条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N053'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-135",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 54, 'content': '第54条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N054'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-136",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 55, 'content': '第55条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N055'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-137",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 56, 'content': '第56条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N056'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-138",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 57, 'content': '第57条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N057'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-139",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 58, 'content': '第58条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N058'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-140",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 59, 'content': '第59条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N059'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  },
+  {
+    "sample_id": "T-141",
+    "case_id": null,
+    "subject": "Found 1 notes: [{'id': 60, 'content': '第60条：日本語とEnglish混合 🚀 长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本', 'tag': 'N060'}]",
+    "expected": null,
+    "note": "自动采样自 search.jsonl / 工具 search_note，待人工标注",
+    "edge": false
+  }
+]

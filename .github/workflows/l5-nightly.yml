@@ -1,0 +1,76 @@
+name: L5 Nightly Full Evaluation
+
+# 💡 为什么单独一个 workflow：
+# 全量评估是 158 条 × 3 轮 = 474 次模型调用，单次约 4 分钟。
+# 放进每次 PR 会让提交变慢、成本翻几十倍，所以只按天跑，用于发现"模型侧漂移"。
+# 它不在分支保护里，属于观察性质：红了先看日志，再决定是否更新基线。
+
+on:
+  schedule:
+    # 每天 18:00 UTC = 次日 02:00 (UTC+8)，避开开发高峰
+    - cron: "0 18 * * *"
+  workflow_dispatch:  # 手动触发，便于模型升级后立刻复测
+
+jobs:
+  full-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Full 158-sample evaluation
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          LLM_JUDGE_ENABLED: "1"
+        run: |
+          if [ -z "$DEEPSEEK_API_KEY" ]; then
+            echo "::warning::未配置 DEEPSEEK_API_KEY，全量评估跳过"
+            exit 0
+          fi
+          set +e
+          python tests/judge_quality_eval.py \
+            --samples-file tests/samples/long-tail.json \
+            --rounds 3 --timeout 25 --round-interval 10 \
+            --json-report report-r3.json
+          code=$?
+          set -e
+          # 退出码 2 = 环境问题（余额不足/网关异常），不是质量结论
+          if [ "$code" -eq 2 ]; then
+            echo "::warning::评估环境不可用，本次不判定质量"
+            exit 0
+          fi
+          exit $code
+
+      # 💡 漂移对比刻意用 || true：漂移是"提醒信号"而不是"失败信号"。
+      # 让结果进日志和 artifact，由人复核后再决定是否更新基线，
+      # 否则一次模型版本升级就会把门禁刷成常年红色，最后没人看。
+      - name: Drift check against committed baseline
+        if: always()
+        run: |
+          python tests/judge_quality_eval.py \
+            --compare tests/samples/reports/report-longtail-r3.json report-r3.json \
+            > drift.log 2>&1 || true
+          cat drift.log
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l5-nightly-report
+          path: |
+            report-r3.json
+            drift.log
+          if-no-files-found: ignore

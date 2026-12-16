@@ -28,3 +28,7 @@ env/
 .trae/
 .trae-html-share-packages/
 docs/
+
+# L5 Judge 评估产物（CI 运行时在仓库根生成，属临时文件，基线报告在 tests/samples/reports/）
+l5-report.json
+report-r3.json

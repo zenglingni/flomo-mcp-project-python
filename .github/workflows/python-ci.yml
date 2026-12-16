@@ -40,3 +40,49 @@ jobs:
     - name: Run Trace Protocol Validation
       run: |
         python tests/check_trace.py test_trace.jsonl
+
+    # 💡 L5-a 零成本资产校验：不调模型、不需要 Key。
+    # 样本文件被误删/改坏/用例 id 写错都会在这里直接失败，
+    # 这类腐化若不拦，后续所有质量结论都会失真。
+    - name: L5 Judge Assets Self-Check
+      run: |
+        python tests/judge_quality_eval.py --self-check
+        python tests/judge_quality_eval.py --samples-file tests/samples/long-tail.json --self-check
+
+    # 💡 L5-b 语义断言门禁：27 条人工精品样本 × 2 轮 = 54 次调用。
+    # 用 2 轮而不是 1 轮：1 轮时稳定性恒为 100%，等于没测稳定性。
+    #
+    # 【分阶段上线 · 第 1 周】continue-on-error: true 只观察不阻断。
+    # 解除条件：连续 5 次 PR 运行中漏放=0 且误报≤1，再删掉这一行转为阻断。
+    # 直接阻断的风险：模型抖动会把无关 PR 刷红，团队最终会绕过或关掉整条门禁。
+    - name: L5 Semantic Judge Gate
+      continue-on-error: true
+      timeout-minutes: 10
+      env:
+        DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        LLM_JUDGE_ENABLED: "1"
+      run: |
+        if [ -z "$DEEPSEEK_API_KEY" ]; then
+          echo "::warning::未配置 DEEPSEEK_API_KEY（Fork PR 常见），L5 语义门禁跳过"
+          exit 0
+        fi
+        set +e
+        python tests/judge_quality_eval.py \
+          --rounds 2 --timeout 25 --round-interval 8 \
+          --json-report l5-report.json
+        code=$?
+        set -e
+        # 退出码 2 = 环境问题（Key 失效/余额不足/全部降级），不是质量结论，不阻断
+        if [ "$code" -eq 2 ]; then
+          echo "::warning::L5 判定环境不可用，本次不阻断"
+          exit 0
+        fi
+        exit $code
+
+    - name: Upload L5 Report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: l5-quality-report
+        path: l5-report.json
+        if-no-files-found: ignore
