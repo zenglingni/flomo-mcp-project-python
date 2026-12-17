@@ -3,3 +3,6 @@
 
 ruff>=0.17.0
 pytest-cov>=6.0.0
+
+# DeepEval 评测框架（固定版本，保证指标模板与原生结果结构稳定）
+deepeval==4.3.7

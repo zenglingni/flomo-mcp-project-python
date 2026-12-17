@@ -40,3 +40,9 @@ evals/promptfoo/reports/promptfoo-results.json
 
 # 劫持对抗红队报告（CI 以 artifact 留存）
 redteam-report/
+
+# DeepEval 评测报告（CI 以 artifact 留存）
+deepeval-report/
+
+# DeepEval 本地运行缓存
+.deepeval/

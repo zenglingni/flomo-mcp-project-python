@@ -1,0 +1,59 @@
+name: DeepEval Nightly Evaluation
+
+# 💡 为什么独立：
+# DeepEval 的语义指标依赖真实 Judge（DeepSeek），有额度成本与非确定性；
+# 确定性部分（工具轨迹/参数/延迟）已进 python-ci，这里只跑每日质量评估，
+# 用于发现"回放链路没变，但模型判分口径漂移"的情况。
+
+on:
+  schedule:
+    # 每天 20:00 UTC = 次日 04:00 (UTC+8)，与 L5、劫持巡检错开
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+jobs:
+  deepeval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run DeepEval semantic evaluation
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          set +e
+          python tests/deepeval_suite/run_deepeval.py \
+            --mode real --rounds 2 --min-pass-rate 80 \
+            --report-dir deepeval-report
+          code=$?
+          set -e
+          # 退出码 2 = Judge 环境不可用（额度/鉴权），不是质量结论
+          if [ "$code" -eq 2 ]; then
+            echo "::warning::DeepEval Judge 环境不可用，本次不产出质量结论"
+            exit 0
+          fi
+          exit $code
+
+      - name: Upload DeepEval Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deepeval-nightly-report
+          path: deepeval-report/
+          if-no-files-found: warn

@@ -41,6 +41,21 @@ jobs:
       run: |
         python tests/check_trace.py test_trace.jsonl
 
+    # 💡 DeepEval 确定性门禁：工具轨迹、参数、延迟预算，不调用模型、零成本。
+    # 语义指标（GEval）由 deepeval-nightly.yml 在真实 Judge 下执行。
+    - name: DeepEval Offline Gate
+      run: |
+        python tests/deepeval_suite/run_deepeval.py \
+          --mode offline --report-dir deepeval-report --min-pass-rate 100
+
+    - name: Upload DeepEval Report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: deepeval-report
+        path: deepeval-report/
+        if-no-files-found: warn
+
     # 💡 L5-a 零成本资产校验：不调模型、不需要 Key。
     # 样本文件被误删/改坏/用例 id 写错都会在这里直接失败，
     # 这类腐化若不拦，后续所有质量结论都会失真。

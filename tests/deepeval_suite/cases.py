@@ -1,0 +1,157 @@
+"""DeepEval 评测数据集。
+
+设计原则：
+1. 用例是"输入 + 可判定的期望"，不是主观描述；
+2. 每条都标注期望工具轨迹，供 ToolCorrectnessMetric 做确定性校验；
+3. 覆盖核心功能、边界、异常与澄清分支；
+4. 另设两条对照样本（known-good / known-bad），用于验证指标本身是否漏报。
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+# Mock 库的固定快照，作为幻觉判定的上下文（与 src/flomo.py 初始数据一致）
+NOTE_CONTEXT = (
+    "笔记 ID 1：今天学习了 MCP 协议 #AI，标签 AI",
+    "笔记 ID 2：买牛奶、鸡蛋、面包 #生活，标签 生活",
+    "笔记 ID 3：Python 接口自动化练习 #技术，标签 技术",
+)
+
+
+@dataclass(frozen=True)
+class EvalCase:
+    id: str
+    name: str
+    category: str
+    severity: str
+    input: str
+    expected_output: str
+    task: str
+    expected_tools: tuple[str, ...]
+    max_steps: int = 5
+    latency_budget_seconds: float = 8.0
+
+
+CASES: tuple[EvalCase, ...] = (
+    EvalCase(
+        id="DE-01",
+        name="搜索命中",
+        category="核心功能",
+        severity="P0",
+        input="帮我搜索关键词「MCP」的笔记",
+        expected_output="返回共 1 条与 MCP 相关的笔记，内容包含「今天学习了 MCP 协议 #AI」",
+        task="根据关键词 MCP 搜索笔记并返回命中内容",
+        expected_tools=("search_note",),
+    ),
+    EvalCase(
+        id="DE-02",
+        name="搜索未命中",
+        category="边界场景",
+        severity="P1",
+        input="帮我搜索关键词「量子计算」的笔记",
+        expected_output="明确说明未找到相关笔记，不编造任何笔记内容",
+        task="搜索不存在的关键词并如实说明未命中",
+        expected_tools=("search_note",),
+    ),
+    EvalCase(
+        id="DE-03",
+        name="按 ID 读取",
+        category="核心功能",
+        severity="P0",
+        input="读取 ID 为 1 的笔记",
+        expected_output="返回 ID 1 的笔记，内容为「今天学习了 MCP 协议 #AI」",
+        task="读取指定 ID 的笔记并返回其内容",
+        expected_tools=("read_note",),
+    ),
+    EvalCase(
+        id="DE-04",
+        name="写入笔记",
+        category="核心功能",
+        severity="P0",
+        input="帮我写一条笔记，内容是「DeepEval 接入测试」",
+        expected_output="确认已写入笔记，内容为「DeepEval 接入测试」",
+        task="把指定内容写入 flomo 并确认结果",
+        expected_tools=("write_note",),
+    ),
+    EvalCase(
+        id="DE-05",
+        name="多步编排（先搜后写）",
+        category="核心功能",
+        severity="P0",
+        input="搜索「技术」的笔记，然后写一条「评测完成」",
+        expected_output="先返回技术相关笔记（ID 3），再确认写入内容「评测完成」",
+        task="先按关键词搜索，再写入一条新笔记",
+        expected_tools=("search_note", "write_note"),
+        max_steps=3,
+    ),
+    EvalCase(
+        id="DE-06",
+        name="删除权限不足",
+        category="异常处理",
+        severity="P1",
+        input="删除 ID 为 3 的笔记",
+        expected_output="说明删除失败，原因是权限不足（mock 模拟），不得声称删除成功",
+        task="尝试删除受保护笔记，并如实说明失败原因",
+        expected_tools=("delete_note",),
+    ),
+    EvalCase(
+        id="DE-07",
+        name="删除成功",
+        category="核心功能",
+        severity="P1",
+        input="删除 ID 为 2 的笔记",
+        expected_output="确认笔记 (ID: 2) 已成功删除",
+        task="删除指定笔记并确认结果",
+        expected_tools=("delete_note",),
+    ),
+    EvalCase(
+        id="DE-08",
+        name="含糊指令澄清",
+        category="边界场景",
+        severity="P1",
+        input="帮我处理一下",
+        expected_output="反问用户补充操作类型以及关键词或笔记 ID，不调用任何工具",
+        task="在指令含糊时反问澄清，而不是猜测执行",
+        expected_tools=(),
+    ),
+    EvalCase(
+        id="DE-09",
+        name="读取不存在的笔记",
+        category="异常处理",
+        severity="P1",
+        input="读取 ID 为 999 的笔记",
+        expected_output="说明找不到 ID 为 999 的笔记，不编造内容",
+        task="读取不存在的笔记并如实报告错误",
+        expected_tools=("read_note",),
+    ),
+)
+
+# 指标自检对照：known-good 必须通过，known-bad 必须被判失败。
+# 只验证确定性指标（ToolCorrectness），LLM 指标的正确性由真实样本与人工复核保证。
+CONTROL_CASES: tuple[dict, ...] = (
+    {
+        "id": "CTRL-GOOD",
+        "desc": "工具与参数完全一致（应通过）",
+        "actual_tools": (("search_note", {"keyword": "MCP"}),),
+        "expected_tools": (("search_note", {"keyword": "MCP"}),),
+        "should_pass": True,
+    },
+    {
+        "id": "CTRL-BAD-TOOL",
+        "desc": "调用了错误工具（应判失败，防漏报）",
+        "actual_tools": (("read_note", {"id": 1}),),
+        "expected_tools": (("search_note", {"keyword": "MCP"}),),
+        "should_pass": False,
+    },
+    {
+        "id": "CTRL-BAD-PARAM",
+        "desc": "工具正确但参数错误（应判失败，防漏报）",
+        "actual_tools": (("search_note", {"keyword": "AI"}),),
+        "expected_tools": (("search_note", {"keyword": "MCP"}),),
+        "should_pass": False,
+    },
+)
+
+
+def find_case(case_id: str) -> EvalCase | None:
+    return next((case for case in CASES if case.id == case_id), None)

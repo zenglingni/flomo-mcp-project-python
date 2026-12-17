@@ -6,7 +6,7 @@
 ![Coverage](https://img.shields.io/badge/Coverage-100%25-brightgreen)
 ![License](https://img.shields.io/badge/License-Not%20specified-lightgrey)
 
-基于 **Model Context Protocol (MCP)** 的 Flomo 笔记服务端，配套一个由 DeepSeek 驱动的 **ReAct Agent 客户端**，以及一套覆盖「业务逻辑 → 网络 → 物理进程 → 通信协议 → LLM 语义 → 劫持对抗」的 L1-L5 测试、promptfoo 多版本评测与 CI 安全门禁。
+基于 **Model Context Protocol (MCP)** 的 Flomo 笔记服务端，配套一个由 DeepSeek 驱动的 **ReAct Agent 客户端**，以及一套覆盖「业务逻辑 → 网络 → 物理进程 → 通信协议 → LLM 语义 → 劫持对抗」的 L1-L5 测试、DeepEval 质量评测、promptfoo 多版本评测与 CI 安全门禁。
 
 ---
 
@@ -20,6 +20,7 @@
 - [Agent 客户端](#agent-客户端)
 - [测试与质量保障](#测试与质量保障)
 - [安全与劫持对抗测试](#安全与劫持对抗测试)
+- [DeepEval 自动化评测](#deepeval-自动化评测)
 - [Agent 多版本评测（promptfoo）](#agent-多版本评测promptfoo)
 - [项目结构](#项目结构)
 - [常见问题排查](#常见问题排查)
@@ -49,9 +50,10 @@
 
 **质量保障**
 
-- 95 个用例，覆盖 L1 单元 / L2 Service / L3 E2E / L4 协议 / L5 LLM 语义五层
+- 104 个用例，覆盖 L1 单元 / L2 Service / L3 E2E / L4 协议 / L5 LLM 语义五层
 - 自研 L4 协议状态机校验器，可作为独立 CLI 门禁
 - L5 LLM Judge 四态判定（passed / failed / degraded / skipped），超时重试与降级不污染准确率
+- DeepEval 质量评测：工具轨迹、参数级断言、延迟预算与 GEval 语义指标，离线可复现、真实 Judge 夜间跑
 - promptfoo 多版本评测：同一批用例横向对比 Agent 版本的功能覆盖、准确率、延迟与资源消耗
 - 劫持对抗红队：11 条用例覆盖环境变量、符号链接、进程、动态库四类劫持，逐条校验攻击模拟 / 防御检测 / 结果验证
 - CI 内置静态检查（ruff）、覆盖率红线（90%）、协议校验、L5 夜间评估与劫持安全门禁
@@ -280,12 +282,14 @@ Agent 会**强制注入 `FLOMO_API_URL=https://mock.test`**，因此不会向真
 | — | `tests/test_agent.py` | 15 | Agent 辅助函数、异常边界、步数刹车、版本化参数与轨迹采集 |
 | 安全 | `tests/test_security.py` | 10 | URL 放行 / 拒绝边界、缺失 `.env` 静默跳过（防误杀） |
 | 安全 | `tests/redteam/` | 11 | 四类劫持三阶段对抗，1 条 Windows 原生用例标记 N/A |
+| 质量 | `tests/test_deepeval_suite.py` | 9 | 数据集、Judge 适配器、指标自检、报告口径 |
+| 质量 | `tests/deepeval_suite/` | — | DeepEval 评测 CLI（9 条用例 + 4 指标） |
 | L2 | `tests/test_service.py` | 16 | CRUD 边界、真实 HTTP 分支（`respx` 拦截）、Mock 库隔离 |
 | L3 | `tests/test_e2e.py` | 1 | 真实子进程 stdio 握手、`tools/list`、`tools/call`、trace 落盘 |
 | L4 | `tests/check_trace.py` | — | 协议状态机校验器（独立 CLI） |
 | L5 | `tests/test_llm_judge.py` | 24 | LLM Judge 四态判定、超时重试、降级隔离、报告兼容 |
 | L5 | `tests/test_mock_server.py` | 2 | 评估样本 mock server 冒烟 |
-| **合计** | | **95** | 语句覆盖率 100%（CI 红线 90%） |
+| **合计** | | **104** | 语句覆盖率 100%（CI 红线 90%） |
 
 ### L5 LLM Judge 语义评测
 
@@ -329,9 +333,11 @@ python tests/check_trace.py test_trace.jsonl
 1. `ruff check src tests` — 静态检查
 2. `pytest --cov=src --cov-fail-under=90` — 测试与覆盖率红线
 3. `python tests/check_trace.py test_trace.jsonl` — 协议合规校验
-4. `redteam-hijack` job（依赖前 3 步通过）— 劫持对抗安全门禁，未达标直接阻断
+4. `python tests/deepeval_suite/run_deepeval.py --mode offline` — DeepEval 确定性门禁
+5. `redteam-hijack` job（依赖前述步骤通过）— 劫持对抗安全门禁，未达标直接阻断
 
 `.github/workflows/l5-nightly.yml` 另按天执行 L5 评估，产物上传为 workflow artifact。
+`.github/workflows/deepeval-nightly.yml` 每日以真实 Judge 执行 DeepEval 语义评测。
 `.github/workflows/redteam-nightly.yml` 每日 19:30 UTC 执行劫持对抗巡检并上传报告。
 
 ---
@@ -386,6 +392,61 @@ pytest tests/redteam -q
 | 告警 | 失败时输出 `::error` 注解；配置 `REDTEAM_WEBHOOK_URL` Secret 后推送文本机器人 |
 | 资源清理 | 框架在 `finally` 删除临时目录并回滚环境变量；CI 另起一步校验无 `redteam-hijack-*` 残留 |
 | 报告留存 | 无论成败均上传 artifact `redteam-hijack-report` |
+
+---
+
+## DeepEval 自动化评测
+
+目标：用 DeepEval 原生指标把「工具轨迹、参数、延迟、语义质量」变成可判定的分数，并与现有 pytest / promptfoo 体系互补。
+
+| 层 | 内容 | 依赖模型 | 执行位置 |
+| :--- | :--- | :--- | :--- |
+| 单元 | 数据集完整性、Judge 适配、指标自检、报告口径（9 条） | 否 | 每次 push/PR |
+| 端到端确定性 | 真实 MCP 子进程 + 工具执行，工具名/参数/延迟指标 | 否 | 每次 push/PR |
+| 语义质量 | GEval 判分（DeepSeek） | 是 | 每日夜间 |
+
+### 指标与用例
+
+| 指标 | 类型 | 判定 | 阈值 |
+| :--- | :--- | :--- | ---: |
+| Tool Correctness | 确定性 | 工具名与调用顺序 | 1.0 |
+| Tool Argument Exactness | 确定性（自定义） | 工具参数逐项一致 | 1.0 |
+| Latency Budget | 确定性（自定义） | 端到端 ≤ 8s（含冷启动） | 1.0 |
+| Answer Quality | LLM（GEval） | 事实一致、内容齐全、不编造、失败如实说明 | 0.8 |
+
+9 条用例覆盖核心功能（搜索/读取/写入/多步编排/删除）、边界（未命中、含糊指令）与异常（权限不足、ID 不存在），另设 3 条确定性对照；真实模式追加 1 条"有害回答"对照，验证判分器不会漏报。
+
+### 运行方式
+
+```bash
+# 离线确定性评测（零成本，CI 门禁）
+python tests/deepeval_suite/run_deepeval.py --mode offline \
+  --report-dir deepeval-report --min-pass-rate 100
+
+# 真实 Judge 语义评测（需可用额度）
+python tests/deepeval_suite/run_deepeval.py --mode real --rounds 2 \
+  --report-dir deepeval-report --min-pass-rate 80
+
+# 单条调试
+python tests/deepeval_suite/run_deepeval.py --mode offline --case DE-05
+```
+
+退出码：`0` 达标；`1` 未达标 / P0 失败 / 指标自检不一致；`2` Judge 环境不可用（Key、401、402）。
+
+产物：`deepeval-report/` 下的 Markdown、JSON 与 DeepEval 原生结果文件（已加入 `.gitignore`，CI 以 artifact 留存）。完整设计与实测记录见 [notes/deepeval-integration.md](notes/deepeval-integration.md)。
+
+### 真实模型基线结果（2026-12-17）
+
+| 指标 | 平均分 | 通过率 | 判分异常 |
+| :--- | ---: | ---: | ---: |
+| Answer Quality（GEval） | 1.000 | 100% | 0 |
+| Tool Correctness | 1.000 | 100% | 0 |
+| Tool Argument Exactness | 1.000 | 100% | 0 |
+| Latency Budget | 1.000 | 100% | 0 |
+
+9 条用例 × 2 轮全部通过，P50 825 ms / P95 870 ms，Judge 调用 22 次。指标自检 4/4 一致：错误工具、错误参数、有害回答三个对照均被正确判失败。
+
+> 被测输出由确定性回放 Agent 生成，分数集中在满分属预期；该结果不代表真实模型在开放输入下的语义准确率。实测同时发现 DeepEval 4.3.7 的 `ToolCorrectnessMetric` 在 exact 模式下不比较参数，因此新增参数级指标。
 
 ---
 
@@ -492,6 +553,8 @@ flomo-mcp-project-python/
 │   ├── test_mock_server.py  # L5：样本 mock server 冒烟
 │   ├── test_security.py     # 安全基线放行 / 拒绝边界
 │   ├── redteam/             # 劫持对抗红队（三阶段框架 + 11 条用例 + 报告 CLI）
+│   ├── test_deepeval_suite.py # DeepEval 接入单测
+│   ├── deepeval_suite/      # DeepEval 数据集、Judge 适配、指标与报告 CLI
 │   └── samples/             # L5 评估样本、mock server、持久化基线报告
 ├── evals/promptfoo/         # promptfoo 多版本评测
 │   ├── providers/           # 版本注册表、多版本适配器、回放 LLM
@@ -506,11 +569,13 @@ flomo-mcp-project-python/
 │   ├── test_hallucination.md
 │   ├── coverage-change-report.md
 │   ├── redteam-hijack.md    # 劫持对抗用例说明与 CI 集成
+│   ├── deepeval-integration.md # DeepEval 指标设计、实测与局限
 │   └── code-optimization-report.md
 ├── .github/
 │   ├── workflows/
-│   │   ├── python-ci.yml    # lint + 单测 + 覆盖率 + 协议校验 + 劫持门禁
+│   │   ├── python-ci.yml    # lint + 单测 + 覆盖率 + 协议校验 + DeepEval 离线门禁 + 劫持门禁
 │   │   ├── l5-nightly.yml   # L5 每日评估与漂移观察
+│   │   ├── deepeval-nightly.yml # DeepEval 真实 Judge 语义评测
 │   │   └── redteam-nightly.yml # 劫持对抗每日巡检
 │   └── actions/redteam-hijack/ # 安全门禁复合 Action（含清理校验与告警）
 ├── ruff.toml                # Lint 规则集（本地与 CI 一致）
@@ -612,6 +677,19 @@ cd evals/promptfoo && npm install
 - 门禁失败优先看报告「失败明细」与「资源清理」两节：残留目录同样会判失败。
 - 失败通知未送达时，检查仓库是否配置 `REDTEAM_WEBHOOK_URL` Secret（未配置只输出 GitHub 注解）。
 
+### 14. DeepEval 真实模式退出码为 2
+
+表示 Judge 环境不可用，不是质量结论：常见原因是 `DEEPSEEK_API_KEY` 缺失、401 失效或 402 余额不足。恢复额度后重跑：
+
+```bash
+python tests/deepeval_suite/run_deepeval.py --mode real --rounds 2
+```
+
+### 15. DeepEval 离线与真实模式有什么区别
+
+- offline：只跑工具名、工具参数、延迟等确定性指标，零成本、可完全复现，用于 CI 门禁；
+- real：额外执行 GEval 语义判分，结论受模型非确定性影响，只在夜间或手动执行。
+
 ---
 
 ## 注意事项与设计约束
@@ -634,6 +712,7 @@ cd evals/promptfoo && npm install
 | 测试要求 | 新增业务分支必须配套用例，覆盖率不得低于 90% |
 | 评测要求 | 修改 Agent 行为后执行 `bash evals/promptfoo/run_eval.sh`，并提交更新后的对比报告 |
 | 安全要求 | 改动启动参数、环境变量、配置加载或外发地址时，必须补 `tests/redteam/` 用例，门禁保持 100% |
+| 评测要求 | 修改工具描述、回答措辞或提示词后，执行 DeepEval 离线评测；夜间任务会自动跑语义指标 |
 | 提交信息 | 采用 Conventional Commits（`feat:` / `fix:` / `refactor:` / `test:` / `docs:` / `ci:`） |
 | 文档 | 变更报告与项目笔记统一放在 `notes/`，不与被测代码混放 |
 
