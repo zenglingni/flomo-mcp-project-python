@@ -29,6 +29,8 @@ class EvalCase:
     task: str
     expected_tools: tuple[str, ...]
     max_steps: int = 5
+    # 预算按"真实 MCP 子进程冷启动 + 工具执行"估算：
+    # 本机实测单条约 0.8s，留 10 倍余量，避免 CI 抖动造成假失败
     latency_budget_seconds: float = 8.0
 
 

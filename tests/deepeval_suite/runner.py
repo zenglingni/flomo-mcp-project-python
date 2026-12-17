@@ -22,6 +22,12 @@ from src.flomo import FlomoClient
 from tests.deepeval_suite.cases import EvalCase
 
 INITIAL_DATABASE = deepcopy(FlomoClient._mock_database)
+"""导入时冻结一份初始数据。
+
+FlomoClient 的 Mock 库是类级共享的，删除类用例会真实移除数据；
+每个用例前用这份快照原地恢复，保证「DE-01 搜索」不会因为
+「DE-07 删除 ID 2」而结果变化，这是可复现性的前提。
+"""
 
 
 @dataclass
@@ -43,10 +49,13 @@ class AgentRun:
             actual_output=self.answer,
             expected_output=self.case.expected_output,
             tools_called=[_to_tool_call(item) for item in self.tool_trace],
+            # 期望工具从用例声明生成，参数由输入文本解析；
+            # 参数不一致会被 ToolArgumentExactness 单独判定，避免只看工具名。
             expected_tools=[
                 ToolCall(name=name, input_parameters=_expected_params(self.case, name))
                 for name in self.case.expected_tools
             ],
+            # DeepEval 约定 completion_time 单位为秒，不是毫秒
             completion_time=self.latency_ms / 1000,
             metadata={
                 "case_id": self.case.id,
@@ -68,6 +77,8 @@ def _expected_params(case: EvalCase, tool_name: str) -> dict[str, Any]:
     """把用例输入里的参数值映射成期望参数，供参数级工具校验。
 
     这里只覆盖本数据集实际用到的四类参数，未命中时返回空字典（只校验工具名）。
+    局限：解析依赖「」引号与数字，属于测试侧的确定性约定；
+    新增用例若换用其他措辞，必须同步更新这里，否则会得到"参数期望为空"的宽松判定。
     """
     text = case.input
     if tool_name == "search_note":
@@ -84,18 +95,29 @@ def _expected_params(case: EvalCase, tool_name: str) -> dict[str, Any]:
 
 
 def reset_state() -> None:
-    """每个用例前恢复 Mock 库，避免删除类用例污染后续用例。"""
+    """每个用例前恢复 Mock 库，避免删除类用例污染后续用例。
+
+    用切片赋值 ``[:]`` 原地替换而不是重新绑定属性，
+    这样即使其它模块已经持有 ``_mock_database`` 的引用也能看到恢复结果。
+    """
     FlomoClient._mock_database[:] = deepcopy(INITIAL_DATABASE)
 
 
 def run_case(case: EvalCase) -> AgentRun:
+    """真实执行一条用例：真实 MCP 子进程 + 真实工具调用，仅把 LLM 决策换成回放。
+
+    为什么不直接在 pytest 里调用工具：端到端链路（stdio 握手、工具 schema、
+    结果反哺）才是被测对象，绕过它得到的分数不能代表 Agent 行为。
+    """
     reset_state()
+    # llm_client 是模块级单例，用例结束必须还原，避免影响同进程其它测试
     original_llm = agent_client.llm_client
     agent_client.llm_client = ReplayLLM()
     trace: list[dict[str, Any]] = []
     try:
         buffer = io.StringIO()
         started = time.perf_counter()
+        # run_agent 会打印全过程日志；评测时收进 buffer，失败时可作为证据
         with redirect_stdout(buffer):
             answer = asyncio.run(agent_client.run_agent(case.input, max_steps=case.max_steps, trace=trace))
         latency_ms = int((time.perf_counter() - started) * 1000)

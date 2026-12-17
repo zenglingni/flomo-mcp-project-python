@@ -93,7 +93,14 @@ class ToolArgumentMetric(BaseMetric):
 
 
 def build_metrics(judge: Any, mode: str) -> list[BaseMetric]:
-    """确定性指标始终执行；LLM 指标仅在 real 模式追加。"""
+    """确定性指标始终执行；LLM 指标仅在 real 模式追加。
+
+    指标选择依据（DeepEval 4.3.7 实测）：
+    - ToolCorrectnessMetric：只比较工具名，参数需由自定义指标兜底；
+    - LatencyBudgetMetric：内置 ResponseLatency 仅支持会话/音频用例；
+    - GEval：GoalAccuracy / TaskCompletion 属于会话型指标，不接受单轮测试用例；
+      同时 GEval 不依赖 embeddings，DeepSeek 无需额外提供向量接口。
+    """
     metrics: list[BaseMetric] = [
         ToolCorrectnessMetric(
             threshold=1.0,
@@ -130,7 +137,13 @@ def build_metrics(judge: Any, mode: str) -> list[BaseMetric]:
 
 
 def evaluate_runs(runs: list[AgentRun], judge: Any, mode: str):
-    """执行 DeepEval 评测，返回原生 EvaluationResult。"""
+    """执行 DeepEval 评测，返回原生 EvaluationResult。
+
+    配置说明：
+    - run_async=False：串行调用 Judge，避免并发触发限流导致分数缺失；
+    - write_cache=False / use_cache=False：不复用历史分数，保证每次都是当次实测；
+    - ignore_errors=True：单个指标异常不中断整批，但会作为 error 进入报告并判失败。
+    """
     test_cases: list[LLMTestCase] = [run.to_test_case() for run in runs]
     return evaluate(
         test_cases=test_cases,
@@ -149,7 +162,12 @@ def evaluate_runs(runs: list[AgentRun], judge: Any, mode: str):
 
 
 def extract_case_results(result: Any, runs: list[AgentRun]) -> list[dict[str, Any]]:
-    """把 EvaluationResult 转成报告可直接消费的结构。"""
+    """把 EvaluationResult 转成报告可直接消费的结构。
+
+    注意：TestResult 是 dataclass 且不携带 tools_called，
+    因此工具轨迹一律从本次 AgentRun 取，而不是从原生结果里反查。
+    用例与结果通过 input 文本关联，重复输入会导致错配——新增用例必须保证输入唯一。
+    """
     by_input = {run.case.input: run for run in runs}
     rows: list[dict[str, Any]] = []
     for item in result.test_results:

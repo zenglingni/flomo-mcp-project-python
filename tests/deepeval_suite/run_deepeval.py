@@ -49,6 +49,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def dataset_sha() -> str:
+    """计算数据集指纹。
+
+    只纳入会影响判分的字段（输入、期望输出、期望工具、步数预算），
+    不包含名称/类别等展示字段：改文案不应让历史结果失去可比性。
+    """
     payload = json.dumps(
         [
             {
@@ -83,6 +88,11 @@ def git_sha() -> str:
 
 
 def resolve_mode(requested: str) -> str:
+    """auto 模式：有 Key 就走真实判分，否则降级为离线确定性评测。
+
+    降级不会伪造分数，报告 meta.mode 会明确写成 offline，
+    避免"没跑语义指标却显示巨大通过率"的误读。
+    """
     if requested != "auto":
         return requested
     return "real" if os.getenv("DEEPSEEK_API_KEY") else "offline"
@@ -113,6 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     native_dump: dict | None = None
     started = time.perf_counter()
     for round_index in range(args.rounds):
+        # 每轮都重新执行 Agent 与全部指标：复用上一轮结果无法观测模型抖动
         print(f"\n=== 第 {round_index + 1}/{args.rounds} 轮：执行 {len(selected)} 条用例（{mode}）===")
         runs = [run_case(case) for case in selected]
         result = evaluate_runs(runs, judge, mode)

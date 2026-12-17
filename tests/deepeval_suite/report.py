@@ -27,6 +27,11 @@ def _metric_type(name: str) -> str:
 
 
 def _percentile(values: list[int], ratio: float) -> float:
+    """最近秩法计算分位数。
+
+    样本只有 9 条，插值法会给出"看起来更平滑"但实际不存在的值；
+    最近秩法直接取真实观测值，便于回溯到具体用例。
+    """
     if not values:
         return 0.0
     ordered = sorted(values)
@@ -43,6 +48,8 @@ def build_report(
 ) -> dict[str, Any]:
     cases = _case_map()
     total = len(rounds[0])
+    # 多轮结果按用例聚合：只有"每一轮都通过"才计为通过，
+    # 避免模型抖动时用单轮最好成绩掩盖不稳定。
     by_case: dict[str, list[dict[str, Any]]] = {}
     for round_rows in rounds:
         for row in round_rows:

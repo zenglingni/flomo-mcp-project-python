@@ -38,7 +38,16 @@ def _strip_fence(text: str) -> str:
 
 
 class DeepSeekJudge(DeepEvalBaseLLM):
-    """把 DeepEval 的判分请求转发给 DeepSeek。"""
+    """把 DeepEval 的判分请求转发给 DeepSeek。
+
+    关键设计：
+    1. 指标模板会把「评分标准 + 用例」拼成一段 prompt，并要求返回 JSON；
+       DeepEval 通过 ``schema`` 传入 pydantic 模型，因此这里统一用
+       ``response_format=json_object`` + ``model_validate_json`` 完成结构化解析。
+    2. temperature 固定为 0，尽量降低同一用例跨轮次的分数漂移；
+       但大模型仍非确定性，报告必须保留多轮结果而不是只报一次。
+    3. 不依赖 DeepEval 内置的 OpenAI 客户端，避免额外要求 OPENAI_API_KEY。
+    """
 
     def __init__(
         self,
@@ -77,7 +86,11 @@ class DeepSeekJudge(DeepEvalBaseLLM):
         return self._sync
 
     def preflight(self) -> None:
-        """开跑前探测额度与鉴权，避免把环境问题算成"模型质量失败"。"""
+        """开跑前探测额度与鉴权，避免把环境问题算成"模型质量失败"。
+
+        只发 1 token 的请求，成本可忽略；
+        若 402/401 直接转成环境异常，CLI 以退出码 2 结束，报告不会写入任何分数。
+        """
         try:
             self._sync.chat.completions.create(
                 model=self._name,
@@ -101,7 +114,8 @@ class DeepSeekJudge(DeepEvalBaseLLM):
             "temperature": self._temperature,
         }
         if schema is not None:
-            # DeepSeek 支持 JSON Output；指标模板本身也要求返回 JSON
+            # 仅在需要结构化结果时开 JSON 模式：
+            # 普通文本请求强制 JSON 会改变模型输出风格，影响判分措辞。
             payload["response_format"] = {"type": "json_object"}
         return payload
 
@@ -141,7 +155,11 @@ class DeepSeekJudge(DeepEvalBaseLLM):
 
 
 class OfflineJudge(DeepEvalBaseLLM):
-    """离线占位 Judge：确定性指标不需要调用它，LLM 指标调用即失败。"""
+    """离线占位 Judge：确定性指标不需要调用它，LLM 指标调用即失败。
+
+    为什么不让它返回假分数：离线跑分一旦产出数字，很容易被误读成模型质量。
+    这里选择"调用即报错"，从机制上保证 offline 报告只能包含确定性指标。
+    """
 
     def __init__(self):
         super().__init__(model="offline")

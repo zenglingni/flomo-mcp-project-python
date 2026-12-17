@@ -433,6 +433,21 @@ python tests/deepeval_suite/run_deepeval.py --mode offline --case DE-05
 
 退出码：`0` 达标；`1` 未达标 / P0 失败 / 指标自检不一致；`2` Judge 环境不可用（Key、401、402）。
 
+### 报告结构
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `deepeval-report.md` | 结论、指标总览、用例明细、失败定位与建议、自检、可复现性 |
+| `deepeval-report.json` | 机器可读的汇总与逐用例结果 |
+| `deepeval-native-results.json` | DeepEval `EvaluationResult` 原生序列化结果 |
+
+离线模式预期输出：
+
+```text
+DeepEval 评测（offline）：9 条，通过 9 条，失败 0 条，通过率 100.0%
+指标自检：全部一致
+```
+
 产物：`deepeval-report/` 下的 Markdown、JSON 与 DeepEval 原生结果文件（已加入 `.gitignore`，CI 以 artifact 留存）。完整设计与实测记录见 [notes/deepeval-integration.md](notes/deepeval-integration.md)。
 
 ### 真实模型基线结果（2026-12-17）
