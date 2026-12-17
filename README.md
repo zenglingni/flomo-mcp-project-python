@@ -22,7 +22,7 @@
 - [安全与劫持对抗测试](#安全与劫持对抗测试)
 - [DeepEval 自动化评测](#deepeval-自动化评测)
 - [Agent 多版本评测（promptfoo）](#agent-多版本评测promptfoo)
-- [Streamable HTTP 传输层](#streamable-http-传输层)
+- [Streamable HTTP 原生实现](#streamable-http-原生实现)
 - [项目结构](#项目结构)
 - [常见问题排查](#常见问题排查)
 - [注意事项与设计约束](#注意事项与设计约束)
@@ -55,7 +55,7 @@
 - 自研 L4 协议状态机校验器，可作为独立 CLI 门禁
 - L5 LLM Judge 四态判定（passed / failed / degraded / skipped），超时重试与降级不污染准确率
 - DeepEval 质量评测：工具轨迹、参数级断言、延迟预算与 GEval 语义指标，离线可复现、真实 Judge 夜间跑
-- DeepEval 协议评测：Streamable HTTP 23 条场景 + 6 个确定性指标，延迟分布/吞吐/错误率量化，覆盖度 91.4%
+- Streamable HTTP 原生实现：`@mcp.tool()` 直出工具，无状态协议 + 显式应用层状态；写/搜走 SSE 按需进度，读/删走一次性 JSON
 - promptfoo 多版本评测：同一批用例横向对比 Agent 版本的功能覆盖、准确率、延迟与资源消耗
 - 劫持对抗红队：11 条用例覆盖环境变量、符号链接、进程、动态库四类劫持，逐条校验攻击模拟 / 防御检测 / 结果验证
 - CI 内置静态检查（ruff）、覆盖率红线（90%）、协议校验、L5 夜间评估与劫持安全门禁
@@ -574,78 +574,82 @@ EVAL_MODE=real bash evals/promptfoo/run_eval.sh
 
 ---
 
-## Streamable HTTP 传输层
+## Streamable HTTP 原生实现
 
-除 stdio 之外，本项目还提供一套基于 MCP Streamable HTTP 规范的传输层，让 MCP Server 可作为 HTTP 服务被多个客户端同时接入。
+`streamable_http/` 用官方 SDK 直接实现同一套 flomo 工具，不做代理层，只保留三个文件：
 
-### 定位与依赖方向
+| 文件 | 职责 |
+| :--- | :--- |
+| `server.py` | `@mcp.tool()` 直接声明 4 个工具，按响应形态拆到两个无状态端点 |
+| `client.py` | 官方 `streamable_http_client` + `ClientSession`，按端点分别调用 |
+| `flomo.py` | 业务 Service 层，`src/flomo.py` 的原样副本（零改动，测试逐字节校验） |
 
-`streamable_http/` 与 `src/` 是**单向依赖**：`src/` 不知道自己被 HTTP 暴露，传输层通过 FastMCP 的公开 API（`list_tools()` / `call_tool()`）代理工具。因此 stdio 与 HTTP 共享同一份业务实现，不会出现"改了一处忘另一处"的漂移。
+### 端点与响应形态
 
-| 文件 | 职责 | 关键实现 |
+| 端点 | 工具 | 响应 |
 | :--- | :--- | :--- |
-| `protocol.py` | 双方共享的协议层 | JSON-RPC 常量与错误码、SSE 帧序列化（避免两端各写一份导致不一致） |
-| `server.py` | 服务端传输骨架 | `/mcp` 三语义、会话表与 TTL、事件环形缓冲、心跳、异常降级、`ToolRegistry` 工具注入 |
-| `client.py` | 客户端 | 握手与 `mcp-session-id` 管理、SSE 逐帧解析、状态机、指数退避重试、404 自动重登 |
-| `flomo_bridge.py` | 把 4 个 FastMCP 工具挂到 HTTP | 结果归一化为 MCP `content` 结构、区分协议错误与工具失败 |
+| `POST /mcp/stream` | `write_note` / `search_note` | `text/event-stream`（SSE，阶段进度 + 结果） |
+| `POST /mcp/json` | `read_note` / `delete_note` | `application/json`（一次性结果） |
 
-### 端点语义
+官方 SDK 的 `json_response` 是 server 级配置，所以"按工具固定媒体类型"用两个 `FastMCP` 实例
+（各自 `stateless_http=True`）+ 一个 Starlette 应用组合实现；两个实例共享同一份业务实现与错误语义。
 
-单一端点 `/mcp`，由 HTTP 方法区分行为：
+### 架构：无状态协议 + 显式应用层状态
 
-| 方法 | 用途 | 成功响应 |
-| :--- | :--- | :--- |
-| `POST` | 发送 JSON-RPC 消息（单条或批量） | 普通方法返回 `application/json`；流式方法返回 `text/event-stream` |
-| `GET` | 订阅服务端推送，支持 `Last-Event-ID` 断线续传 | `text/event-stream` 长连接（带心跳） |
-| `DELETE` | 显式终止会话 | `204` |
+- **协议无状态**：每个 POST 独立完成 initialize / tools/list / tools/call，服务端不保存会话、
+  不下发 `mcp-session-id`、不维护独立 GET 推送流。任意实例都能处理任意请求，便于水平扩容与滚动发布。
+- **应用层状态显式**：笔记数据由 `flomo.py` 的进程内库承载（生产环境替换为持久化存储），
+  不依赖传输层会话来保存状态。
 
-### 会话与断线续传
+### 按需流式（仅流式端点）
 
-- `initialize` 不需要会话，响应头下发 `mcp-session-id`；其余请求必须携带，未知会话返回 **404**（规范约定的"重新握手"信号）。
-- 每个会话保留最近 **256** 条 SSE 帧，GET 流带 `Last-Event-ID` 时从断点之后补发，保证不重不漏。
-- 会话默认 **300s** 空闲过期，最多 **100** 个，超限淘汰最久未活动者。
-- 事件 ID 单调递增且连续，这是续传正确性的前提，测试会逐条校验连续性。
+工具内部用 `ctx.report_progress(step, total, message)` 上报阶段进度，是否接收进度由客户端决定：
 
-### 错误分层
+| 客户端调用方式 | 服务端行为 |
+| :--- | :--- |
+| `call_tool(..., progress_callback=...)` | SDK 附带 progressToken，进度帧逐条推送，最后一条是结果 |
+| `call_tool(...)`（不传回调） | 不附带 progressToken，`report_progress` 直接返回，只回最终结果 |
 
-| 情形 | 返回 | 为什么 |
-| :--- | :--- | :--- |
-| 报文不是合法 JSON | HTTP 400 + `-32700` | 协议层错误，客户端重试无意义 |
-| 方法不存在 | `-32601` | 同上 |
-| 工具名缺失 / `arguments` 不是对象 | `-32602` | 属于"调用方式错误" |
-| 工具执行失败（参数类型不符、业务异常） | `{"content":[...],"isError":true}` | 让模型看到原因并自我纠错；写成协议错误会让 ReAct 循环直接中断 |
-| 会话不存在或过期 | HTTP 404 | 客户端据此重新握手并重放一次请求 |
+进度点：`write_note` 3 步、`search_note` 2 步。JSON 端点即使客户端订阅进度也不会收到帧（一次性返回）。
+
+### 错误语义
+
+参数校验失败、业务异常、未配置地址统一以 `isError: true` 的工具结果返回，让模型看到原因并自我纠错；
+只有传输 / 协议层问题才由 SDK 返回 JSON-RPC 错误。
 
 ### 运行方式
 
 ```bash
-# A. 传输层自测：内置 demo 工具集（echo / stream_progress）
-python -m streamable_http.server --port 8765
+# 服务端（无状态 + 按工具分流）
+FLOMO_API_URL=https://mock.test python -m streamable_http.server --port 8766
 
-# B. 真实工具：复用 src/server.py 的 4 个 FastMCP 工具
-FLOMO_API_URL=https://flomo.example/api python -m streamable_http.flomo_bridge --port 8766
-
-# 客户端演示：握手 → tools/list → 普通调用 → 流式进度 → 关闭
-python -m streamable_http.client --url http://127.0.0.1:8765
+# 客户端演示：流式端点（write/search）+ JSON 端点（read/delete）
+python -m streamable_http.client \
+  --stream-url http://127.0.0.1:8766/mcp/stream \
+  --json-url http://127.0.0.1:8766/mcp/json
 ```
 
 ### 测试
 
-| 套件 | 规模 | 覆盖点 | 命令 |
-| :--- | ---: | :--- | :--- |
-| pytest 冒烟 | 26 条 | 握手、流式完整性、会话重登、错误码、断点续传、重试耗尽、桥接语义 | `pytest tests/test_streamable_http.py tests/test_streamable_http_bridge.py tests/test_deepeval_transport.py` |
-| DeepEval 协议评测 | 23 条场景 | 六类维度：连接/流式/多路复用/异常/重试/性能，其中 16 条为边界与异常注入 | `python -m tests.deepeval_transport.run_deepeval` |
+```bash
+# 只跑本套件（8 条端到端用例）
+.venv/bin/python -m pytest tests/test_streamable_http.py -v
 
-6 个指标全部确定性、零 LLM 调用：Connection Lifecycle、Stream Integrity、Multiplex Isolation、Error Handling、Retry Policy、Performance Budget。指标会**独立复核**执行器给出的证据（不直接采信 `passed` 字段），并自带判别力自检（known-bad 必须判 0），防止"指标恒通过"造成的假绿。
+# 全量回归 + 静态检查（CI 同款）
+.venv/bin/python -m pytest tests/ -q
+.venv/bin/ruff check src tests streamable_http
+```
 
-最近一次实测：场景 23/23 通过、指标判定 23/23、自检 8/8、`streamable_http` 覆盖度 **91.4%**；延迟 P50/P95/P99 = 7.26 / 59.51 / 332.31 ms，10 路并发吞吐 1111.68 req/s。报告输出到 `deepeval-report/streamable_http_report.md`（该目录被 gitignore，属运行产物）。
+覆盖点：工具契约与 stdio 逐字段一致、两端点媒体类型（SSE / JSON）、无状态握手（无 session id）、
+四工具全链路、按需进度、错误 isError、未配置地址降级、`flomo.py` 副本逐字节一致。
+预期：`8 passed`；全量全部通过（红队 DLL 用例因平台限制固定 skip）；ruff 无告警。
+手工联调步骤见 `tests/test_streamable_http.py` 文件头。
 
 ### 使用约束
 
-1. **仅支持单 worker**：会话存在进程内存，多副本部署必须换成 Redis 等共享存储，否则请求落到其他进程会返回 404 并触发无谓重登。
-2. **未实现鉴权**：当前只校验会话存在性，生产环境必须叠加 Token / mTLS；会话 ID 等同凭证，不应明文进日志。
-3. **SSE 需禁用中间层缓冲**：响应已带 `X-Accel-Buffering: no`，自建网关需确认不会把事件攒到连接结束才下发。
-4. **并发规模有限**：10 路并发只能证明"无明显竞态"，不能替代正式压测的容量拐点分析。
+1. **无服务端主动推送**：无状态模式不支持独立 GET 推送流，需要主动通知时改为 `stateless_http=False`。
+2. **未实现鉴权**：公网部署必须叠加 Token / mTLS 与限流。
+3. **笔记库是进程内存**：演示用途，多副本部署需替换为外部共享存储。
 
 ---
 
@@ -674,10 +678,7 @@ flomo-mcp-project-python/
 │   ├── redteam/             # 劫持对抗红队（三阶段框架 + 11 条用例 + 报告 CLI）
 │   ├── test_deepeval_suite.py # DeepEval 接入单测
 │   ├── deepeval_suite/      # DeepEval 数据集、Judge 适配、指标与报告 CLI
-│   ├── test_deepeval_transport.py  # DeepEval × Streamable HTTP 协议评测单测
-│   ├── deepeval_transport/  # 协议评测：23 场景、6 个确定性指标、报告 CLI
-│   ├── test_streamable_http.py     # 传输层冒烟：握手 / 流式 / 重登 / 续传 / 重试
-│   ├── test_streamable_http_bridge.py # flomo_bridge 桥接语义与错误分层
+│   ├── test_streamable_http.py     # Streamable HTTP：媒体类型分流 / 无状态 / 按需进度 / 错误分层
 │   └── samples/             # L5 评估样本、mock server、持久化基线报告
 ├── evals/promptfoo/         # promptfoo 多版本评测
 │   ├── providers/           # 版本注册表、多版本适配器、回放 LLM
@@ -685,11 +686,10 @@ flomo-mcp-project-python/
 │   ├── asserts/             # 内容/轨迹/完整性/安全断言
 │   ├── scripts/             # 对比报告生成
 │   └── reports/             # Markdown / JSON / CSV 报告
-├── streamable_http/         # Streamable HTTP 传输层（独立于 stdio，可单独运行）
-│   ├── protocol.py          # JSON-RPC 常量、错误码、SSE 帧序列化
-│   ├── server.py            # 服务端：会话管理、SSE 流、断点续传、异常降级
-│   ├── client.py            # 客户端：握手、流式收发、状态机、指数退避重试
-│   ├── flomo_bridge.py      # 把 src/server.py 的 4 个工具挂到 HTTP 端点
+├── streamable_http/         # Streamable HTTP 原生实现（无状态 + 按工具分流）
+│   ├── server.py            # /mcp/stream（SSE+进度）、/mcp/json（一次性 JSON）两个无状态端点
+│   ├── client.py            # 官方 SDK 客户端，按端点分别调用并演示按需订阅进度
+│   ├── flomo.py             # 业务 Service 层（src/flomo.py 的原样副本）
 │   └── __init__.py          # 包说明与运行方式
 ├── notes/                   # 项目笔记与变更报告（非代码）
 │   ├── 代码.md
