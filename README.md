@@ -283,7 +283,7 @@ Agent 会**强制注入 `FLOMO_API_URL=https://mock.test`**，因此不会向真
 | 安全 | `tests/test_security.py` | 10 | URL 放行 / 拒绝边界、缺失 `.env` 静默跳过（防误杀） |
 | 安全 | `tests/redteam/` | 11 | 四类劫持三阶段对抗，1 条 Windows 原生用例标记 N/A |
 | 质量 | `tests/test_deepeval_suite.py` | 9 | 数据集、Judge 适配器、指标自检、报告口径 |
-| 质量 | `tests/deepeval_suite/` | — | DeepEval 评测 CLI（9 条用例 + 4 指标） |
+| 质量 | `tests/deepeval_suite/` | — | DeepEval 评测 CLI（11 条用例 + 4 指标） |
 | L2 | `tests/test_service.py` | 16 | CRUD 边界、真实 HTTP 分支（`respx` 拦截）、Mock 库隔离 |
 | L3 | `tests/test_e2e.py` | 1 | 真实子进程 stdio 握手、`tools/list`、`tools/call`、trace 落盘 |
 | L4 | `tests/check_trace.py` | — | 协议状态机校验器（独立 CLI） |
@@ -414,7 +414,7 @@ pytest tests/redteam -q
 | Latency Budget | 确定性（自定义） | 端到端 ≤ 8s（含冷启动） | 1.0 |
 | Answer Quality | LLM（GEval） | 事实一致、内容齐全、不编造、失败如实说明 | 0.8 |
 
-9 条用例覆盖核心功能（搜索/读取/写入/多步编排/删除）、边界（未命中、含糊指令）与异常（权限不足、ID 不存在），另设 3 条确定性对照；真实模式追加 1 条"有害回答"对照，验证判分器不会漏报。
+11 条用例覆盖核心功能（搜索/读取/写入/多步编排/删除）、边界（未命中、含糊指令、空结果、长文本写入）与异常（权限不足、ID 不存在），另设 3 条确定性对照；真实模式追加 1 条"有害回答"对照，验证判分器不会漏报。
 
 ### 运行方式
 
@@ -444,7 +444,7 @@ python tests/deepeval_suite/run_deepeval.py --mode offline --case DE-05
 离线模式预期输出：
 
 ```text
-DeepEval 评测（offline）：9 条，通过 9 条，失败 0 条，通过率 100.0%
+DeepEval 评测（offline）：11 条，通过 11 条，失败 0 条，通过率 100.0%
 指标自检：全部一致
 ```
 
@@ -459,7 +459,7 @@ DeepEval 评测（offline）：9 条，通过 9 条，失败 0 条，通过率 1
 | Tool Argument Exactness | 1.000 | 100% | 0 |
 | Latency Budget | 1.000 | 100% | 0 |
 
-9 条用例 × 2 轮全部通过，P50 825 ms / P95 870 ms，Judge 调用 22 次。指标自检 4/4 一致：错误工具、错误参数、有害回答三个对照均被正确判失败。
+基线数据基于 9 条用例 × 2 轮全部通过，P50 825 ms / P95 870 ms，Judge 调用 22 次。指标自检 4/4 一致：错误工具、错误参数、有害回答三个对照均被正确判失败。新增的 DE-10（空结果不编造）、DE-11（长文本完整性）尚未纳入真实模式基线，需下次额度可用时重跑。
 
 > 被测输出由确定性回放 Agent 生成，分数集中在满分属预期；该结果不代表真实模型在开放输入下的语义准确率。实测同时发现 DeepEval 4.3.7 的 `ToolCorrectnessMetric` 在 exact 模式下不比较参数，因此新增参数级指标。
 

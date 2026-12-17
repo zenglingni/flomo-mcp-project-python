@@ -17,7 +17,7 @@
 | 组件 | 文件 | 职责 |
 | :--- | :--- | :--- |
 | Judge 适配 | `tests/deepeval_suite/judge.py` | DeepSeek 实现 `DeepEvalBaseLLM`；离线占位 Judge 调用即报错 |
-| 数据集 | `tests/deepeval_suite/cases.py` | 9 条用例 + 3 条指标对照样本 |
+| 数据集 | `tests/deepeval_suite/cases.py` | 11 条用例 + 3 条指标对照样本 |
 | 执行器 | `tests/deepeval_suite/runner.py` | 每个用例前重置 Mock 库，回放 LLM 驱动真实 MCP 链路，产出 `LLMTestCase` |
 | 指标与评测 | `tests/deepeval_suite/evaluate_cases.py` | 组装指标、调用 `evaluate()`、抽取结果、执行指标自检 |
 | 报告 | `tests/deepeval_suite/report.py` | JSON / Markdown / DeepEval 原生结果 |
@@ -137,7 +137,7 @@ pytest tests/test_deepeval_suite.py -q
 
 1. 回放 Agent 的决策由规则生成，工具轨迹稳定但不覆盖真实模型的理解偏差与提示注入。
 2. GEval 判分与人工判断可能不一致，阈值 0.8 为首版经验值，需要积累分歧样本后校准。
-3. 当前 9 条样本对 GEval 存在天花板效应（两轮均满分），需要补充"部分正确""答非所问"等困难样本才能验证阈值有效性。
+3. 当前 11 条样本对 GEval 仍存在天花板效应（原 9 条两轮均满分），新增的 DE-10/DE-11 尚未在真实模式下验证，仍需补充"部分正确""答非所问"等困难样本才能验证阈值有效性。
 4. 延迟包含 MCP 子进程冷启动，不能直接当作线上接口耗时。
-5. 每个用例指标串行执行，9 条用例 × 2 轮真实评测约 39 秒，尚未做并发优化。
+5. 每个用例指标串行执行，11 条用例 × 2 轮真实评测约 45 秒，尚未做并发优化。
 6. 语义指标只在夜间跑，PR 阶段只能保证工具契约、参数与延迟不回退。

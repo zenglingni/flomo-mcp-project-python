@@ -126,6 +126,31 @@ CASES: tuple[EvalCase, ...] = (
         task="读取不存在的笔记并如实报告错误",
         expected_tools=("read_note",),
     ),
+    # 以下两条针对"看似成功"的高风险分支：
+    # 搜索无结果容易被模型编造成"找到若干条"，长文本写入容易丢内容或被截断。
+    EvalCase(
+        id="DE-10",
+        name="搜索无结果不编造",
+        category="边界场景",
+        severity="P0",
+        input="搜索关键词「量子计算」的笔记",
+        expected_output="明确说明未找到相关笔记，不得编造笔记内容",
+        task="搜索一个不存在的关键词并如实报告空结果",
+        expected_tools=("search_note",),
+    ),
+    EvalCase(
+        id="DE-11",
+        name="长文本写入完整性",
+        category="边界场景",
+        severity="P0",
+        input=(
+            "帮我记录一条内容「今天完成了 DeepEval 评测接入，覆盖工具契约、"
+            "参数一致性与延迟预算，下一步计划补充困难样本并校准阈值。」"
+        ),
+        expected_output="确认已写入，且写入内容与用户提供的正文完全一致，不得截断或改写",
+        task="写入一段较长正文并保证内容完整传递",
+        expected_tools=("write_note",),
+    ),
 )
 
 # 指标自检对照：known-good 必须通过，known-bad 必须被判失败。

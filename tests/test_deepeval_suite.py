@@ -26,7 +26,7 @@ from tests.deepeval_suite.runner import run_case
 # ============================================================================
 def test_dataset_is_well_formed():
     ids = [case.id for case in CASES]
-    assert len(ids) == len(set(ids)) == 9
+    assert len(ids) == len(set(ids)) == 11
     categories = {case.category for case in CASES}
     assert {"核心功能", "边界场景", "异常处理"} <= categories
     assert sum(1 for case in CASES if case.severity == "P0") >= 4
