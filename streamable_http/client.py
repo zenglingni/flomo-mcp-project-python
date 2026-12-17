@@ -302,6 +302,11 @@ class StreamableHTTPClient:
         - 其他 4xx：不可重试（请求本身有问题）；
         - 200 但 body 是 JSON-RPC error：不可重试（服务端已明确拒绝）。
         """
+        if method != "initialize" and self.state in (ClientState.NEW, ClientState.CONNECTING):
+            # 未握手就发业务请求，服务端必然回 404（无会话），本地直接拒绝：
+            # 既省掉一次注定失败的往返，也让编程错误在调用点暴露，而不是伪装成"服务端拒绝"。
+            raise RuntimeError("尚未完成握手，请先调用 connect()")
+
         request_id = self._next_request_id()
         payload = jsonrpc_request(request_id, method, params or None)
         attempt = 0
