@@ -19,6 +19,8 @@ test_trace.jsonl
 # 虚拟环境
 venv/
 .venv/
+# EvalScope 独立环境（Python 3.12，与项目 .venv 隔离，依赖不共享）
+.venv-evalscope/
 env/
 
 # 系统文件
@@ -46,3 +48,6 @@ deepeval-report/
 
 # DeepEval 本地运行缓存
 .deepeval/
+
+# EvalScope 评测原始产物（报告与用例需纳入版本控制，work/ 下为可重跑的中间产物）
+evalscope-report/work/
