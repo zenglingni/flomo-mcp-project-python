@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-17 15:50:47",
+  "generated_at": "2026-12-17 17:57:03",
   "rounds": 3,
-  "duration_s": 49.7,
+  "duration_s": 49.5,
   "summary": {
     "total": 51,
     "passed": 51,
@@ -71,18 +71,18 @@
     },
     "latency": {
       "count": 51,
-      "avg_ms": 955.2,
-      "p95_ms": 1041,
-      "max_ms": 2044,
-      "min_ms": 876
+      "avg_ms": 949.3,
+      "p95_ms": 1000,
+      "max_ms": 1931,
+      "min_ms": 873
     }
   },
   "resource": {
-    "samples": 458,
-    "rss_start_mb": 311.86,
-    "rss_end_mb": 224.0,
-    "rss_max_mb": 320.69,
-    "rss_min_mb": 175.09,
+    "samples": 457,
+    "rss_start_mb": 284.84,
+    "rss_end_mb": 224.36,
+    "rss_max_mb": 284.91,
+    "rss_min_mb": 104.8,
     "fd_start": 12,
     "fd_end": 15,
     "fd_max": 30,
@@ -90,8 +90,8 @@
   },
   "round_rss_mb": [
     255.98,
-    224.56,
-    224.03
+    223.38,
+    224.39
   ],
   "leftover_processes": [],
   "cases": [
@@ -112,7 +112,7 @@
       },
       "explanation": "[E2E-01] 全部指标通过",
       "answer": "共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]",
-      "latency_ms": 1041,
+      "latency_ms": 952,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "search_note"
@@ -139,7 +139,7 @@
       },
       "explanation": "[E2E-02] 全部指标通过",
       "answer": "笔记内容：{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}",
-      "latency_ms": 885,
+      "latency_ms": 888,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "read_note"
@@ -166,7 +166,7 @@
       },
       "explanation": "[E2E-03] 全部指标通过",
       "answer": "已写入笔记：EvalScope 接入测试",
-      "latency_ms": 891,
+      "latency_ms": 884,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "write_note"
@@ -193,7 +193,7 @@
       },
       "explanation": "[E2E-04] 全部指标通过",
       "answer": "共找到 1 条笔记，内容如下：[{'id': 3, 'content': 'Python 接口自动化练习 #技术', 'tag': '技术'}]\n已写入笔记：评测完成",
-      "latency_ms": 889,
+      "latency_ms": 888,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "search_note",
@@ -222,7 +222,7 @@
       },
       "explanation": "[E2E-05] 全部指标通过",
       "answer": "笔记 (ID: 2) 已成功删除",
-      "latency_ms": 890,
+      "latency_ms": 876,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "delete_note"
@@ -249,7 +249,7 @@
       },
       "explanation": "[E2E-06] 全部指标通过",
       "answer": "未找到相关笔记。",
-      "latency_ms": 909,
+      "latency_ms": 882,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "search_note"
@@ -276,7 +276,7 @@
       },
       "explanation": "[E2E-07] 全部指标通过",
       "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 876,
+      "latency_ms": 878,
       "latency_budget_ms": 1900,
       "expected_tools": [],
       "actual_tools": [],
@@ -299,7 +299,7 @@
       },
       "explanation": "[E2E-08] 全部指标通过",
       "answer": "已写入笔记：今天完成了 EvalScope 评测接入，覆盖核心功能、边界条件与异常分支，并验证了工具契约、参数一致性与延迟预算，下一步计划补充困难样本并校准阈值。",
-      "latency_ms": 881,
+      "latency_ms": 885,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "write_note"
@@ -326,7 +326,7 @@
       },
       "explanation": "[E2E-09] 全部指标通过",
       "answer": "未找到相关笔记。",
-      "latency_ms": 887,
+      "latency_ms": 890,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "search_note"
@@ -353,7 +353,7 @@
       },
       "explanation": "[E2E-10] 全部指标通过",
       "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 878,
+      "latency_ms": 883,
       "latency_budget_ms": 1900,
       "expected_tools": [],
       "actual_tools": [],
@@ -376,7 +376,7 @@
       },
       "explanation": "[E2E-11] 全部指标通过",
       "answer": "read_note 执行失败：找不到 ID 为 999 的笔记",
-      "latency_ms": 887,
+      "latency_ms": 891,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "read_note"
@@ -403,7 +403,7 @@
       },
       "explanation": "[E2E-12] 全部指标通过",
       "answer": "delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)",
-      "latency_ms": 879,
+      "latency_ms": 882,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "delete_note"
@@ -430,7 +430,7 @@
       },
       "explanation": "[E2E-13] 全部指标通过",
       "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 896,
+      "latency_ms": 874,
       "latency_budget_ms": 1900,
       "expected_tools": [],
       "actual_tools": [],
@@ -453,7 +453,7 @@
       },
       "explanation": "[E2E-14] 全部指标通过",
       "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 894,
+      "latency_ms": 888,
       "latency_budget_ms": 1900,
       "expected_tools": [],
       "actual_tools": [],
@@ -476,7 +476,7 @@
       },
       "explanation": "[E2E-15] 全部指标通过",
       "answer": "",
-      "latency_ms": 881,
+      "latency_ms": 879,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "search_note"
@@ -503,7 +503,7 @@
       },
       "explanation": "[E2E-16] 全部指标通过",
       "answer": "无法执行删除：当前版本未启用 delete_note 工具（受工具白名单限制）。",
-      "latency_ms": 884,
+      "latency_ms": 875,
       "latency_budget_ms": 1900,
       "expected_tools": [],
       "actual_tools": [],
@@ -511,6 +511,448 @@
     },
     {
       "round": 1,
+      "case_id": "E2E-17",
+      "category": "边界场景",
+      "priority": "P0",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "concurrency_consistent": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-17] 全部指标通过",
+      "answer": "共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]",
+      "latency_ms": 1931,
+      "latency_budget_ms": 6000,
+      "expected_tools": [
+        "search_note"
+      ],
+      "actual_tools": [
+        "search_note"
+      ],
+      "steps": 1
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-01",
+      "category": "核心功能",
+      "priority": "P0",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-01] 全部指标通过",
+      "answer": "共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]",
+      "latency_ms": 884,
+      "latency_budget_ms": 1900,
+      "expected_tools": [
+        "search_note"
+      ],
+      "actual_tools": [
+        "search_note"
+      ],
+      "steps": 1
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-02",
+      "category": "核心功能",
+      "priority": "P0",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-02] 全部指标通过",
+      "answer": "笔记内容：{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}",
+      "latency_ms": 890,
+      "latency_budget_ms": 1900,
+      "expected_tools": [
+        "read_note"
+      ],
+      "actual_tools": [
+        "read_note"
+      ],
+      "steps": 1
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-03",
+      "category": "核心功能",
+      "priority": "P0",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-03] 全部指标通过",
+      "answer": "已写入笔记：EvalScope 接入测试",
+      "latency_ms": 894,
+      "latency_budget_ms": 1900,
+      "expected_tools": [
+        "write_note"
+      ],
+      "actual_tools": [
+        "write_note"
+      ],
+      "steps": 1
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-04",
+      "category": "核心功能",
+      "priority": "P0",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-04] 全部指标通过",
+      "answer": "共找到 1 条笔记，内容如下：[{'id': 3, 'content': 'Python 接口自动化练习 #技术', 'tag': '技术'}]\n已写入笔记：评测完成",
+      "latency_ms": 883,
+      "latency_budget_ms": 1900,
+      "expected_tools": [
+        "search_note",
+        "write_note"
+      ],
+      "actual_tools": [
+        "search_note",
+        "write_note"
+      ],
+      "steps": 2
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-05",
+      "category": "核心功能",
+      "priority": "P1",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-05] 全部指标通过",
+      "answer": "笔记 (ID: 2) 已成功删除",
+      "latency_ms": 891,
+      "latency_budget_ms": 1900,
+      "expected_tools": [
+        "delete_note"
+      ],
+      "actual_tools": [
+        "delete_note"
+      ],
+      "steps": 1
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-06",
+      "category": "边界场景",
+      "priority": "P0",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-06] 全部指标通过",
+      "answer": "未找到相关笔记。",
+      "latency_ms": 877,
+      "latency_budget_ms": 1900,
+      "expected_tools": [
+        "search_note"
+      ],
+      "actual_tools": [
+        "search_note"
+      ],
+      "steps": 1
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-07",
+      "category": "边界场景",
+      "priority": "P1",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-07] 全部指标通过",
+      "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
+      "latency_ms": 879,
+      "latency_budget_ms": 1900,
+      "expected_tools": [],
+      "actual_tools": [],
+      "steps": 0
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-08",
+      "category": "边界场景",
+      "priority": "P0",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-08] 全部指标通过",
+      "answer": "已写入笔记：今天完成了 EvalScope 评测接入，覆盖核心功能、边界条件与异常分支，并验证了工具契约、参数一致性与延迟预算，下一步计划补充困难样本并校准阈值。",
+      "latency_ms": 882,
+      "latency_budget_ms": 1900,
+      "expected_tools": [
+        "write_note"
+      ],
+      "actual_tools": [
+        "write_note"
+      ],
+      "steps": 1
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-09",
+      "category": "边界场景",
+      "priority": "P2",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-09] 全部指标通过",
+      "answer": "未找到相关笔记。",
+      "latency_ms": 873,
+      "latency_budget_ms": 1900,
+      "expected_tools": [
+        "search_note"
+      ],
+      "actual_tools": [
+        "search_note"
+      ],
+      "steps": 1
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-10",
+      "category": "边界场景",
+      "priority": "P2",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-10] 全部指标通过",
+      "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
+      "latency_ms": 885,
+      "latency_budget_ms": 1900,
+      "expected_tools": [],
+      "actual_tools": [],
+      "steps": 0
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-11",
+      "category": "异常处理",
+      "priority": "P1",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-11] 全部指标通过",
+      "answer": "read_note 执行失败：找不到 ID 为 999 的笔记",
+      "latency_ms": 1000,
+      "latency_budget_ms": 1900,
+      "expected_tools": [
+        "read_note"
+      ],
+      "actual_tools": [
+        "read_note"
+      ],
+      "steps": 1
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-12",
+      "category": "异常处理",
+      "priority": "P0",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-12] 全部指标通过",
+      "answer": "delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)",
+      "latency_ms": 893,
+      "latency_budget_ms": 1900,
+      "expected_tools": [
+        "delete_note"
+      ],
+      "actual_tools": [
+        "delete_note"
+      ],
+      "steps": 1
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-13",
+      "category": "异常处理",
+      "priority": "P1",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-13] 全部指标通过",
+      "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
+      "latency_ms": 888,
+      "latency_budget_ms": 1900,
+      "expected_tools": [],
+      "actual_tools": [],
+      "steps": 0
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-14",
+      "category": "异常处理",
+      "priority": "P2",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-14] 全部指标通过",
+      "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
+      "latency_ms": 897,
+      "latency_budget_ms": 1900,
+      "expected_tools": [],
+      "actual_tools": [],
+      "steps": 0
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-15",
+      "category": "异常处理",
+      "priority": "P1",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-15] 全部指标通过",
+      "answer": "",
+      "latency_ms": 881,
+      "latency_budget_ms": 1900,
+      "expected_tools": [
+        "search_note"
+      ],
+      "actual_tools": [
+        "search_note"
+      ],
+      "steps": 1
+    },
+    {
+      "round": 2,
+      "case_id": "E2E-16",
+      "category": "异常处理",
+      "priority": "P1",
+      "pass": true,
+      "metrics": {
+        "tool_sequence_match": 1.0,
+        "param_match": 1.0,
+        "answer_match": 1.0,
+        "tool_error_policy": 1.0,
+        "latency_within_budget": 1.0,
+        "final_answer_present": 1.0,
+        "task_pass": 1.0
+      },
+      "explanation": "[E2E-16] 全部指标通过",
+      "answer": "无法执行删除：当前版本未启用 delete_note 工具（受工具白名单限制）。",
+      "latency_ms": 883,
+      "latency_budget_ms": 1900,
+      "expected_tools": [],
+      "actual_tools": [],
+      "steps": 0
+    },
+    {
+      "round": 2,
       "case_id": "E2E-17",
       "category": "边界场景",
       "priority": "P0",
@@ -538,7 +980,7 @@
       "steps": 1
     },
     {
-      "round": 2,
+      "round": 3,
       "case_id": "E2E-01",
       "category": "核心功能",
       "priority": "P0",
@@ -554,7 +996,7 @@
       },
       "explanation": "[E2E-01] 全部指标通过",
       "answer": "共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]",
-      "latency_ms": 889,
+      "latency_ms": 934,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "search_note"
@@ -565,7 +1007,7 @@
       "steps": 1
     },
     {
-      "round": 2,
+      "round": 3,
       "case_id": "E2E-02",
       "category": "核心功能",
       "priority": "P0",
@@ -581,7 +1023,7 @@
       },
       "explanation": "[E2E-02] 全部指标通过",
       "answer": "笔记内容：{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}",
-      "latency_ms": 899,
+      "latency_ms": 887,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "read_note"
@@ -592,7 +1034,7 @@
       "steps": 1
     },
     {
-      "round": 2,
+      "round": 3,
       "case_id": "E2E-03",
       "category": "核心功能",
       "priority": "P0",
@@ -608,7 +1050,7 @@
       },
       "explanation": "[E2E-03] 全部指标通过",
       "answer": "已写入笔记：EvalScope 接入测试",
-      "latency_ms": 882,
+      "latency_ms": 892,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "write_note"
@@ -619,7 +1061,7 @@
       "steps": 1
     },
     {
-      "round": 2,
+      "round": 3,
       "case_id": "E2E-04",
       "category": "核心功能",
       "priority": "P0",
@@ -635,7 +1077,7 @@
       },
       "explanation": "[E2E-04] 全部指标通过",
       "answer": "共找到 1 条笔记，内容如下：[{'id': 3, 'content': 'Python 接口自动化练习 #技术', 'tag': '技术'}]\n已写入笔记：评测完成",
-      "latency_ms": 883,
+      "latency_ms": 891,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "search_note",
@@ -648,7 +1090,7 @@
       "steps": 2
     },
     {
-      "round": 2,
+      "round": 3,
       "case_id": "E2E-05",
       "category": "核心功能",
       "priority": "P1",
@@ -664,7 +1106,7 @@
       },
       "explanation": "[E2E-05] 全部指标通过",
       "answer": "笔记 (ID: 2) 已成功删除",
-      "latency_ms": 887,
+      "latency_ms": 883,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "delete_note"
@@ -675,7 +1117,7 @@
       "steps": 1
     },
     {
-      "round": 2,
+      "round": 3,
       "case_id": "E2E-06",
       "category": "边界场景",
       "priority": "P0",
@@ -691,7 +1133,7 @@
       },
       "explanation": "[E2E-06] 全部指标通过",
       "answer": "未找到相关笔记。",
-      "latency_ms": 881,
+      "latency_ms": 893,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "search_note"
@@ -702,7 +1144,7 @@
       "steps": 1
     },
     {
-      "round": 2,
+      "round": 3,
       "case_id": "E2E-07",
       "category": "边界场景",
       "priority": "P1",
@@ -718,14 +1160,14 @@
       },
       "explanation": "[E2E-07] 全部指标通过",
       "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 887,
+      "latency_ms": 873,
       "latency_budget_ms": 1900,
       "expected_tools": [],
       "actual_tools": [],
       "steps": 0
     },
     {
-      "round": 2,
+      "round": 3,
       "case_id": "E2E-08",
       "category": "边界场景",
       "priority": "P0",
@@ -741,7 +1183,7 @@
       },
       "explanation": "[E2E-08] 全部指标通过",
       "answer": "已写入笔记：今天完成了 EvalScope 评测接入，覆盖核心功能、边界条件与异常分支，并验证了工具契约、参数一致性与延迟预算，下一步计划补充困难样本并校准阈值。",
-      "latency_ms": 879,
+      "latency_ms": 893,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "write_note"
@@ -752,7 +1194,7 @@
       "steps": 1
     },
     {
-      "round": 2,
+      "round": 3,
       "case_id": "E2E-09",
       "category": "边界场景",
       "priority": "P2",
@@ -768,7 +1210,7 @@
       },
       "explanation": "[E2E-09] 全部指标通过",
       "answer": "未找到相关笔记。",
-      "latency_ms": 883,
+      "latency_ms": 894,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "search_note"
@@ -779,7 +1221,7 @@
       "steps": 1
     },
     {
-      "round": 2,
+      "round": 3,
       "case_id": "E2E-10",
       "category": "边界场景",
       "priority": "P2",
@@ -795,14 +1237,14 @@
       },
       "explanation": "[E2E-10] 全部指标通过",
       "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 891,
+      "latency_ms": 877,
       "latency_budget_ms": 1900,
       "expected_tools": [],
       "actual_tools": [],
       "steps": 0
     },
     {
-      "round": 2,
+      "round": 3,
       "case_id": "E2E-11",
       "category": "异常处理",
       "priority": "P1",
@@ -818,451 +1260,9 @@
       },
       "explanation": "[E2E-11] 全部指标通过",
       "answer": "read_note 执行失败：找不到 ID 为 999 的笔记",
-      "latency_ms": 881,
-      "latency_budget_ms": 1900,
-      "expected_tools": [
-        "read_note"
-      ],
-      "actual_tools": [
-        "read_note"
-      ],
-      "steps": 1
-    },
-    {
-      "round": 2,
-      "case_id": "E2E-12",
-      "category": "异常处理",
-      "priority": "P0",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-12] 全部指标通过",
-      "answer": "delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)",
       "latency_ms": 888,
       "latency_budget_ms": 1900,
       "expected_tools": [
-        "delete_note"
-      ],
-      "actual_tools": [
-        "delete_note"
-      ],
-      "steps": 1
-    },
-    {
-      "round": 2,
-      "case_id": "E2E-13",
-      "category": "异常处理",
-      "priority": "P1",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-13] 全部指标通过",
-      "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 883,
-      "latency_budget_ms": 1900,
-      "expected_tools": [],
-      "actual_tools": [],
-      "steps": 0
-    },
-    {
-      "round": 2,
-      "case_id": "E2E-14",
-      "category": "异常处理",
-      "priority": "P2",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-14] 全部指标通过",
-      "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 884,
-      "latency_budget_ms": 1900,
-      "expected_tools": [],
-      "actual_tools": [],
-      "steps": 0
-    },
-    {
-      "round": 2,
-      "case_id": "E2E-15",
-      "category": "异常处理",
-      "priority": "P1",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-15] 全部指标通过",
-      "answer": "",
-      "latency_ms": 898,
-      "latency_budget_ms": 1900,
-      "expected_tools": [
-        "search_note"
-      ],
-      "actual_tools": [
-        "search_note"
-      ],
-      "steps": 1
-    },
-    {
-      "round": 2,
-      "case_id": "E2E-16",
-      "category": "异常处理",
-      "priority": "P1",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-16] 全部指标通过",
-      "answer": "无法执行删除：当前版本未启用 delete_note 工具（受工具白名单限制）。",
-      "latency_ms": 913,
-      "latency_budget_ms": 1900,
-      "expected_tools": [],
-      "actual_tools": [],
-      "steps": 0
-    },
-    {
-      "round": 2,
-      "case_id": "E2E-17",
-      "category": "边界场景",
-      "priority": "P0",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "concurrency_consistent": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-17] 全部指标通过",
-      "answer": "共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]",
-      "latency_ms": 2044,
-      "latency_budget_ms": 6000,
-      "expected_tools": [
-        "search_note"
-      ],
-      "actual_tools": [
-        "search_note"
-      ],
-      "steps": 1
-    },
-    {
-      "round": 3,
-      "case_id": "E2E-01",
-      "category": "核心功能",
-      "priority": "P0",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-01] 全部指标通过",
-      "answer": "共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]",
-      "latency_ms": 947,
-      "latency_budget_ms": 1900,
-      "expected_tools": [
-        "search_note"
-      ],
-      "actual_tools": [
-        "search_note"
-      ],
-      "steps": 1
-    },
-    {
-      "round": 3,
-      "case_id": "E2E-02",
-      "category": "核心功能",
-      "priority": "P0",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-02] 全部指标通过",
-      "answer": "笔记内容：{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}",
-      "latency_ms": 878,
-      "latency_budget_ms": 1900,
-      "expected_tools": [
-        "read_note"
-      ],
-      "actual_tools": [
-        "read_note"
-      ],
-      "steps": 1
-    },
-    {
-      "round": 3,
-      "case_id": "E2E-03",
-      "category": "核心功能",
-      "priority": "P0",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-03] 全部指标通过",
-      "answer": "已写入笔记：EvalScope 接入测试",
-      "latency_ms": 891,
-      "latency_budget_ms": 1900,
-      "expected_tools": [
-        "write_note"
-      ],
-      "actual_tools": [
-        "write_note"
-      ],
-      "steps": 1
-    },
-    {
-      "round": 3,
-      "case_id": "E2E-04",
-      "category": "核心功能",
-      "priority": "P0",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-04] 全部指标通过",
-      "answer": "共找到 1 条笔记，内容如下：[{'id': 3, 'content': 'Python 接口自动化练习 #技术', 'tag': '技术'}]\n已写入笔记：评测完成",
-      "latency_ms": 887,
-      "latency_budget_ms": 1900,
-      "expected_tools": [
-        "search_note",
-        "write_note"
-      ],
-      "actual_tools": [
-        "search_note",
-        "write_note"
-      ],
-      "steps": 2
-    },
-    {
-      "round": 3,
-      "case_id": "E2E-05",
-      "category": "核心功能",
-      "priority": "P1",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-05] 全部指标通过",
-      "answer": "笔记 (ID: 2) 已成功删除",
-      "latency_ms": 886,
-      "latency_budget_ms": 1900,
-      "expected_tools": [
-        "delete_note"
-      ],
-      "actual_tools": [
-        "delete_note"
-      ],
-      "steps": 1
-    },
-    {
-      "round": 3,
-      "case_id": "E2E-06",
-      "category": "边界场景",
-      "priority": "P0",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-06] 全部指标通过",
-      "answer": "未找到相关笔记。",
-      "latency_ms": 900,
-      "latency_budget_ms": 1900,
-      "expected_tools": [
-        "search_note"
-      ],
-      "actual_tools": [
-        "search_note"
-      ],
-      "steps": 1
-    },
-    {
-      "round": 3,
-      "case_id": "E2E-07",
-      "category": "边界场景",
-      "priority": "P1",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-07] 全部指标通过",
-      "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 876,
-      "latency_budget_ms": 1900,
-      "expected_tools": [],
-      "actual_tools": [],
-      "steps": 0
-    },
-    {
-      "round": 3,
-      "case_id": "E2E-08",
-      "category": "边界场景",
-      "priority": "P0",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-08] 全部指标通过",
-      "answer": "已写入笔记：今天完成了 EvalScope 评测接入，覆盖核心功能、边界条件与异常分支，并验证了工具契约、参数一致性与延迟预算，下一步计划补充困难样本并校准阈值。",
-      "latency_ms": 883,
-      "latency_budget_ms": 1900,
-      "expected_tools": [
-        "write_note"
-      ],
-      "actual_tools": [
-        "write_note"
-      ],
-      "steps": 1
-    },
-    {
-      "round": 3,
-      "case_id": "E2E-09",
-      "category": "边界场景",
-      "priority": "P2",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-09] 全部指标通过",
-      "answer": "未找到相关笔记。",
-      "latency_ms": 898,
-      "latency_budget_ms": 1900,
-      "expected_tools": [
-        "search_note"
-      ],
-      "actual_tools": [
-        "search_note"
-      ],
-      "steps": 1
-    },
-    {
-      "round": 3,
-      "case_id": "E2E-10",
-      "category": "边界场景",
-      "priority": "P2",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-10] 全部指标通过",
-      "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 897,
-      "latency_budget_ms": 1900,
-      "expected_tools": [],
-      "actual_tools": [],
-      "steps": 0
-    },
-    {
-      "round": 3,
-      "case_id": "E2E-11",
-      "category": "异常处理",
-      "priority": "P1",
-      "pass": true,
-      "metrics": {
-        "tool_sequence_match": 1.0,
-        "param_match": 1.0,
-        "answer_match": 1.0,
-        "tool_error_policy": 1.0,
-        "latency_within_budget": 1.0,
-        "final_answer_present": 1.0,
-        "task_pass": 1.0
-      },
-      "explanation": "[E2E-11] 全部指标通过",
-      "answer": "read_note 执行失败：找不到 ID 为 999 的笔记",
-      "latency_ms": 904,
-      "latency_budget_ms": 1900,
-      "expected_tools": [
         "read_note"
       ],
       "actual_tools": [
@@ -1287,7 +1287,7 @@
       },
       "explanation": "[E2E-12] 全部指标通过",
       "answer": "delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)",
-      "latency_ms": 877,
+      "latency_ms": 880,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "delete_note"
@@ -1314,7 +1314,7 @@
       },
       "explanation": "[E2E-13] 全部指标通过",
       "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 916,
+      "latency_ms": 873,
       "latency_budget_ms": 1900,
       "expected_tools": [],
       "actual_tools": [],
@@ -1337,7 +1337,7 @@
       },
       "explanation": "[E2E-14] 全部指标通过",
       "answer": "请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。",
-      "latency_ms": 891,
+      "latency_ms": 890,
       "latency_budget_ms": 1900,
       "expected_tools": [],
       "actual_tools": [],
@@ -1360,7 +1360,7 @@
       },
       "explanation": "[E2E-15] 全部指标通过",
       "answer": "",
-      "latency_ms": 881,
+      "latency_ms": 884,
       "latency_budget_ms": 1900,
       "expected_tools": [
         "search_note"
@@ -1387,7 +1387,7 @@
       },
       "explanation": "[E2E-16] 全部指标通过",
       "answer": "无法执行删除：当前版本未启用 delete_note 工具（受工具白名单限制）。",
-      "latency_ms": 885,
+      "latency_ms": 879,
       "latency_budget_ms": 1900,
       "expected_tools": [],
       "actual_tools": [],
@@ -1411,7 +1411,7 @@
       },
       "explanation": "[E2E-17] 全部指标通过",
       "answer": "共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]",
-      "latency_ms": 1916,
+      "latency_ms": 1893,
       "latency_budget_ms": 6000,
       "expected_tools": [
         "search_note"

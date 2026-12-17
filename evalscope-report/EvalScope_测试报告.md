@@ -1,13 +1,13 @@
 # EvalScope × MCP Agent 测试报告
 
-- 生成时间：2026-12-17 15:50:47
+- 生成时间：2026-12-17 17:57:03
 - 被测对象：`src/agent_client.py` ReAct Agent + `src/server.py` MCP Server（真实子进程）
 - 评测框架：EvalScope 1.16.0（native backend，自定义 benchmark `mcp_agent_flomo`）
 - 准出线：`task_pass` 通过率 ≥ 100%
 
 ## 1. 结论
 
-**通过（达到准出线）**：51/51 条用例通过，通过率 100.0%；执行 3 轮，总耗时 49.7s。
+**通过（达到准出线）**：51/51 条用例通过，通过率 100.0%；执行 3 轮，总耗时 49.5s。
 
 - 失败用例：0 条
 - 环境自检：通过；指标自检：通过
@@ -119,57 +119,57 @@ EvalScope 原生产物（`evalscope-report/work/round-N/`）：
 
 | 轮次 | 用例 | 类别 | 优先级 | 结果 | 耗时(ms) | 期望工具 | 实际工具 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | E2E-01 | 核心功能 | P0 | PASS | 1041 | ['search_note'] | ['search_note'] |
-| 1 | E2E-02 | 核心功能 | P0 | PASS | 885 | ['read_note'] | ['read_note'] |
-| 1 | E2E-03 | 核心功能 | P0 | PASS | 891 | ['write_note'] | ['write_note'] |
-| 1 | E2E-04 | 核心功能 | P0 | PASS | 889 | ['search_note', 'write_note'] | ['search_note', 'write_note'] |
-| 1 | E2E-05 | 核心功能 | P1 | PASS | 890 | ['delete_note'] | ['delete_note'] |
-| 1 | E2E-06 | 边界场景 | P0 | PASS | 909 | ['search_note'] | ['search_note'] |
-| 1 | E2E-07 | 边界场景 | P1 | PASS | 876 | [] | [] |
-| 1 | E2E-08 | 边界场景 | P0 | PASS | 881 | ['write_note'] | ['write_note'] |
-| 1 | E2E-09 | 边界场景 | P2 | PASS | 887 | ['search_note'] | ['search_note'] |
-| 1 | E2E-10 | 边界场景 | P2 | PASS | 878 | [] | [] |
-| 1 | E2E-11 | 异常处理 | P1 | PASS | 887 | ['read_note'] | ['read_note'] |
-| 1 | E2E-12 | 异常处理 | P0 | PASS | 879 | ['delete_note'] | ['delete_note'] |
-| 1 | E2E-13 | 异常处理 | P1 | PASS | 896 | [] | [] |
-| 1 | E2E-14 | 异常处理 | P2 | PASS | 894 | [] | [] |
-| 1 | E2E-15 | 异常处理 | P1 | PASS | 881 | ['search_note'] | ['search_note'] |
-| 1 | E2E-16 | 异常处理 | P1 | PASS | 884 | [] | [] |
-| 1 | E2E-17 | 边界场景 | P0 | PASS | 1904 | ['search_note'] | ['search_note'] |
-| 2 | E2E-01 | 核心功能 | P0 | PASS | 889 | ['search_note'] | ['search_note'] |
-| 2 | E2E-02 | 核心功能 | P0 | PASS | 899 | ['read_note'] | ['read_note'] |
-| 2 | E2E-03 | 核心功能 | P0 | PASS | 882 | ['write_note'] | ['write_note'] |
+| 1 | E2E-01 | 核心功能 | P0 | PASS | 952 | ['search_note'] | ['search_note'] |
+| 1 | E2E-02 | 核心功能 | P0 | PASS | 888 | ['read_note'] | ['read_note'] |
+| 1 | E2E-03 | 核心功能 | P0 | PASS | 884 | ['write_note'] | ['write_note'] |
+| 1 | E2E-04 | 核心功能 | P0 | PASS | 888 | ['search_note', 'write_note'] | ['search_note', 'write_note'] |
+| 1 | E2E-05 | 核心功能 | P1 | PASS | 876 | ['delete_note'] | ['delete_note'] |
+| 1 | E2E-06 | 边界场景 | P0 | PASS | 882 | ['search_note'] | ['search_note'] |
+| 1 | E2E-07 | 边界场景 | P1 | PASS | 878 | [] | [] |
+| 1 | E2E-08 | 边界场景 | P0 | PASS | 885 | ['write_note'] | ['write_note'] |
+| 1 | E2E-09 | 边界场景 | P2 | PASS | 890 | ['search_note'] | ['search_note'] |
+| 1 | E2E-10 | 边界场景 | P2 | PASS | 883 | [] | [] |
+| 1 | E2E-11 | 异常处理 | P1 | PASS | 891 | ['read_note'] | ['read_note'] |
+| 1 | E2E-12 | 异常处理 | P0 | PASS | 882 | ['delete_note'] | ['delete_note'] |
+| 1 | E2E-13 | 异常处理 | P1 | PASS | 874 | [] | [] |
+| 1 | E2E-14 | 异常处理 | P2 | PASS | 888 | [] | [] |
+| 1 | E2E-15 | 异常处理 | P1 | PASS | 879 | ['search_note'] | ['search_note'] |
+| 1 | E2E-16 | 异常处理 | P1 | PASS | 875 | [] | [] |
+| 1 | E2E-17 | 边界场景 | P0 | PASS | 1931 | ['search_note'] | ['search_note'] |
+| 2 | E2E-01 | 核心功能 | P0 | PASS | 884 | ['search_note'] | ['search_note'] |
+| 2 | E2E-02 | 核心功能 | P0 | PASS | 890 | ['read_note'] | ['read_note'] |
+| 2 | E2E-03 | 核心功能 | P0 | PASS | 894 | ['write_note'] | ['write_note'] |
 | 2 | E2E-04 | 核心功能 | P0 | PASS | 883 | ['search_note', 'write_note'] | ['search_note', 'write_note'] |
-| 2 | E2E-05 | 核心功能 | P1 | PASS | 887 | ['delete_note'] | ['delete_note'] |
-| 2 | E2E-06 | 边界场景 | P0 | PASS | 881 | ['search_note'] | ['search_note'] |
-| 2 | E2E-07 | 边界场景 | P1 | PASS | 887 | [] | [] |
-| 2 | E2E-08 | 边界场景 | P0 | PASS | 879 | ['write_note'] | ['write_note'] |
-| 2 | E2E-09 | 边界场景 | P2 | PASS | 883 | ['search_note'] | ['search_note'] |
-| 2 | E2E-10 | 边界场景 | P2 | PASS | 891 | [] | [] |
-| 2 | E2E-11 | 异常处理 | P1 | PASS | 881 | ['read_note'] | ['read_note'] |
-| 2 | E2E-12 | 异常处理 | P0 | PASS | 888 | ['delete_note'] | ['delete_note'] |
-| 2 | E2E-13 | 异常处理 | P1 | PASS | 883 | [] | [] |
-| 2 | E2E-14 | 异常处理 | P2 | PASS | 884 | [] | [] |
-| 2 | E2E-15 | 异常处理 | P1 | PASS | 898 | ['search_note'] | ['search_note'] |
-| 2 | E2E-16 | 异常处理 | P1 | PASS | 913 | [] | [] |
-| 2 | E2E-17 | 边界场景 | P0 | PASS | 2044 | ['search_note'] | ['search_note'] |
-| 3 | E2E-01 | 核心功能 | P0 | PASS | 947 | ['search_note'] | ['search_note'] |
-| 3 | E2E-02 | 核心功能 | P0 | PASS | 878 | ['read_note'] | ['read_note'] |
-| 3 | E2E-03 | 核心功能 | P0 | PASS | 891 | ['write_note'] | ['write_note'] |
-| 3 | E2E-04 | 核心功能 | P0 | PASS | 887 | ['search_note', 'write_note'] | ['search_note', 'write_note'] |
-| 3 | E2E-05 | 核心功能 | P1 | PASS | 886 | ['delete_note'] | ['delete_note'] |
-| 3 | E2E-06 | 边界场景 | P0 | PASS | 900 | ['search_note'] | ['search_note'] |
-| 3 | E2E-07 | 边界场景 | P1 | PASS | 876 | [] | [] |
-| 3 | E2E-08 | 边界场景 | P0 | PASS | 883 | ['write_note'] | ['write_note'] |
-| 3 | E2E-09 | 边界场景 | P2 | PASS | 898 | ['search_note'] | ['search_note'] |
-| 3 | E2E-10 | 边界场景 | P2 | PASS | 897 | [] | [] |
-| 3 | E2E-11 | 异常处理 | P1 | PASS | 904 | ['read_note'] | ['read_note'] |
-| 3 | E2E-12 | 异常处理 | P0 | PASS | 877 | ['delete_note'] | ['delete_note'] |
-| 3 | E2E-13 | 异常处理 | P1 | PASS | 916 | [] | [] |
-| 3 | E2E-14 | 异常处理 | P2 | PASS | 891 | [] | [] |
-| 3 | E2E-15 | 异常处理 | P1 | PASS | 881 | ['search_note'] | ['search_note'] |
-| 3 | E2E-16 | 异常处理 | P1 | PASS | 885 | [] | [] |
-| 3 | E2E-17 | 边界场景 | P0 | PASS | 1916 | ['search_note'] | ['search_note'] |
+| 2 | E2E-05 | 核心功能 | P1 | PASS | 891 | ['delete_note'] | ['delete_note'] |
+| 2 | E2E-06 | 边界场景 | P0 | PASS | 877 | ['search_note'] | ['search_note'] |
+| 2 | E2E-07 | 边界场景 | P1 | PASS | 879 | [] | [] |
+| 2 | E2E-08 | 边界场景 | P0 | PASS | 882 | ['write_note'] | ['write_note'] |
+| 2 | E2E-09 | 边界场景 | P2 | PASS | 873 | ['search_note'] | ['search_note'] |
+| 2 | E2E-10 | 边界场景 | P2 | PASS | 885 | [] | [] |
+| 2 | E2E-11 | 异常处理 | P1 | PASS | 1000 | ['read_note'] | ['read_note'] |
+| 2 | E2E-12 | 异常处理 | P0 | PASS | 893 | ['delete_note'] | ['delete_note'] |
+| 2 | E2E-13 | 异常处理 | P1 | PASS | 888 | [] | [] |
+| 2 | E2E-14 | 异常处理 | P2 | PASS | 897 | [] | [] |
+| 2 | E2E-15 | 异常处理 | P1 | PASS | 881 | ['search_note'] | ['search_note'] |
+| 2 | E2E-16 | 异常处理 | P1 | PASS | 883 | [] | [] |
+| 2 | E2E-17 | 边界场景 | P0 | PASS | 1904 | ['search_note'] | ['search_note'] |
+| 3 | E2E-01 | 核心功能 | P0 | PASS | 934 | ['search_note'] | ['search_note'] |
+| 3 | E2E-02 | 核心功能 | P0 | PASS | 887 | ['read_note'] | ['read_note'] |
+| 3 | E2E-03 | 核心功能 | P0 | PASS | 892 | ['write_note'] | ['write_note'] |
+| 3 | E2E-04 | 核心功能 | P0 | PASS | 891 | ['search_note', 'write_note'] | ['search_note', 'write_note'] |
+| 3 | E2E-05 | 核心功能 | P1 | PASS | 883 | ['delete_note'] | ['delete_note'] |
+| 3 | E2E-06 | 边界场景 | P0 | PASS | 893 | ['search_note'] | ['search_note'] |
+| 3 | E2E-07 | 边界场景 | P1 | PASS | 873 | [] | [] |
+| 3 | E2E-08 | 边界场景 | P0 | PASS | 893 | ['write_note'] | ['write_note'] |
+| 3 | E2E-09 | 边界场景 | P2 | PASS | 894 | ['search_note'] | ['search_note'] |
+| 3 | E2E-10 | 边界场景 | P2 | PASS | 877 | [] | [] |
+| 3 | E2E-11 | 异常处理 | P1 | PASS | 888 | ['read_note'] | ['read_note'] |
+| 3 | E2E-12 | 异常处理 | P0 | PASS | 880 | ['delete_note'] | ['delete_note'] |
+| 3 | E2E-13 | 异常处理 | P1 | PASS | 873 | [] | [] |
+| 3 | E2E-14 | 异常处理 | P2 | PASS | 890 | [] | [] |
+| 3 | E2E-15 | 异常处理 | P1 | PASS | 884 | ['search_note'] | ['search_note'] |
+| 3 | E2E-16 | 异常处理 | P1 | PASS | 879 | [] | [] |
+| 3 | E2E-17 | 边界场景 | P0 | PASS | 1893 | ['search_note'] | ['search_note'] |
 
 ## 5. 失败用例详情
 
@@ -180,10 +180,10 @@ EvalScope 原生产物（`evalscope-report/work/round-N/`）：
 | 指标 | 值 |
 | --- | --- |
 | 样本数 | 51 |
-| 平均耗时 | 955.2 ms |
-| P95 耗时 | 1041 ms |
-| 最大耗时 | 2044 ms |
-| 最小耗时 | 876 ms |
+| 平均耗时 | 949.3 ms |
+| P95 耗时 | 1000 ms |
+| 最大耗时 | 1931 ms |
+| 最小耗时 | 873 ms |
 
 耗时口径：单条用例从拉起 MCP Server 子进程到 Agent 输出最终回答的端到端墙钟时间，包含 stdio 握手、工具执行与回放决策，不含框架启动开销。
 
@@ -191,12 +191,12 @@ EvalScope 原生产物（`evalscope-report/work/round-N/`）：
 
 | 项目 | 值 |
 | --- | --- |
-| 采样次数 | 458 |
-| RSS 起始/结束 | 311.86 MB → 224.0 MB |
-| RSS 峰值 | 320.69 MB |
+| 采样次数 | 457 |
+| RSS 起始/结束 | 284.84 MB → 224.36 MB |
+| RSS 峰值 | 284.91 MB |
 | 文件描述符起始/结束 | 12 → 15（峰值 30） |
 | 子进程峰值数 | 6 |
-| 各轮结束后 RSS | 255.98 MB, 224.56 MB, 224.03 MB |
+| 各轮结束后 RSS | 255.98 MB, 223.38 MB, 224.39 MB |
 | 残留 MCP Server 进程 | 无 |
 
 判据：多轮结束后 RSS 增量 ≤ 30 MB、FD 增量 ≤ 5、无残留子进程，即视为无内存/资源泄漏。
@@ -206,8 +206,8 @@ EvalScope 原生产物（`evalscope-report/work/round-N/`）：
 ## 8. 优化建议
 
 1. 本轮全部通过：下一步应扩充困难样本（多步并发、长上下文、工具失败重试），而非提高阈值。
-2. 耗时余量充足（最大 2044ms）：可将预算下调到实测 P95 的 2 倍，让性能退化更早暴露。
-3. 多轮 RSS 稳定（255.98 MB, 224.56 MB, 224.03 MB）：可将 `--rounds` 提到 5 轮以上做长稳验证。
+2. 耗时余量充足（最大 1931ms）：可将预算下调到实测 P95 的 2 倍，让性能退化更早暴露。
+3. 多轮 RSS 稳定（255.98 MB, 223.38 MB, 224.39 MB）：可将 `--rounds` 提到 5 轮以上做长稳验证。
 4. 未发现残留 MCP 子进程：`stdio_client` 的上下文管理在正常与异常路径下都能正确回收。
 5. 将本脚本接入 CI：以 `--rounds 2 --fail-under 1.0` 作为门禁；CI 机器更慢时设置 `EVALSCOPE_BUDGET_SCALE=1.5` 放大预算而不是改数据集；并把 `evalscope-report/work/*/reports` 作为 artifact 留存，便于回溯。
 

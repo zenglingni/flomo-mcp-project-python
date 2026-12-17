@@ -96,6 +96,7 @@ def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> d
     query = str(prompt)
 
     trace: list[dict[str, Any]] = []
+    failures: list[str] = []
     final_answer: str | None = None
     failure: str | None = None
 
@@ -117,6 +118,7 @@ def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> d
                     system_prompt=variant.system_prompt,
                     allowed_tools=variant.allowed_tools,
                     trace=trace,
+                    failures=failures,
                 ),
                 loop,
             )
@@ -132,9 +134,13 @@ def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> d
     after_self = resource.getrusage(resource.RUSAGE_SELF)
     after_child = resource.getrusage(resource.RUSAGE_CHILDREN)
 
+    # 💡 区分两类"没有最终回答"：
+    #   - llm_* 是基础设施故障（402 欠费、429 限流、断网、空 choices），责任不在被测版本；
+    #   - max_steps_exhausted 是版本行为（步数预算不够），应由断言判失败。
+    # 只靠返回值 None 无法区分这两者，2026-12-17 因此把一次 402 欠费误统计成大面积"模型不听话"。
+    infra_reasons = [reason for reason in failures if reason.startswith("llm_")]
     if final_answer is None and failure is None:
-        # run_agent 返回 None 的唯一原因：LLM 层失败或跑满 max_steps
-        failure = "no_final_answer"
+        failure = failures[-1] if failures else "no_final_answer"
 
     output = final_answer if final_answer is not None else (
         f"[NO_FINAL_ANSWER] {failure}；已执行工具: {[item['tool'] for item in trace]}"
@@ -149,6 +155,12 @@ def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> d
         "available_tools": tools,
         "completed": final_answer is not None,
         "failure": failure,
+        # 全部失败原因（可能多条，例如先 402 后超时），便于回溯
+        "failure_reasons": list(failures),
+        # infrastructure = 评测环境问题，不计入被测版本质量；behavior = 版本行为结果
+        "error_class": "infrastructure" if infra_reasons else (
+            "behavior" if failure else None
+        ),
         "steps": trace[-1]["step"] if trace else 0,
         "tools_called": [item["tool"] for item in trace],
         "tool_errors": [item["tool"] for item in trace if not item["ok"]],
@@ -174,6 +186,9 @@ def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> d
         "latencyMs": round(elapsed_ms),
         "metadata": metadata,
     }
-    # 💡 不返回 error 字段：跑满 max_steps 是"版本行为结果"，应由断言判失败，
-    # 而不是被 promptfoo 归类成"评测框架异常"——否则断言不会被评估，指标口径失真。
+    if infra_reasons:
+        # 💡 只有基础设施故障才返回 error：跑满 max_steps 是"版本行为结果"，
+        # 应由断言判失败，而不是被 promptfoo 归类成"评测框架异常"——否则断言不会被评估，
+        # 指标口径失真。infra 相反：402 欠费时继续按断言统计，等于把环境问题算成版本缺陷。
+        result["error"] = "基础设施故障: " + "；".join(infra_reasons)
     return result

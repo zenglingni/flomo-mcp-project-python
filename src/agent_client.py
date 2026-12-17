@@ -126,6 +126,7 @@ async def _ask_llm(
     messages: list[dict],
     tools: list[dict[str, Any]],
     debug: bool,
+    failures: list[str] | None = None,
 ) -> ChatCompletionMessage | None:
     """请求一次大模型。
 
@@ -134,6 +135,10 @@ async def _ask_llm(
     - 返回体 choices 为空（部分代理/网关异常时会这样）：同样返回 None，
       否则继续取 choices[0] 会抛 IndexError，把整个 ReAct 循环带崩。
 
+    :param failures: 可选的失败原因收集容器。HTTP 异常写入 "llm_http_error: ..."，
+                     空 choices 写入 "llm_empty_choices"。调用方据此把"基础设施故障"
+                     与"模型行为失败"分开统计——否则欠费导致的空回答会被误判成模型不听话。
+                     不传时行为与之前完全一致。
     :return: 大模型的 message 对象；任何异常情况返回 None
     """
     payload = {
@@ -150,10 +155,15 @@ async def _ask_llm(
     except Exception as e:
         # 💡 不在这里兜底的话，402 欠费/断网会引发 anyio TaskGroup 崩溃，堆栈极难读
         print(f"❌ API 请求失败: {e}")
+        if failures is not None:
+            # 保留异常类型：402 欠费、429 限流、ConnectError 的责任方完全不同
+            failures.append(f"llm_http_error: {type(e).__name__}: {e}")
         return None
 
     if not response.choices:
         print("❌ API 返回了空 choices，无法解析大模型意图")
+        if failures is not None:
+            failures.append("llm_empty_choices")
         return None
 
     llm_msg = response.choices[0].message
@@ -227,6 +237,7 @@ async def run_agent(
     system_prompt: str | None = None,
     allowed_tools: set[str] | None = None,
     trace: list[dict[str, Any]] | None = None,
+    failures: list[str] | None = None,
 ) -> str | None:
     """运行 ReAct 模式的 Agent 循环，返回大模型的最终回答文本。
 
@@ -237,6 +248,11 @@ async def run_agent(
     :param allowed_tools: 可选工具白名单，None 表示放行服务端暴露的全部工具。
     :param trace:        可选的轨迹收集容器；传入后按工具调用顺序追加执行记录，
                          供评测侧统计工具链路、错误分布与耗时，不改变返回值。
+    :param failures:     可选的失败原因收集容器。返回 None 时，调用方无法从返回值判断
+                         是"LLM 层故障"还是"跑满步数"，只能笼统记成 no_final_answer；
+                         传入后会把原因写入（llm_http_error / llm_empty_choices /
+                         max_steps_exhausted），使基础设施故障与模型行为失败可分开统计。
+                         不传时行为与之前完全一致。
     :return: 大模型的最终自然语言回答；API 失败或跑满步数时返回 None。
     """
     if debug:
@@ -303,7 +319,7 @@ async def run_agent(
             for step in range(1, max_steps + 1):
                 print(f"\n🧠 第 {step} 轮思考中...")
 
-                llm_msg = await _ask_llm(messages, openai_tools, debug)
+                llm_msg = await _ask_llm(messages, openai_tools, debug, failures)
                 if llm_msg is None:
                     break  # API 层失败，直接结束，不重试（避免无限打接口）
 
@@ -347,6 +363,9 @@ async def run_agent(
             else:
                 # 💡 for-else：循环跑满 max_steps 仍未 break，说明可能陷入死循环
                 print(f"⚠️ 达到最大推理步数({max_steps})，强制中断，防止死循环。")
+                if failures is not None:
+                    # 与 llm_* 区分开：这是"预算不够"的版本行为，不是基础设施故障
+                    failures.append("max_steps_exhausted")
 
     return final_answer
 

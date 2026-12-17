@@ -561,6 +561,17 @@ EVAL_MODE=real bash evals/promptfoo/run_eval.sh
 
 同一轮还修正了 v2 的步数预算：`max_steps=2` 处于临界点，E-01（先读后删）与 F-06（先搜后写）会因多走一步而耗尽预算，且失败用例在两者间漂移，已上调到 3。
 
+### 失败归因（2026-12-17）
+
+`run_agent` 返回 `None` 有两种完全不同的原因，此前无法区分：一次 402 欠费被统计成大面积 `no_final_answer`，报告读者会误判为版本退化。现由 `run_agent(..., failures=[...])` 回传原因：
+
+| 原因 | 归属 | 处理方式 |
+| :--- | :--- | :--- |
+| `llm_http_error` / `llm_empty_choices` | 评测环境（402 欠费、429 限流、断网、网关空响应） | provider 返回 `error`，promptfoo 记为框架异常；`metadata.error_class=infrastructure`，不计入版本质量 |
+| `max_steps_exhausted` | 被测版本行为（步数预算不足） | 照常走断言判失败，`metadata.error_class=behavior` |
+
+不传 `failures` 时行为与之前完全一致，保留"失败不崩溃"的既有契约（`_ask_llm` 仍返回 `None` 而不是抛异常）。EvalScope 的 `agent_runner` 同样回传 `failure_reasons` 与 `error_class`，两套评测框架的归因口径保持一致。
+
 ---
 
 ## Streamable HTTP 传输层

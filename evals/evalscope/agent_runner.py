@@ -45,6 +45,7 @@ async def _gather_runs(
     max_steps: int,
     allowed_tools: set[str] | None,
     concurrent_times: int,
+    failures: list[list[str]],
 ) -> tuple[list[str | None], list[list[dict[str, Any]]]]:
     """在同一个事件循环内并发跑 N 次 Agent，各自独立收集轨迹。
 
@@ -53,7 +54,14 @@ async def _gather_runs(
     """
     traces: list[list[dict[str, Any]]] = [[] for _ in range(concurrent_times)]
     tasks = [
-        agent_client.run_agent(query, max_steps=max_steps, allowed_tools=allowed_tools, trace=traces[index])
+        agent_client.run_agent(
+            query,
+            max_steps=max_steps,
+            allowed_tools=allowed_tools,
+            trace=traces[index],
+            # 每路独立收集：并发下若共用列表，无法判断是哪一路的 HTTP 失败
+            failures=failures[index],
+        )
         for index in range(concurrent_times)
     ]
     answers = await asyncio.gather(*tasks)
@@ -79,6 +87,8 @@ def run_case(
     original_llm = agent_client.llm_client
     agent_client.llm_client = ReplayLLM()
     trace: list[dict[str, Any]] = []
+    # 收集 run_agent 的失败原因：用于把环境故障（llm_*）与版本行为区分开
+    failures: list[str] = []
     buffer = io.StringIO()
     parallel: dict[str, Any] | None = None
     try:
@@ -87,7 +97,13 @@ def run_case(
         with redirect_stdout(buffer):
             if concurrent_times > 1:
                 tool_set = set(allowed_tools) if allowed_tools is not None else None
-                answers, traces = asyncio.run(_gather_runs(query, max_steps, tool_set, concurrent_times))
+                parallel_failures: list[list[str]] = [[] for _ in range(concurrent_times)]
+                answers, traces = asyncio.run(
+                    _gather_runs(query, max_steps, tool_set, concurrent_times, parallel_failures)
+                )
+                # 汇总后再判定：只要任一路是环境故障，整条用例就不能算版本行为失败
+                for reasons in parallel_failures:
+                    failures.extend(reasons)
                 answer = answers[0] or ""
                 trace = traces[0]
                 sequences = [[item.get("tool") for item in item_trace] for item_trace in traces]
@@ -102,12 +118,24 @@ def run_case(
             else:
                 tool_set = set(allowed_tools) if allowed_tools is not None else None
                 answer = (
-                    asyncio.run(agent_client.run_agent(query, max_steps=max_steps, allowed_tools=tool_set, trace=trace))
+                    asyncio.run(
+                        agent_client.run_agent(
+                            query,
+                            max_steps=max_steps,
+                            allowed_tools=tool_set,
+                            trace=trace,
+                            failures=failures,
+                        )
+                    )
                     or ""
                 )
         latency_ms = int((time.perf_counter() - started) * 1000)
     finally:
         agent_client.llm_client = original_llm
+
+    # 💡 区分两类"空答案"：llm_* 是评测环境故障（402/429/断网），max_steps_exhausted
+    # 是被测版本行为。混在一起会让基础设施问题看起来像用例失败，误导质量结论。
+    infra_reasons = [reason for reason in failures if reason.startswith("llm_")]
 
     return {
         "answer": answer,
@@ -118,6 +146,8 @@ def run_case(
         "steps": max((item.get("step", 0) for item in trace), default=0),
         "stdout": buffer.getvalue(),
         "parallel": parallel,
+        "failure_reasons": list(failures),
+        "error_class": "infrastructure" if infra_reasons else None,
     }
 
 

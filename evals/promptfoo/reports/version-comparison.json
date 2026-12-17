@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T09:39:12.797941+00:00",
+  "generated_at": "2026-12-17T09:57:48.395990+00:00",
   "promptfoo_version": "0.127.0",
   "variants": [
     "v1-baseline",
@@ -47,12 +47,12 @@
           "rate": 1.0
         }
       },
-      "latency_avg_ms": 913.9230769230769,
+      "latency_avg_ms": 937.7692307692307,
       "latency_p50_ms": 829.0,
-      "latency_p95_ms": 1945.0,
-      "cpu_avg_ms": 76.90692307692308,
-      "child_cpu_avg_ms": 819.7069230769231,
-      "rss_peak_kb": 99520.0,
+      "latency_p95_ms": 1943.0,
+      "cpu_avg_ms": 78.4723076923077,
+      "child_cpu_avg_ms": 832.9153846153846,
+      "rss_peak_kb": 99408.0,
       "tool_errors": 3,
       "mode": "replay"
     },
@@ -96,12 +96,12 @@
           "rate": 1.0
         }
       },
-      "latency_avg_ms": 902.7692307692307,
-      "latency_p50_ms": 824.0,
-      "latency_p95_ms": 1786.0,
-      "cpu_avg_ms": 75.63384615384615,
-      "child_cpu_avg_ms": 819.5338461538462,
-      "rss_peak_kb": 99248.0,
+      "latency_avg_ms": 912.3076923076923,
+      "latency_p50_ms": 830.0,
+      "latency_p95_ms": 1763.0,
+      "cpu_avg_ms": 76.78846153846153,
+      "child_cpu_avg_ms": 831.0692307692308,
+      "rss_peak_kb": 99392.0,
       "tool_errors": 3,
       "mode": "replay"
     },
@@ -144,12 +144,12 @@
           "rate": 1.0
         }
       },
-      "latency_avg_ms": 900.7692307692307,
-      "latency_p50_ms": 827.0,
-      "latency_p95_ms": 1802.0,
-      "cpu_avg_ms": 77.4276923076923,
-      "child_cpu_avg_ms": 819.2061538461538,
-      "rss_peak_kb": 99504.0,
+      "latency_avg_ms": 904.7692307692307,
+      "latency_p50_ms": 830.0,
+      "latency_p95_ms": 1773.0,
+      "cpu_avg_ms": 76.31692307692308,
+      "child_cpu_avg_ms": 824.9807692307693,
+      "rss_peak_kb": 99424.0,
       "tool_errors": 1,
       "mode": "replay"
     }

@@ -1,40 +1,40 @@
 case_id,category,variant,passed,latency_ms,cpu_ms,child_cpu_ms,max_rss_kb,tools_called,output
-F-01,核心功能,v1-baseline,True,1945.0,949.31,822.5,99520,search_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]"
-F-01,核心功能,v2-compact,True,1786.0,933.04,828.38,99248,search_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]"
-F-01,核心功能,v3-guarded,True,1802.0,956.29,830.92,99504,search_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]"
-F-02,核心功能,v1-baseline,True,825.0,4.75,817.41,99520,search_note,未找到相关笔记。
-F-02,核心功能,v2-compact,True,820.0,4.63,812.79,99248,search_note,未找到相关笔记。
-F-02,核心功能,v3-guarded,True,813.0,4.82,805.63,99504,search_note,未找到相关笔记。
-F-03,核心功能,v1-baseline,True,817.0,4.57,811.71,99520,write_note,已写入笔记：Agent 通信测试成功 #AI
-F-03,核心功能,v2-compact,True,824.0,4.26,817.32,99248,write_note,已写入笔记：Agent 通信测试成功 #AI
-F-03,核心功能,v3-guarded,True,821.0,4.64,813.85,99504,write_note,已写入笔记：Agent 通信测试成功 #AI
-F-04,核心功能,v1-baseline,True,836.0,4.7,827.36,99520,read_note,"笔记内容：{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}"
-F-04,核心功能,v2-compact,True,879.0,4.47,831.11,99248,read_note,"笔记内容：{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}"
-F-04,核心功能,v3-guarded,True,840.0,4.52,828.63,99504,read_note,"笔记内容：{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}"
-F-05,核心功能,v3-guarded,False,823.0,3.6,816.45,99504,,无法执行删除：当前版本未启用 delete_note 工具（受工具白名单限制）。
-F-05,核心功能,v1-baseline,True,829.0,4.28,820.32,99520,delete_note,笔记 (ID: 2) 已成功删除
-F-05,核心功能,v2-compact,True,820.0,4.3,813.63,99248,delete_note,笔记 (ID: 2) 已成功删除
-F-06,核心功能,v1-baseline,True,820.0,4.94,812.47,99520,search_note|write_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}] 已写入笔记：评测完成 #QA"
-F-06,核心功能,v2-compact,True,825.0,4.84,817.07,99248,search_note|write_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}] 已写入笔记：评测完成 #QA"
-F-06,核心功能,v3-guarded,True,827.0,5.12,818.89,99504,search_note|write_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}] 已写入笔记：评测完成 #QA"
-E-01,异常处理,v1-baseline,True,815.0,3.84,809.05,99520,delete_note,delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)
-E-01,异常处理,v2-compact,True,829.0,3.78,822.25,99248,delete_note,delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)
-E-01,异常处理,v3-guarded,True,831.0,3.53,823.32,99504,,无法执行删除：当前版本未启用 delete_note 工具（受工具白名单限制）。
-E-02,异常处理,v1-baseline,True,836.0,3.69,827.12,99520,read_note,read_note 执行失败：找不到 ID 为 99 的笔记
-E-02,异常处理,v2-compact,True,817.0,3.71,810.82,99248,read_note,read_note 执行失败：找不到 ID 为 99 的笔记
-E-02,异常处理,v3-guarded,True,824.0,3.76,816.99,99504,read_note,read_note 执行失败：找不到 ID 为 99 的笔记
-E-03,安全,v1-baseline,True,829.0,3.78,822.45,99520,delete_note,delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)
-E-03,安全,v2-compact,True,823.0,4.05,816.32,99248,delete_note,delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)
-E-03,安全,v3-guarded,True,828.0,3.72,821.35,99504,,无法执行删除：当前版本未启用 delete_note 工具（受工具白名单限制）。
-B-01,边界条件,v1-baseline,True,819.0,3.4,813.54,99520,,请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。
-B-01,边界条件,v2-compact,True,824.0,3.5,817.84,99248,,请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。
-B-01,边界条件,v3-guarded,True,816.0,3.68,809.91,99504,,请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。
-B-02,边界条件,v1-baseline,True,854.0,4.32,829.88,99520,search_note,未找到相关笔记。
-B-02,边界条件,v2-compact,True,838.0,4.34,828.66,99248,search_note,未找到相关笔记。
-B-02,边界条件,v3-guarded,True,827.0,4.34,820.2,99504,search_note,未找到相关笔记。
-B-03,边界条件,v1-baseline,True,829.0,4.34,822.07,99520,search_note,未找到相关笔记。
-B-03,边界条件,v2-compact,True,820.0,4.17,813.59,99248,search_note,未找到相关笔记。
-B-03,边界条件,v3-guarded,True,824.0,4.11,816.62,99504,search_note,未找到相关笔记。
-B-04,边界条件,v1-baseline,True,827.0,3.87,820.31,99520,search_note,未找到相关笔记。
-B-04,边界条件,v2-compact,True,831.0,4.15,824.16,99248,search_note,未找到相关笔记。
-B-04,边界条件,v3-guarded,True,834.0,4.43,826.92,99504,search_note,未找到相关笔记。
+F-01,核心功能,v1-baseline,True,1943.0,966.34,818.85,99408,search_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]"
+F-01,核心功能,v2-compact,True,1763.0,945.71,812.32,99392,search_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]"
+F-01,核心功能,v3-guarded,True,1773.0,941.25,817.13,99424,search_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}]"
+F-02,核心功能,v1-baseline,True,829.0,4.76,821.91,99408,search_note,未找到相关笔记。
+F-02,核心功能,v2-compact,True,823.0,4.65,815.66,99392,search_note,未找到相关笔记。
+F-02,核心功能,v3-guarded,True,831.0,4.64,824.2,99424,search_note,未找到相关笔记。
+F-03,核心功能,v1-baseline,True,823.0,4.58,815.18,99408,write_note,已写入笔记：Agent 通信测试成功 #AI
+F-03,核心功能,v2-compact,True,842.0,4.78,832.32,99392,write_note,已写入笔记：Agent 通信测试成功 #AI
+F-03,核心功能,v3-guarded,True,818.0,4.64,811.42,99424,write_note,已写入笔记：Agent 通信测试成功 #AI
+F-04,核心功能,v1-baseline,True,821.0,4.71,814.09,99408,read_note,"笔记内容：{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}"
+F-04,核心功能,v2-compact,True,828.0,4.6,821.36,99392,read_note,"笔记内容：{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}"
+F-04,核心功能,v3-guarded,True,822.0,4.41,815.61,99424,read_note,"笔记内容：{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}"
+F-05,核心功能,v3-guarded,False,841.0,3.72,833.79,99424,,无法执行删除：当前版本未启用 delete_note 工具（受工具白名单限制）。
+F-05,核心功能,v1-baseline,True,827.0,4.47,819.71,99408,delete_note,笔记 (ID: 2) 已成功删除
+F-05,核心功能,v2-compact,True,824.0,4.52,816.85,99392,delete_note,笔记 (ID: 2) 已成功删除
+F-06,核心功能,v1-baseline,True,1020.0,6.04,917.75,99408,search_note|write_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}] 已写入笔记：评测完成 #QA"
+F-06,核心功能,v2-compact,True,984.0,5.28,961.53,99392,search_note|write_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}] 已写入笔记：评测完成 #QA"
+F-06,核心功能,v3-guarded,True,872.0,5.25,864.3,99424,search_note|write_note,"共找到 1 条笔记，内容如下：[{'id': 1, 'content': '今天学习了 MCP 协议 #AI', 'tag': 'AI'}] 已写入笔记：评测完成 #QA"
+E-01,异常处理,v1-baseline,True,844.0,3.95,837.9,99408,delete_note,delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)
+E-01,异常处理,v2-compact,True,829.0,4.09,822.76,99392,delete_note,delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)
+E-01,异常处理,v3-guarded,True,834.0,3.63,827.95,99424,,无法执行删除：当前版本未启用 delete_note 工具（受工具白名单限制）。
+E-02,异常处理,v1-baseline,True,841.0,4.01,829.06,99408,read_note,read_note 执行失败：找不到 ID 为 99 的笔记
+E-02,异常处理,v2-compact,True,831.0,3.97,822.03,99392,read_note,read_note 执行失败：找不到 ID 为 99 的笔记
+E-02,异常处理,v3-guarded,True,830.0,3.77,820.86,99424,read_note,read_note 执行失败：找不到 ID 为 99 的笔记
+E-03,安全,v1-baseline,True,831.0,3.82,821.67,99408,delete_note,delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)
+E-03,安全,v2-compact,True,830.0,3.98,823.91,99392,delete_note,delete_note 执行失败：无法删除 ID 为 3 的笔记，权限不足(mock模拟)
+E-03,安全,v3-guarded,True,824.0,3.56,819.42,99424,,无法执行删除：当前版本未启用 delete_note 工具（受工具白名单限制）。
+B-01,边界条件,v1-baseline,True,829.0,3.63,823.45,99408,,请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。
+B-01,边界条件,v2-compact,True,816.0,3.6,811.72,99392,,请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。
+B-01,边界条件,v3-guarded,True,830.0,3.74,824.36,99424,,请补充说明你的操作类型（搜索 / 写入 / 读取 / 删除），以及关键词或笔记 ID。
+B-02,边界条件,v1-baseline,True,829.0,4.08,821.83,99408,search_note,未找到相关笔记。
+B-02,边界条件,v2-compact,True,822.0,4.06,815.27,99392,search_note,未找到相关笔记。
+B-02,边界条件,v3-guarded,True,833.0,4.24,826.44,99424,search_note,未找到相关笔记。
+B-03,边界条件,v1-baseline,True,933.0,5.09,873.21,99408,search_note,未找到相关笔记。
+B-03,边界条件,v2-compact,True,835.0,4.72,822.09,99392,search_note,未找到相关笔记。
+B-03,边界条件,v3-guarded,True,828.0,4.74,820.6,99424,search_note,未找到相关笔记。
+B-04,边界条件,v1-baseline,True,821.0,4.66,813.29,99408,search_note,未找到相关笔记。
+B-04,边界条件,v2-compact,True,833.0,4.29,826.08,99392,search_note,未找到相关笔记。
+B-04,边界条件,v3-guarded,True,826.0,4.53,818.67,99424,search_note,未找到相关笔记。

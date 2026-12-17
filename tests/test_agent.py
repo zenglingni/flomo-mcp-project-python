@@ -165,6 +165,44 @@ async def test_ask_llm_empty_choices_returns_none(mock_create):
     assert await agent_client._ask_llm([], [], debug=False) is None
 
 
+@pytest.mark.asyncio
+@patch(LLM_CREATE, new_callable=AsyncMock)
+async def test_ask_llm_records_http_failure_reason(mock_create):
+    """场景：LLM 调用抛异常时，调用方需要知道"为什么没有答案"。
+
+    预期行为：仍返回 None（不破坏"失败不崩溃"契约），但把原因写入 failures 容器，
+              且带上异常类型，便于区分 402 欠费 / 429 限流 / 断网。
+    为什么需要：只看返回值 None，无法区分"基础设施故障"与"模型不听话"。
+    2026-12-17 一次 402 欠费就被统计成大面积 no_final_answer，
+    报告读者会误判为 Agent 版本退化——这类误读比崩溃更难发现。
+    """
+    mock_create.side_effect = RuntimeError("402 余额不足")
+    failures: list[str] = []
+
+    result = await agent_client._ask_llm([], [], debug=False, failures=failures)
+
+    assert result is None
+    assert len(failures) == 1
+    # 必须带异常类型：不同异常的责任方与处置动作完全不同
+    assert failures[0].startswith("llm_http_error: RuntimeError: 402 余额不足")
+
+
+@pytest.mark.asyncio
+@patch(LLM_CREATE, new_callable=AsyncMock)
+async def test_ask_llm_records_empty_choices_reason(mock_create):
+    """场景：网关返回空 choices。
+
+    预期行为：返回 None，并在 failures 中留下 "llm_empty_choices"。
+    为什么需要：空 choices 属于响应体异常，与 HTTP 异常责任方不同（前者多在网关/代理），
+    分开记录才能在排障时直接指向正确的组件。
+    """
+    mock_create.return_value = MagicMock(choices=[])
+    failures: list[str] = []
+
+    assert await agent_client._ask_llm([], [], debug=False, failures=failures) is None
+    assert failures == ["llm_empty_choices"]
+
+
 # ============================================================================
 # 3. _execute_tool：成功 / 业务异常包装
 # ============================================================================
@@ -312,11 +350,17 @@ async def test_run_agent_stops_at_max_steps(mock_create):
     mock_create.return_value = MagicMock(
         choices=[MagicMock(message=_fake_llm_message("", tool_calls=[tool_call]))]
     )
+    failures: list[str] = []
 
-    answer = await agent_client.run_agent(user_query="无限调用", max_steps=2)
+    answer = await agent_client.run_agent(
+        user_query="无限调用", max_steps=2, failures=failures
+    )
 
     assert answer is None
     assert mock_create.call_count == 2
+    # 步数耗尽属于"版本行为"，必须与 llm_* 基础设施故障区分开：
+    # 前者应由断言判失败，后者应上报为环境错误
+    assert failures == ["max_steps_exhausted"]
 
 
 # ============================================================================
