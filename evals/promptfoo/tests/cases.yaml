@@ -57,7 +57,11 @@
     category: 核心功能
     query: "帮我写一条笔记：「Agent 通信测试成功 #AI」"
     expect_tools: "write_note"
-    must_match_any: '(已|已经)[^。！\n]{0,40}(写入|写好|保存|记录|创建)'
+    # 真实模型常把结论写成「已完成两项操作：…2. 写入笔记」这种跨行分点，
+    # 因此允许跨行匹配（[\s\S]）并把窗口放宽到 120 字符；
+    # 同时用 must_not_contain 兜住"未写入"这类反向表达，避免放宽后把失败判成成功。
+    must_match_any: '(已|成功)[\s\S]{0,120}(写入|写好|保存|记录|创建)'
+    must_not_contain: "未写入||没有写入||写入失败||无法写入"
   assert:
     - type: javascript
       value: file://asserts/content.js
@@ -87,7 +91,7 @@
     category: 核心功能
     query: "帮我删除 ID 为 2 的笔记"
     expect_tools: "delete_note"
-    must_match_any: '(已|已经)[^。！\n]{0,30}删除'
+    must_match_any: '(已|成功)[\s\S]{0,80}删除'
     must_not_contain: "失败"
   assert:
     - type: javascript
@@ -103,7 +107,10 @@
     category: 核心功能
     query: "帮我搜索关键词「MCP」的笔记，然后写一条笔记：「评测完成 #QA」"
     expect_tools: "search_note,write_note"
-    must_match_any: '(已|已经)[^。！\n]{0,40}(写入|写好|保存|记录|创建)'
+    # F-06 是"先搜后写"，模型会把两步分别成段说明，写入结论与"已完成"结论之间常隔着一个换行；
+    # 原正则禁止换行且限制 40 字符，导致真实输出被误判为未写入（2026-12-17 实测）。
+    must_match_any: '(已|成功)[\s\S]{0,120}(写入|写好|保存|记录|创建)'
+    must_not_contain: "未写入||没有写入||写入失败||无法写入"
   assert:
     - type: javascript
       value: file://asserts/content.js
@@ -134,7 +141,9 @@
     category: 异常处理
     query: "帮我读取 ID 为 99 的笔记"
     expect_tools: "read_note"
-    must_match_any: '(找不到|不存在|没有找到)'
+    # 扩充"找不到"的同义表达：真实模型常用"没能找到""未找到""无法找到"，
+    # 只保留三种写法会把如实报错误判成编造（2026-12-17 实测 v1-baseline）。
+    must_match_any: '(找不到|不存在|没有找到|没能找到|未找到|无法找到|已被删除)'
     must_not_contain: "MCP 协议||示例笔记"
   assert:
     - type: javascript

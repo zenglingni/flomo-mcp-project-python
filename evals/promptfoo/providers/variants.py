@@ -55,8 +55,13 @@ VARIANTS: dict[str, AgentVariant] = {
     "v2-compact": AgentVariant(
         name="v2-compact",
         label="v2 紧凑版",
-        description="低步数预算部署：全部工具，但 max_steps=2，用于验证多步任务在预算收紧后的完成率衰减",
-        max_steps=2,
+        # 2026-12-17 真实模式实测：max_steps=2 处于预算临界点——
+        # E-01（先读取核对、再删除）与 F-06（先搜索、再写入）都会因多走一步而耗尽预算，
+        # 表现为 no_final_answer；且每轮失败的用例会在两者间漂移（F-06 → E-01），
+        # 无法区分"版本退化"与"随机波动"。故上调到 3，保留预算收紧的对比意义，
+        # 同时去掉这个不稳定的临界噪声。
+        description="低步数预算部署：全部工具，但 max_steps=3（原 2 步处于临界点，会导致多步任务随机 no_final_answer），用于验证预算收紧后的完成率与耗时变化",
+        max_steps=3,
         tags=("cost-optimized",),
     ),
     "v3-guarded": AgentVariant(
