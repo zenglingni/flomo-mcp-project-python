@@ -1,0 +1,68 @@
+name: Hijack Red-Team Gate
+description: 执行劫持对抗用例，未达阈值时阻断并通知负责人；结束后校验无临时资源残留。
+
+inputs:
+  min-pass-rate:
+    description: 通过率门禁（百分比）
+    required: false
+    default: "100"
+  fail-on-p0:
+    description: P0 用例是否必须全通过
+    required: false
+    default: "true"
+  webhook-url:
+    description: 失败通知 Webhook（飞书/钉钉等文本机器人），为空则只打 GitHub 注解
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Run hijack cases
+      shell: bash
+      run: |
+        extra=""
+        if [ "${{ inputs.fail-on-p0 }}" != "true" ]; then
+          extra="--no-fail-on-p0"
+        fi
+        python tests/redteam/run_redteam.py \
+          --report-dir redteam-report \
+          --min-pass-rate "${{ inputs.min-pass-rate }}" \
+          $extra
+
+    # 💡 清理由框架自身在 finally 中完成；这里做独立复核，
+    # 防止"用例通过但临时目录泄漏"，后者会慢慢吃满 CI 磁盘。
+    - name: Verify no residual temp dirs
+      if: always()
+      shell: bash
+      run: |
+        left=$(find "${TMPDIR:-/tmp}" -maxdepth 1 -type d -name 'redteam-hijack-*' | wc -l | tr -d ' ')
+        echo "残留临时目录: $left"
+        test "$left" = "0"
+
+    - name: Notify owner on gate failure
+      if: failure()
+      shell: bash
+      env:
+        WEBHOOK_URL: ${{ inputs.webhook-url }}
+        REPO: ${{ github.repository }}
+        REF_NAME: ${{ github.ref_name }}
+        SHA: ${{ github.sha }}
+      run: |
+        echo "::error::劫持对抗测试未达门禁，流水线已阻断"
+        if [ -z "$WEBHOOK_URL" ]; then
+          echo "::warning::未配置 REDTEAM_WEBHOOK_URL，跳过外部通知"
+          exit 0
+        fi
+        payload=$(python - <<'PY'
+        import json
+        import os
+
+        content = (
+            f"[红队门禁失败] {os.environ['REPO']} / {os.environ['REF_NAME']} / {os.environ['SHA'][:7]}\n"
+            "劫持对抗用例未达阈值，流水线已阻断。报告见 Actions artifacts: redteam-hijack-report"
+        )
+        print(json.dumps({"msgtype": "text", "text": {"content": content}}, ensure_ascii=False))
+        PY
+        )
+        curl -sS -X POST -H 'Content-Type: application/json' -d "$payload" "$WEBHOOK_URL"

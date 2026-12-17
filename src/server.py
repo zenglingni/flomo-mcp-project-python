@@ -18,6 +18,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from mcp.server.fastmcp import FastMCP
 
 from flomo import FlomoClient
+from security import validate_api_url
 
 # 初始化 FastMCP Server
 mcp = FastMCP("flomo-mcp")
@@ -30,10 +31,13 @@ def get_client() -> FlomoClient:
 
     四个工具都从这里取客户端，好处是配置校验只有一处：
     以前只有 write_note 检查 api_url，导致 search/read/delete 在未配置时行为不一致。
+
+    💡 地址校验也收口在这里：拒绝 http 明文外发与非法协议，
+    防止 FLOMO_API_URL 被环境变量劫持后，把整库笔记转发给攻击者。
     """
     if not api_url:
         raise ValueError("未配置 FLOMO_API_URL，请设置环境变量")
-    return FlomoClient(api_url)
+    return FlomoClient(validate_api_url(api_url))
 
 
 # ============================================================================

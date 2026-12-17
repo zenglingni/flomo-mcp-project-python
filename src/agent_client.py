@@ -24,14 +24,15 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from dotenv import load_dotenv
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from openai import AsyncOpenAI
 from openai.types.chat import ChatCompletionMessage
 
-# 加载 .env 中的环境变量（DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL / FLOMO_API_URL 等）
-load_dotenv()
+try:  # 以 src.agent_client 方式导入（pytest / python -m）
+    from .security import load_env_safely, sanitize_subprocess_env
+except ImportError:  # pragma: no cover - 仅 python src/agent_client.py 直接运行时命中
+    from security import load_env_safely, sanitize_subprocess_env  # pragma: no cover
 
 # ============================================================================
 # 1. 常量与全局客户端
@@ -39,6 +40,10 @@ load_dotenv()
 # 💡 用绝对路径定位 Server 入口：无论从项目根目录还是任意子目录启动，都能找到它
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SERVER_PATH = PROJECT_ROOT / "src" / "server.py"
+
+# 💡 加载 .env（DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL / FLOMO_API_URL 等）。
+# 若 .env 被替换成符号链接，这里会拒绝加载并输出 SECURITY_ALERT，防止配置被劫持。
+load_env_safely(PROJECT_ROOT / ".env")
 
 # 💡 演示/测试统一走 mock 地址，避免 Agent 运行时往真实 flomo 写入脏数据
 MOCK_API_URL = "https://mock.test"
@@ -76,14 +81,21 @@ def _build_server_params() -> StdioServerParameters:
     """构造"如何启动 MCP Server 子进程"的参数。
 
     用 sys.executable 而不是裸 "python"，保证 CI 里启动的就是当前解释器；
-    env 里显式注入 FLOMO_API_URL，覆盖 .env 中的真实地址。
+    env 显式注入 FLOMO_API_URL，覆盖 .env 中的真实地址。
+
+    💡 启动前先做环境净化（防环境变量/动态库劫持）：
+    - 剥离 LD_PRELOAD、DYLD_INSERT_LIBRARIES、PYTHONPATH、代理变量；
+    - 剥离子进程不需要的模型 Key，最小权限；
+    - PATH 固定为当前解释器目录，恶意同名 python 无法抢先命中。
 
     :return: 供 stdio_client 使用的启动参数
     """
+    child_env, _alerts = sanitize_subprocess_env(os.environ)
+    child_env["FLOMO_API_URL"] = MOCK_API_URL
     return StdioServerParameters(
         command=sys.executable,
         args=[str(SERVER_PATH)],
-        env={**os.environ, "FLOMO_API_URL": MOCK_API_URL},
+        env=child_env,
     )
 
 

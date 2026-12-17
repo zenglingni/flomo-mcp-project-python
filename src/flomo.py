@@ -39,7 +39,9 @@ class FlomoClient:
         if "mock.test" in self.api_url:
             return {"success": True, "message": "mock写入成功"}
 
-        async with httpx.AsyncClient() as client:
+        # 💡 trust_env=False：忽略 HTTP_PROXY / HTTPS_PROXY 等环境变量。
+        # httpx 默认会读取代理配置，环境变量一旦被劫持，webhook 请求就会被改道到攻击者代理。
+        async with httpx.AsyncClient(trust_env=False) as client:
             resp = await client.post(self.api_url, json={"content": content})
             if not resp.is_success:
                 raise RuntimeError(

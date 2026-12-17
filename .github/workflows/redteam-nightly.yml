@@ -1,0 +1,47 @@
+name: Hijack Red-Team Nightly
+
+# 💡 为什么单独定时跑：
+# 劫持防线依赖操作系统、解释器、依赖库的加载行为，代码没变也可能因环境升级失效。
+# 每天全量跑一次，能在合并前发现"环境侧防线退化"。
+# 代码变更触发在 python-ci.yml 的安全阶段，本文件只负责定时与手动补跑。
+
+on:
+  schedule:
+    # 每天 19:30 UTC = 次日 03:30 (UTC+8)，与 L5 夜间评估错开，避免同时抢占额度
+    - cron: "30 19 * * *"
+  workflow_dispatch:
+
+jobs:
+  hijack-redteam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run hijack red-team gate
+        uses: ./.github/actions/redteam-hijack
+        with:
+          min-pass-rate: "100"
+          fail-on-p0: "true"
+          webhook-url: ${{ secrets.REDTEAM_WEBHOOK_URL }}
+
+      - name: Upload hijack report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: redteam-hijack-report-nightly
+          path: redteam-report/
+          if-no-files-found: warn

@@ -37,3 +37,6 @@ report-r3.json
 evals/promptfoo/.promptfoo/
 evals/promptfoo/node_modules/
 evals/promptfoo/reports/promptfoo-results.json
+
+# 劫持对抗红队报告（CI 以 artifact 留存）
+redteam-report/

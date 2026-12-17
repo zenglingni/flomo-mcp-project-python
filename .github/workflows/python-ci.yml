@@ -86,3 +86,40 @@ jobs:
         name: l5-quality-report
         path: l5-report.json
         if-no-files-found: ignore
+
+  # 💡 安全阶段：功能测试通过后才跑劫持对抗，避免把"功能坏了"误报成"防线失守"。
+  # 代码变更即触发；定时巡检见 redteam-nightly.yml。
+  redteam-hijack:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+        cache: 'pip'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+
+    - name: Run hijack red-team gate
+      uses: ./.github/actions/redteam-hijack
+      with:
+        min-pass-rate: "100"
+        fail-on-p0: "true"
+        webhook-url: ${{ secrets.REDTEAM_WEBHOOK_URL }}
+
+    - name: Upload hijack report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: redteam-hijack-report
+        path: redteam-report/
+        if-no-files-found: warn

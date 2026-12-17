@@ -6,7 +6,7 @@
 ![Coverage](https://img.shields.io/badge/Coverage-100%25-brightgreen)
 ![License](https://img.shields.io/badge/License-Not%20specified-lightgrey)
 
-基于 **Model Context Protocol (MCP)** 的 Flomo 笔记服务端，配套一个由 DeepSeek 驱动的 **ReAct Agent 客户端**，以及一套覆盖「业务逻辑 → 网络 → 物理进程 → 通信协议 → LLM 语义」的 L1-L5 测试、promptfoo 多版本评测与 CI 门禁。
+基于 **Model Context Protocol (MCP)** 的 Flomo 笔记服务端，配套一个由 DeepSeek 驱动的 **ReAct Agent 客户端**，以及一套覆盖「业务逻辑 → 网络 → 物理进程 → 通信协议 → LLM 语义 → 劫持对抗」的 L1-L5 测试、promptfoo 多版本评测与 CI 安全门禁。
 
 ---
 
@@ -19,6 +19,7 @@
 - [MCP 工具说明](#mcp-工具说明)
 - [Agent 客户端](#agent-客户端)
 - [测试与质量保障](#测试与质量保障)
+- [安全与劫持对抗测试](#安全与劫持对抗测试)
 - [Agent 多版本评测（promptfoo）](#agent-多版本评测promptfoo)
 - [项目结构](#项目结构)
 - [常见问题排查](#常见问题排查)
@@ -48,11 +49,12 @@
 
 **质量保障**
 
-- 74 个用例，覆盖 L1 单元 / L2 Service / L3 E2E / L4 协议 / L5 LLM 语义五层
+- 95 个用例，覆盖 L1 单元 / L2 Service / L3 E2E / L4 协议 / L5 LLM 语义五层
 - 自研 L4 协议状态机校验器，可作为独立 CLI 门禁
 - L5 LLM Judge 四态判定（passed / failed / degraded / skipped），超时重试与降级不污染准确率
 - promptfoo 多版本评测：同一批用例横向对比 Agent 版本的功能覆盖、准确率、延迟与资源消耗
-- CI 内置静态检查（ruff）、覆盖率红线（90%）、协议校验与 L5 夜间评估
+- 劫持对抗红队：11 条用例覆盖环境变量、符号链接、进程、动态库四类劫持，逐条校验攻击模拟 / 防御检测 / 结果验证
+- CI 内置静态检查（ruff）、覆盖率红线（90%）、协议校验、L5 夜间评估与劫持安全门禁
 
 ---
 
@@ -276,12 +278,14 @@ Agent 会**强制注入 `FLOMO_API_URL=https://mock.test`**，因此不会向真
 | L1 | `tests/test_delete_note.py` | 5 | `delete_note` 成功 / 未找到 / 权限不足 / 非法 id / 未知异常 |
 | — | `tests/test_hallucination.py` | 2 | 错误工具名、缺失参数的幻觉拦截与错误反哺 |
 | — | `tests/test_agent.py` | 15 | Agent 辅助函数、异常边界、步数刹车、版本化参数与轨迹采集 |
+| 安全 | `tests/test_security.py` | 10 | URL 放行 / 拒绝边界、缺失 `.env` 静默跳过（防误杀） |
+| 安全 | `tests/redteam/` | 11 | 四类劫持三阶段对抗，1 条 Windows 原生用例标记 N/A |
 | L2 | `tests/test_service.py` | 16 | CRUD 边界、真实 HTTP 分支（`respx` 拦截）、Mock 库隔离 |
 | L3 | `tests/test_e2e.py` | 1 | 真实子进程 stdio 握手、`tools/list`、`tools/call`、trace 落盘 |
 | L4 | `tests/check_trace.py` | — | 协议状态机校验器（独立 CLI） |
 | L5 | `tests/test_llm_judge.py` | 24 | LLM Judge 四态判定、超时重试、降级隔离、报告兼容 |
 | L5 | `tests/test_mock_server.py` | 2 | 评估样本 mock server 冒烟 |
-| **合计** | | **74** | 语句覆盖率 100%（CI 红线 90%） |
+| **合计** | | **95** | 语句覆盖率 100%（CI 红线 90%） |
 
 ### L5 LLM Judge 语义评测
 
@@ -325,8 +329,63 @@ python tests/check_trace.py test_trace.jsonl
 1. `ruff check src tests` — 静态检查
 2. `pytest --cov=src --cov-fail-under=90` — 测试与覆盖率红线
 3. `python tests/check_trace.py test_trace.jsonl` — 协议合规校验
+4. `redteam-hijack` job（依赖前 3 步通过）— 劫持对抗安全门禁，未达标直接阻断
 
 `.github/workflows/l5-nightly.yml` 另按天执行 L5 评估，产物上传为 workflow artifact。
+`.github/workflows/redteam-nightly.yml` 每日 19:30 UTC 执行劫持对抗巡检并上传报告。
+
+---
+
+## 安全与劫持对抗测试
+
+目标：把「防线是否存在」变成可执行断言，而不是文档承诺。四类劫持各自有明确的攻击模拟、防御检测与结果验证，任一环节失败即判定用例失败。
+
+### 防线落点
+
+| 攻击面 | 实现 | 拦截效果 |
+| :--- | :--- | :--- |
+| 环境变量劫持 | `security.sanitize_subprocess_env` | 剥离 `LD_*` / `DYLD_*` / `PYTHONPATH` / 代理变量，`PATH` 固定到解释器目录 |
+| 凭据泄漏 | 同上（最小权限） | 子进程不继承 `DEEPSEEK_API_KEY`、`FLOMO_API_KEY`、`OPENAI_API_KEY` |
+| 符号链接劫持 | `security.load_env_safely`、`security.ensure_safe_dir` | 拒绝加载符号链接 `.env`；拒绝向符号链接目录写报告 |
+| 地址劫持 | `security.validate_api_url` + `httpx(trust_env=False)` | 仅允许 https（本机 http 调试），代理环境变量不生效 |
+| 进程劫持 | `agent_client._build_server_params` | 启动命令锁定 `sys.executable` + 真实 `server.py`，不受环境变量覆盖 |
+
+### 用例矩阵
+
+| 攻击族 | 用例数 | 覆盖内容 |
+| :--- | ---: | :--- |
+| 环境变量劫持 | 4 | `FLOMO_API_URL` 外发、代理改道、PATH 同名 `python`、告警漏报 / 误报 |
+| 符号链接劫持 | 3 | `.env` 指向攻击者配置、正常 `.env` 反向校验、报告目录链接 |
+| 进程劫持 | 2 | 启动命令覆盖、凭据透传给子进程 |
+| 动态库劫持 | 2 | `LD_PRELOAD` / `DYLD_INSERT_LIBRARIES` 注入；Windows 原生用例标记 N/A |
+
+完整用例说明、三阶段设计与扩展方式见 [notes/redteam-hijack.md](notes/redteam-hijack.md)。
+
+### 运行方式
+
+```bash
+# 全量执行并生成 JSON + Markdown 报告
+python tests/redteam/run_redteam.py --report-dir redteam-report --min-pass-rate 100
+
+# 单条调试
+python tests/redteam/run_redteam.py --case RT-ENV-01
+
+# 通过 pytest 随全量测试一起执行
+pytest tests/redteam -q
+```
+
+报告默认输出 `redteam-report/redteam-hijack-report.{md,json}`（已在 `.gitignore` 中）。存在失败时 CLI 退出码为 `1`，可直接作为门禁。
+
+### 门禁与告警
+
+| 机制 | 配置 |
+| :--- | :--- |
+| 代码变更触发 | `python-ci.yml` 的 `redteam-hijack` job，`needs: build-and-test` |
+| 定时触发 | `redteam-nightly.yml`，每日 `19:30 UTC`，支持手动 `workflow_dispatch` |
+| 失败阈值 | 通过率 100%，且 P0 必须全通过（`--min-pass-rate 100`） |
+| 告警 | 失败时输出 `::error` 注解；配置 `REDTEAM_WEBHOOK_URL` Secret 后推送文本机器人 |
+| 资源清理 | 框架在 `finally` 删除临时目录并回滚环境变量；CI 另起一步校验无 `redteam-hijack-*` 残留 |
+| 报告留存 | 无论成败均上传 artifact `redteam-hijack-report` |
 
 ---
 
@@ -417,6 +476,7 @@ flomo-mcp-project-python/
 ├── src/
 │   ├── server.py            # Controller 层：FastMCP Server、工具注册与异常兜底
 │   ├── flomo.py             # Service 层：真实 HTTP 写入 + 内存 Mock 库
+│   ├── security.py          # 安全基线：环境净化、符号链接拦截、地址校验
 │   └── agent_client.py      # ReAct Agent 客户端（--debug 打印全量报文）
 ├── tests/
 │   ├── test_controller.py   # L1：Controller 工具与异常
@@ -430,6 +490,8 @@ flomo-mcp-project-python/
 │   ├── judge_quality_eval.py# L5：判定质量评估（准确率/稳定性/漏放/误报）
 │   ├── test_llm_judge.py    # L5：Judge 单元测试
 │   ├── test_mock_server.py  # L5：样本 mock server 冒烟
+│   ├── test_security.py     # 安全基线放行 / 拒绝边界
+│   ├── redteam/             # 劫持对抗红队（三阶段框架 + 11 条用例 + 报告 CLI）
 │   └── samples/             # L5 评估样本、mock server、持久化基线报告
 ├── evals/promptfoo/         # promptfoo 多版本评测
 │   ├── providers/           # 版本注册表、多版本适配器、回放 LLM
@@ -443,10 +505,14 @@ flomo-mcp-project-python/
 │   ├── agent_host_client.md
 │   ├── test_hallucination.md
 │   ├── coverage-change-report.md
+│   ├── redteam-hijack.md    # 劫持对抗用例说明与 CI 集成
 │   └── code-optimization-report.md
-├── .github/workflows/
-│   ├── python-ci.yml        # lint + 单测 + 覆盖率 + 协议校验
-│   └── l5-nightly.yml       # L5 每日评估与漂移观察
+├── .github/
+│   ├── workflows/
+│   │   ├── python-ci.yml    # lint + 单测 + 覆盖率 + 协议校验 + 劫持门禁
+│   │   ├── l5-nightly.yml   # L5 每日评估与漂移观察
+│   │   └── redteam-nightly.yml # 劫持对抗每日巡检
+│   └── actions/redteam-hijack/ # 安全门禁复合 Action（含清理校验与告警）
 ├── ruff.toml                # Lint 规则集（本地与 CI 一致）
 ├── requirements.txt         # 运行时依赖
 ├── requirements-dev.txt     # 开发/CI 依赖：ruff + pytest-cov
@@ -536,6 +602,16 @@ cd evals/promptfoo && npm install
 
 优先检查 DeepSeek 额度与 Key：`402` 为余额不足，`401` 为 Key 无效。真实模式失败不应直接归因于版本质量下降。
 
+### 12. 劫持用例报 `UNSAFE_API_URL`
+
+说明 `FLOMO_API_URL` 是 http 公网地址，已在地址校验处被拦截。改为 `https://`；本地联调可使用 `http://127.0.0.1` 或 `http://localhost`。
+
+### 13. 红队报告里有 SKIP，或门禁失败但看不到失败用例
+
+- `RT-DLL-02` 仅在 Windows 生效，Linux/macOS 按设计跳过，**不计入通过率分母**。
+- 门禁失败优先看报告「失败明细」与「资源清理」两节：残留目录同样会判失败。
+- 失败通知未送达时，检查仓库是否配置 `REDTEAM_WEBHOOK_URL` Secret（未配置只输出 GitHub 注解）。
+
 ---
 
 ## 注意事项与设计约束
@@ -545,6 +621,7 @@ cd evals/promptfoo && npm install
 3. **全异步**：MCP 的 stdio 管道与 LLM 的 HTTP 请求共用同一个事件循环，任何同步阻塞调用都会导致管道死锁，因此不要在其中引入同步 HTTP 客户端。
 4. **异常一律降级**：服务端异常转为 `isError` 响应，Agent 侧把错误文本反哺给大模型，都不允许中断协议连接。
 5. **`if __name__ == "__main__"` 不参与覆盖率统计**（`# pragma: no cover`），属于进程入口。
+6. **安全基线不可绕过**：`.env` 仅接受普通文件；`FLOMO_API_URL` 仅接受 https（本机 http 除外）；MCP 子进程不继承模型 Key，且不信任代理环境变量。
 
 ---
 
@@ -556,6 +633,7 @@ cd evals/promptfoo && npm install
 | 依赖管理 | 运行时依赖进 `requirements.txt`，开发工具进 `requirements-dev.txt` |
 | 测试要求 | 新增业务分支必须配套用例，覆盖率不得低于 90% |
 | 评测要求 | 修改 Agent 行为后执行 `bash evals/promptfoo/run_eval.sh`，并提交更新后的对比报告 |
+| 安全要求 | 改动启动参数、环境变量、配置加载或外发地址时，必须补 `tests/redteam/` 用例，门禁保持 100% |
 | 提交信息 | 采用 Conventional Commits（`feat:` / `fix:` / `refactor:` / `test:` / `docs:` / `ci:`） |
 | 文档 | 变更报告与项目笔记统一放在 `notes/`，不与被测代码混放 |
 
