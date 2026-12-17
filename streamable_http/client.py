@@ -97,7 +97,15 @@ class SseEvent:
 
 @dataclass
 class ClientStats:
-    """运行统计，便于验证"重试/续传"确实发生，而不是靠猜。"""
+    """运行统计，便于验证"重试/续传"确实发生，而不是靠猜。
+
+    这些字段是测试断言的证据来源，各自的语义不能混：
+    - `requests`：发出的**每一次**请求尝试（含重试），因此它能区分"没发"与"发了被拒"；
+    - `retries`：因可重试错误而多打的那部分次数，不含首次尝试；
+    - `sse_events`：解析出的 SSE 帧数（含通知与结果），用于判断"流是否真的分帧到达"；
+    - `reconnects`：GET 推送流成功重连的次数（只有成功建立后才 +1）；
+    - `last_error`：最近一次失败的文本摘要，带 `listen:` 前缀时表示故障来自推送流而不是业务请求。
+    """
 
     requests: int = 0
     retries: int = 0
@@ -536,6 +544,8 @@ class StreamableHTTPClient:
         重连时带上 `Last-Event-ID`，服务端会从断点之后补发，避免丢事件。
         """
         attempt = 0
+        # 只把 CLOSED 当退出条件：DEGRADED 也必须继续循环，
+        # 否则"断开一次"就永久停在降级态，推送流再也不会恢复。
         while self.state not in (ClientState.CLOSED,):
             try:
                 headers = {"Accept": CONTENT_TYPE_SSE}
@@ -569,6 +579,9 @@ class StreamableHTTPClient:
                         if message.get("jsonrpc") != JSONRPC_VERSION:
                             continue
                         if "id" not in message:
+                            # 推送流只承载通知；带 id 的消息是"某次请求的响应"，
+                            # 出现在这里说明进错了通道（或服务端复用了同一会话的流），
+                            # 直接丢弃以免污染通知队列。
                             self._notifications.append(message)
 
             except asyncio.CancelledError:
@@ -630,6 +643,11 @@ async def _demo(base_url: str) -> None:
 
 
 def main() -> None:
+    """命令行入口：解析 `--url` / `--log-level` 后启动演示脚本。
+
+    只做参数解析与日志配置，真正的演示流程在 `_demo` 里：
+    这样参数解析可以被单独测试（替换 `_demo` 即可），不必每次都起服务端。
+    """
     parser = argparse.ArgumentParser(description="Streamable HTTP 演示客户端")
     parser.add_argument("--url", default="http://127.0.0.1:8765", help="服务端基地址")
     parser.add_argument("--log-level", default="info", help="日志级别")

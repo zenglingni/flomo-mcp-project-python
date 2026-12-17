@@ -35,7 +35,14 @@ from .report import build_payload, write_report
 from .runner import Observation, run_all
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+"""仓库根目录：`run_deepeval.py` → deepeval_transport → tests → 根。"""
+
 DEFAULT_OUTPUT = REPO_ROOT / "deepeval-report"
+"""报告默认输出到仓库根的独立目录。
+
+不放进 `tests/` 的原因：报告是构建产物，混在源码树里容易被误提交，
+也会让"测试代码"与"测试输出"在目录结构上无法区分。
+"""
 
 
 def collect_coverage() -> Dict[str, Any]:
@@ -46,6 +53,10 @@ def collect_coverage() -> Dict[str, Any]:
     """
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp) / "coverage.json"
+        # 覆盖度目标只锁定 streamable_http 包：测 tests/ 自身的覆盖率没有意义，
+        # 而全仓库口径会被 src/ 等未被本套件覆盖的模块稀释，数字无法用于门禁。
+        # 显式列出三个测试文件而不是 `pytest tests/`：避免把无关用例（需要外部依赖、较慢）
+        # 拖进来，让覆盖率采集本身成为不稳定的来源。
         command = [
             sys.executable,
             "-m",
@@ -56,14 +67,22 @@ def collect_coverage() -> Dict[str, Any]:
             "--cov=streamable_http",
             f"--cov-report=json:{target}",
             "-q",
+            # 关掉缓存插件：临时目录里的 json 报告若命中缓存会复用旧数据，
+            # 报告就会出现"这次改动后覆盖度没变"的假象。
             "-p",
             "no:cacheprovider",
         ]
+        # check=False：pytest 非 0 退出不在这里直接抛出——覆盖度只是报告的一节，
+        # 强绑会把"用例失败"与"覆盖度采集失败"混成一件事，退出码语义就乱了。
         completed = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
         if not target.exists():
+            # 拿不到报告文件时返回 available=False + 尾部输出：报告里显示"未采集"并附原因，
+            # 比悄悄写一个 0% 或 100% 都诚实（0% 会被误读为"代码没被测到"）。
             return {"available": False, "reason": (completed.stdout or completed.stderr)[-400:]}
         data = json.loads(target.read_text(encoding="utf-8"))
         totals = data.get("totals", {})
+        # 逐文件百分比单独留档：总量达标但某个文件（如 client.py 的重试分支）几乎没覆盖时，
+        # 只看总数会掩盖结构性盲区。
         files = {
             name: round(info.get("summary", {}).get("percent_covered", 0.0), 1)
             for name, info in (data.get("files") or {}).items()
@@ -74,6 +93,7 @@ def collect_coverage() -> Dict[str, Any]:
             "statements": totals.get("num_statements", 0),
             "missing": totals.get("missing_lines", 0),
             "files": files,
+            # 记录 pytest 退出码：覆盖度可用但用例失败时，报告使用者能看出"这份覆盖度是在有失败的情况下采的"
             "pytest_exit_code": completed.returncode,
         }
 
@@ -87,6 +107,8 @@ def run_deepeval(observations: list[Observation]) -> Any:
     - `ignore_errors=True`：单个指标异常不中断整批，但会作为 error 进入报告并判失败。
     """
     test_cases = [item.to_test_case() for item in observations]
+    # 每次调用都 build_metrics() 新建指标实例，不复用模块级单例：
+    # BaseMetric 的 score/reason 是有状态的，复用会让上一条用例的 reason 串到下一个。
     return evaluate(
         test_cases=test_cases,
         metrics=build_metrics(),
@@ -105,11 +127,15 @@ def run_deepeval(observations: list[Observation]) -> Any:
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Streamable HTTP 协议的 DeepEval 测试")
     parser.add_argument("--output-dir", default=str(DEFAULT_OUTPUT), help="报告输出目录")
+    # 默认门槛 1.0（100%）而不是 95%：协议行为是确定性判定，没有"部分正确"的语义，
+    # 留出容忍度只会让偶发失败长期潜伏。
     parser.add_argument("--fail-under", type=float, default=1.0, help="场景通过率门槛，低于该值退出码为 1")
     parser.add_argument("--min-coverage", type=float, default=90.0, help="覆盖率门槛（百分比）")
     parser.add_argument("--skip-coverage", action="store_true", help="跳过覆盖率采集（更快，但报告缺该节）")
     args = parser.parse_args(argv)
 
+    # 四步串行而不是并发：后一步依赖前一步的产物（场景 → 评测 → 自检 → 覆盖度），
+    # 且耗时主要在第一步，强行并发只会让日志顺序更难读。
     print("[1/4] 执行协议场景（真实 uvicorn + 真实 HTTP）…")
     observations = asyncio.run(run_all())
     passed = sum(1 for item in observations if item.passed)
@@ -119,6 +145,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     result = run_deepeval(observations)
 
     print("[3/4] 指标判别力自检…")
+    # 自检放在写报告之前、但排在评测之后：它要回答的是"刚才那份通过率可不可信"，
+    # 属于评测结果的元信息，必须与评测一起进入同一份报告。
     checks = self_check()
     check_passed = sum(1 for item in checks if item["ok"])
     print(f"      自检 {check_passed}/{len(checks)} 通过")
@@ -126,6 +154,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     coverage: Dict[str, Any] = {"available": False, "reason": "按参数跳过"}
     if not args.skip_coverage:
         print("[4/4] 采集覆盖率（子进程 pytest + coverage）…")
+        # 覆盖度采集放在最后：它要重跑一遍 pytest，最慢，
+        # 若前面已经发现问题，至少已经拿到了场景与指标结论。
         coverage = collect_coverage()
         if coverage.get("available"):
             print(f"      覆盖率 {coverage['percent_covered']}%")
@@ -149,12 +179,17 @@ def main(argv: Optional[list[str]] = None) -> int:
     print(f"数据       : {json_path}")
     print("=" * 62)
 
+    # 退出码判定顺序即优先级：自检失败(2) > 通过率不达标(1) > 覆盖度不达标(1) > 通过(0)。
+    # 自检排最前，是因为它一旦失败，"通过率"这个数字本身就失去意义，
+    # 此时若返回 1 会让人误以为只是"场景有问题"，从而修错方向。
     if check_passed != len(checks):
         print("失败：指标判别力自检未通过，通过率不可信", file=sys.stderr)
         return 2
     if summary["pass_rate"] < args.fail_under:
         print(f"失败：场景通过率 {summary['pass_rate']:.2%} 低于门槛 {args.fail_under:.2%}", file=sys.stderr)
         return 1
+    # 覆盖度不可用时跳过这项判定（而不是判失败）：采集依赖 coverage 插件与子进程环境，
+    # 这些属于工具链缺失，不该等同于"代码没测到"。真实覆盖缺口由通过率与自检兜住。
     if coverage.get("available") and coverage["percent_covered"] < args.min_coverage:
         print(f"失败：覆盖率 {coverage['percent_covered']}% 低于门槛 {args.min_coverage}%", file=sys.stderr)
         return 1

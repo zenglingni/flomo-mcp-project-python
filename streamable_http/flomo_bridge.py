@@ -103,6 +103,11 @@ class FlomoRegistry(ToolRegistry):
     """
 
     server_name = "flomo-mcp-http"
+    """对外暴露的服务名。
+
+    与 stdio 版的名称区分开：客户端日志里能立刻看出当前走的是哪种传输，
+    排查"Agent 连的是 stdio 还是 HTTP"时不用再去猜配置。
+    """
 
     async def list_tools(self) -> List[Dict[str, Any]]:
         """把 FastMCP 的工具元数据转成协议需要的 name/description/inputSchema。
@@ -127,8 +132,14 @@ class FlomoRegistry(ToolRegistry):
         - 工具不存在：抛 `ValueError` → 传输层翻译成 `-32602`；
         - 工具执行失败（ToolError，含参数校验失败与业务异常）：返回 `isError: true` 结果。
         """
+        # 每次调用都重新取一次工具清单，而不是复用列表接口缓存：
+        # FastMCP 支持运行期动态注册，缓存会让"新加的工具 HTTP 端点看不见"，
+        # 这类问题在长跑服务里几乎无法自证。4 个工具的 list_tools() 是纯内存操作，代价可忽略。
         available = {tool.name for tool in await mcp.list_tools()}
         if name not in available:
+            # 抛 ValueError 而不是 ToolError：前者在传输层被翻译成 -32602（协议层错误），
+            # 后者会被当成"工具执行失败"的 isError 结果——工具压根不存在时，
+            # 让大模型去"改参数重试"是错误的引导。
             raise ValueError(f"未知工具: {name}")
 
         try:
