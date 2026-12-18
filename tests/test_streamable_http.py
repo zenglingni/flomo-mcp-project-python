@@ -57,6 +57,7 @@ from __future__ import annotations
 import asyncio
 import os
 import socket
+import sys
 import threading
 import time
 from pathlib import Path
@@ -71,6 +72,38 @@ from mcp.client.streamable_http import streamable_http_client
 # 必须在导入 server 之前设置：server.api_url 在模块导入时读取一次环境变量。
 # 用 mock.test 让 FlomoClient.write_note 走 mock 分支，测试不触网。
 os.environ.setdefault("FLOMO_API_URL", "https://mock.test")
+
+
+def _load_stdio_mcp():
+    """按 src/ 的 import 根加载 stdio 版 mcp，隔离同名模块。
+
+    为什么需要：``src/server.py`` 用顶层 ``from flomo import ...``，
+    而其他子项目（如 langchain-implementation）也有一个同名 ``flomo.py``。
+    当多个测试套件在同一 pytest 进程中收集时，``sys.modules["flomo"]``
+    可能已被别的子项目占用，导致 ImportError。
+
+    做法：临时把 ``flomo`` / ``security`` 从 sys.modules 摘出、把 src/ 放到
+    sys.path 首位完成导入，然后完整还原，保证不污染其他套件。
+    """
+    import importlib
+
+    src_dir = Path(__file__).resolve().parents[1] / "src"
+    names = ("flomo", "security")
+    saved = {name: sys.modules.pop(name) for name in names if name in sys.modules}
+    # 同时清掉可能用错误 flomo 导入过的 src 包缓存，强制重新绑定
+    for cached in ("src.server", "src.flomo", "src.security", "src"):
+        sys.modules.pop(cached, None)
+    sys.path.insert(0, str(src_dir))
+    try:
+        importlib.invalidate_caches()
+        from src.server import mcp as stdio_mcp
+
+        return stdio_mcp
+    finally:
+        sys.path.remove(str(src_dir))
+        for name in names:
+            sys.modules.pop(name, None)
+        sys.modules.update(saved)
 
 from streamable_http import server  # noqa: E402
 from streamable_http.flomo import FlomoClient  # noqa: E402
@@ -192,7 +225,7 @@ def test_tool_split_matches_stdio() -> None:
     断言 value 相等而不是只比名字：Schema 漂移会让大模型生成错误参数，
     这类问题在 HTTP 端点上很难靠肉眼发现。
     """
-    from src.server import mcp as stdio_mcp
+    stdio_mcp = _load_stdio_mcp()
 
     stream_tools = {tool.name: tool for tool in asyncio.run(server.stream_mcp.list_tools())}
     json_tools = {tool.name: tool for tool in asyncio.run(server.json_mcp.list_tools())}

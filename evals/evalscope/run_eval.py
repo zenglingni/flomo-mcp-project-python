@@ -3,10 +3,34 @@
 用法（必须在 .venv-evalscope 下运行，因为它同时安装了 evalscope 与项目依赖）：
     .venv-evalscope/bin/python evals/evalscope/run_eval.py --rounds 3
 
+完整链路（本文件负责把四段串起来，并在两端加自检与资源观测）：
+    dataset/*.jsonl
+      → EvalScope TaskConfig(datasets=["mcp_agent_flomo"], model=None)
+      → McpAgentAdapter.run_inference → agent_runner.run_case
+      → 真实 MCP stdio 子进程（src/server.py）+ 回放 LLM 决策
+      → scoring.score_run（8 维 0/1 指标）
+      → EvalScope 原生产物 predictions/reviews/reports（work/round-N）
+      → 本文件汇总为 EvalScope_测试报告.md + summary.json
+
+为什么要有"自检"这两步：
+    评测结果的价值取决于口径是否正确。依赖缺一个、数据集少个字段、预算倍率写错、
+    或者评分器本身恒真，都会产出一份"看起来很正常"的错误报告。因此任何一项自检失败
+    都直接返回退出码 2、不执行评测，避免错误结论进入 CI 记录。
+
+为什么建议跑 3 轮（--rounds 默认 1）：
+    单轮只能判断功能是否正确，多轮才能观察到内存/句柄是否随轮次线性增长，
+    这也是资源泄漏判据（RSS 增量 ≤ 30MB、FD 增量 ≤ 5、无残留子进程）的数据来源。
+    默认值取 1 是为了让本地调试足够快，CI 门禁建议显式传 --rounds 3。
+
 退出码：
     0 = 达到准出线（task_pass 通过率 >= --fail-under）
     1 = 未达准出线（可直接作为 CI 门禁）
     2 = 环境自检或指标自检失败（此时不执行评测，避免用错误的口径产出结论）
+
+产物位置：
+    evalscope-report/EvalScope_测试报告.md（结论 + 证据 + 建议）
+    evalscope-report/summary.json（机器可读汇总，供 CI 断言）
+    evalscope-report/work/round-N/...（EvalScope 原生 predictions/reviews/reports/日志）
 """
 
 from __future__ import annotations
@@ -24,6 +48,7 @@ from pathlib import Path
 from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+"""仓库根目录。先算出来并插到 sys.path，后面才能 `from src import ...`（不依赖 cwd）。"""
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -34,8 +59,13 @@ from evals.evalscope.benchmark_adapter import BENCHMARK_NAME, DATASET_PATH  # no
 from evals.evalscope.scoring import BUDGET_SCALE_ENV, METRIC_NAMES, budget_scale, score_run  # noqa: E402
 
 REPORT_DIR = PROJECT_ROOT / "evalscope-report"
+"""报告根目录（与 deepeval-report / redteam-report 平级，便于横向对比）。"""
+
 WORK_ROOT = REPORT_DIR / "work"
+"""EvalScope 每轮产物根目录；round-N 由 run_round 拼接，no_timestamp=True 保证路径稳定。"""
+
 REVIEWS_GLOB = "reviews/*/*_default.jsonl"
+"""reviews 相对路径通配：reviews/<split>/<benchmark>_<subset>.jsonl，即逐条评分记录。"""
 
 
 # ============================================================================
@@ -44,16 +74,27 @@ REVIEWS_GLOB = "reviews/*/*_default.jsonl"
 def preflight() -> dict[str, Any]:
     """在任何一次推理之前确认"口径正确"，避免跑出一批不可信的数据。
 
-    :return: 自检明细；checks 中任意一项 failed 时调用方应中止评测
+    检查项（任一项 ok=False 即整体 passed=False）：
+        运行环境  python >= 3.10、evalscope 可导入并取到版本
+        预算倍率  EVALSCOPE_BUDGET_SCALE 合法（非法时直接失败，不静默按 1.0）
+        依赖      mcp / httpx / dotenv / openai / psutil 是否可导入
+        数据集    JSONL 可解析、条数 > 0、id 唯一、必填字段齐全
+        工具契约  用例引用的工具名必须是 src/server.py 真实注册过的
+
+    :return: 自检明细；checks 中任意一项 failed 时调用方应中止评测。
+             同时回传 records / categories / tools / budget_scale 供报告复用，避免二次读盘。
+    :raises: 数据集文件读不出来时由 Path.read_text 抛出（属于环境问题，直接暴露）。
     """
     checks: list[dict[str, Any]] = []
 
     def record(name: str, ok: bool, detail: str) -> None:
+        """记录一条检查结果；detail 会被原样写进报告表格，尽量写可定位的具体值。"""
         checks.append({"check": name, "ok": ok, "detail": detail})
 
     import evalscope
 
     record("python", sys.version_info >= (3, 10), sys.version.split()[0])
+    # 能 import 到这里就说明 evalscope 可用；版本写进报告便于回溯框架行为差异
     record("evalscope", True, evalscope.__version__)
 
     # 预算倍率非法时直接判定自检失败：静默按 1.0 跑会产出"看起来正常"的错误结论
@@ -124,12 +165,22 @@ def metric_self_check(records: list[dict[str, Any]]) -> dict[str, Any]:
     """用合成轨迹验证评分器的判别力。
 
     这是对"评分器"本身的测试：known-bad 必须被判定失败，否则后续 100% 通过率毫无意义。
+
+    做法：手工构造"一份正确轨迹"与若干份"只坏一个维度的轨迹"，直接喂给 score_run，
+    检查它是否恰好在该维度上判定失败。覆盖的坏分支包括：工具选错、参数错、耗时超预算、
+    异常用例没暴露失败、降级用例伪造写入、并发结果不一致。
+
+    :param records: preflight 解析出的数据集记录（按 case_id 取真实用例当期望值）。
+    :return: {"results": [...], "passed": bool}；passed=False 时调用方返回退出码 2。
+    :raises: 不抛异常；用例缺失时对应场景会被跳过（results 少几条，passed 仍按剩余项判定）。
     """
     by_id = {rec["case_id"]: rec for rec in records}
+    # (场景名, 用例期望, 合成 run, 是否应当判通过)
     cases: list[tuple[str, dict[str, Any], dict[str, Any], bool]] = []
 
     good = by_id.get("E2E-01")
     if good is not None:
+        # known-good：工具、参数、回答、耗时全部命中，用来证明评分器不是"恒判失败"
         cases.append(
             (
                 "known-good：工具与参数完全命中",
@@ -276,6 +327,7 @@ def metric_self_check(records: list[dict[str, Any]]) -> dict[str, Any]:
     results = []
     for name, case, run, expect_pass in cases:
         metrics = score_run(case, run)["metrics"]
+        # 只关心综合判定：known-good 必须 True，known-bad 必须 False
         actual_pass = metrics["task_pass"] == 1.0
         results.append(
             {
@@ -286,6 +338,7 @@ def metric_self_check(records: list[dict[str, Any]]) -> dict[str, Any]:
                 "metrics": metrics,
             }
         )
+    # 一个场景都构造不出来（例如数据集为空）也算失败，避免"跳过即通过"
     return {"results": results, "passed": bool(results) and all(item["ok"] for item in results)}
 
 
@@ -293,38 +346,63 @@ def metric_self_check(records: list[dict[str, Any]]) -> dict[str, Any]:
 # 3. 资源监测：RSS / FD / 子进程数
 # ============================================================================
 class ResourceMonitor:
-    """后台线程采样进程资源，用于证明"无内存泄漏、无句柄泄漏"。"""
+    """后台线程采样进程资源，用于证明"无内存泄漏、无句柄泄漏"。
+
+    观测三个量：RSS（常驻内存，看是否随轮次增长）、FD 数（看管道/套接字是否回收）、
+    子进程数（看 MCP Server 子进程是否随用例累积）。采样线程是 daemon，不阻塞进程退出。
+
+    :边界: 采样有 0.1s 间隔，只反映"稳态趋势"，抓不到毫秒级瞬时峰值；
+           RSS 起始值含依赖导入的瞬时分配，因此结束值低于起始值属正常。
+    """
 
     def __init__(self, interval: float = 0.1) -> None:
+        """:param interval: 采样间隔（秒），默认 0.1s；越小越细但自身开销越高。"""
         self.interval = interval
         self.samples: list[dict[str, Any]] = []
+        # 用 Event 而非布尔标志，保证 stop() 能立刻打断 sleep 中的循环判断
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._process = psutil.Process(os.getpid())
 
     def _sample_once(self) -> dict[str, Any]:
+        """采一次样。
+
+        :return: {"t": 时间戳, "rss_mb": 常驻内存, "fds": 句柄数, "children": 子进程数}
+        :raises psutil.NoSuchProcess: 目标进程已退出时抛出（正常不会发生，对象即本进程）
+        """
+        # oneshot 批量读取，避免多次系统调用之间数值不一致
         with self._process.oneshot():
             rss_mb = self._process.memory_info().rss / 1024 / 1024
             try:
                 num_fds = self._process.num_fds()
             except AttributeError:  # pragma: no cover - 非 POSIX 平台
                 num_fds = self._process.num_handles()
+            # recursive=True 才能统计到 MCP 子进程派生的孙进程
             children = len(self._process.children(recursive=True))
         return {"t": time.time(), "rss_mb": round(rss_mb, 2), "fds": num_fds, "children": children}
 
     def _loop(self) -> None:
+        """采样线程主体：按 interval 循环，直到 stop() 置位。"""
         while not self._stop.is_set():
             self.samples.append(self._sample_once())
             time.sleep(self.interval)
 
     def start(self) -> None:
+        """启动采样：先立即采一次作为基线，再拉起守护线程。"""
         self.samples.append(self._sample_once())
         self._thread = threading.Thread(target=self._loop, name="resource-monitor", daemon=True)
         self._thread.start()
 
+
     def stop(self) -> dict[str, Any]:
+        """停止采样并汇总统计量。
+
+        :return: 采样次数、RSS 起止/峰值/谷值、FD 起止/峰值、子进程峰值、原始序列。
+                 报告里的"资源与稳定性"一节直接消费该字典。
+        """
         self._stop.set()
         if self._thread is not None:
+            # join 带 5s 上限：采样线程只做轻量系统调用，正常会立刻退出，超时也不阻塞报告
             self._thread.join(timeout=5)
         # 采样线程本身已退出，再采一次作为收尾点
         self.samples.append(self._sample_once())
@@ -339,13 +417,20 @@ class ResourceMonitor:
             "fd_start": fds[0],
             "fd_end": fds[-1],
             "fd_max": max(fds),
+            # 子进程峰值：并发用例（E2E-17，5 路）会同时拉起 5 个 MCP 子进程
             "max_children": max(item["children"] for item in self.samples),
             "series": self.samples,
         }
 
 
 def leftover_server_processes() -> list[str]:
-    """列出仍在运行的项目 MCP Server 子进程（应为空）。"""
+    """列出仍在运行的项目 MCP Server 子进程（应为空）。
+
+    判据同时匹配 "src/server.py" 与本仓库绝对路径，避免误报其他项目的同名脚本。
+
+    :return: ["pid=123 <完整命令行>", ...]；空列表表示 stdio 子进程已全部回收。
+    :raises: 不抛异常；读不到的进程（权限/已退出）被跳过，宁可漏报也不误杀。
+    """
     leftovers: list[str] = []
     for proc in psutil.process_iter(["pid", "cmdline"]):
         try:
@@ -362,7 +447,14 @@ def leftover_server_processes() -> list[str]:
 # 4. 执行与结果收集
 # ============================================================================
 def run_round(round_index: int, limit: int | None) -> Path:
-    """执行一轮完整评测，返回该轮的 work_dir（EvalScope 产物所在目录）。"""
+    """执行一轮完整评测，返回该轮的 work_dir（EvalScope 产物所在目录）。
+
+    :param round_index: 轮次序号（从 1 开始），决定 work/round-N 目录名。
+    :param limit:       只跑前 N 条用例（调试用）；None 表示全量。
+    :return: 该轮的 work_dir，后续 collect_reviews 从这里读取 reviews。
+    :raises: EvalScope 初始化失败（依赖/配置问题）时向上抛出；单条用例异常被
+             ignore_errors=True 吸收，不中断整批。
+    """
     work_dir = WORK_ROOT / f"round-{round_index}"
     config = TaskConfig(
         # model=None 时 EvalScope 会使用 DummyCustomModel + MOCK_LLM；
@@ -384,13 +476,24 @@ def run_round(round_index: int, limit: int | None) -> Path:
 
 
 def collect_reviews(work_dir: Path, round_index: int) -> list[dict[str, Any]]:
-    """读取 EvalScope 的 reviews 记录，抽取每条用例的判定结果。"""
+    """读取 EvalScope 的 reviews 记录，抽取每条用例的判定结果。
+
+    只读取框架产出的 JSONL，不重算指标——保证报告数字与框架原生报告完全一致。
+
+    :param work_dir:     run_round 返回的本轮产物目录。
+    :param round_index:  轮次序号，写进每一行便于按轮聚合。
+    :return: 逐条结果字典列表（case_id / category / priority / pass / metrics / explanation /
+             answer / latency_ms / latency_budget_ms / expected_tools / actual_tools / steps）。
+    :raises json.JSONDecodeError: reviews 文件被外部改坏时抛出（属于产物损坏，应暴露）。
+             目录里没有 reviews（例如 limit=0）时返回空列表，不抛异常。
+    """
     rows: list[dict[str, Any]] = []
     for path in sorted(work_dir.glob(REVIEWS_GLOB)):
         for line in path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
             record = json.loads(line)
+            # 结构固定为 {"sample_score": {"score": {"value": {...}, "metadata": {...}}}}
             score = record.get("sample_score", {}).get("score", {})
             metadata = score.get("metadata") or {}
             rows.append(
@@ -399,8 +502,10 @@ def collect_reviews(work_dir: Path, round_index: int) -> list[dict[str, Any]]:
                     "case_id": metadata.get("case_id"),
                     "category": metadata.get("category"),
                     "priority": metadata.get("priority"),
+                    # task_pass 是 0/1 浮点，转 bool 便于统计
                     "pass": bool(score.get("value", {}).get("task_pass")),
                     "metrics": score.get("value") or {},
+
                     "explanation": score.get("explanation"),
                     "answer": score.get("prediction"),
                     "latency_ms": metadata.get("latency_ms"),
@@ -414,7 +519,13 @@ def collect_reviews(work_dir: Path, round_index: int) -> list[dict[str, Any]]:
 
 
 def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """按类别 / 优先级 / 指标维度汇总。"""
+    """按类别 / 优先级 / 指标维度汇总。
+
+    :param rows: collect_reviews 累积的全部逐条结果（多轮时含重复用例）。
+    :return: total / passed / failed / pass_rate、三个维度的分组统计、
+             指标均值与样本数、耗时统计（avg/p95/max/min）。
+    :raises: 不抛异常；rows 为空时返回全 0 的结构（避免除零）。
+    """
     total = len(rows)
     passed = sum(1 for row in rows if row["pass"])
     by_category: dict[str, dict[str, int]] = {}
@@ -443,6 +554,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     latency_stats = {}
     if latencies:
         sorted_lat = sorted(latencies)
+        # P95 用"最近秩"法：索引必须夹在 [0, n-1]，样本极少时也不会越界
         p95_index = max(0, min(len(sorted_lat) - 1, int(round(0.95 * len(sorted_lat))) - 1))
         latency_stats = {
             "count": len(sorted_lat),
@@ -455,6 +567,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "total": total,
         "passed": passed,
         "failed": total - passed,
+        # 通过率保留 4 位小数，summary.json 里可直接被 CI 断言（如 >= 0.95）
         "pass_rate": round(passed / total, 4) if total else 0.0,
         "by_category": by_category,
         "by_priority": by_priority,
@@ -481,7 +594,22 @@ def write_markdown(
     duration_s: float,
     fail_under: float,
 ) -> None:
-    """生成结构化测试报告（结论先行，数据支撑，失败可定位）。"""
+    """生成结构化测试报告（结论先行，数据支撑，失败可定位）。
+
+    :param path:            报告输出路径（Markdown）。
+    :param preflight_result: preflight() 的返回值，提供自检明细、用例清单、工具契约与缩放倍率。
+    :param self_check:      metric_self_check() 的返回值，证明评分器有判别力。
+    :param rows:            全部逐条结果。
+    :param summary:         summarize() 的汇总结果。
+    :param resource:        ResourceMonitor.stop() 的采样统计。
+    :param round_rss:       每轮结束时的 RSS（MB），用于判断多轮是否增长。
+    :param leftovers:       残留 MCP Server 子进程列表（应为空）。
+    :param rounds:          实际执行轮数。
+    :param duration_s:      总墙钟耗时（秒）。
+    :param fail_under:      准出线（task_pass 通过率阈值），用于给出"通过/不通过"结论。
+    :return: 无返回值，直接写文件。
+    :raises OSError: 目录不可写时抛出。
+    """
     verdict = "通过（达到准出线）" if summary["pass_rate"] >= fail_under else "不通过（未达准出线）"
     failed_rows = [row for row in rows if not row["pass"]]
 
@@ -709,6 +837,15 @@ def write_markdown(
 
 
 def _resource_verdict(resource: dict[str, Any], round_rss: list[float]) -> str:
+    """把资源数据翻译成一句结论（判据与报告第 7 节一致）。
+
+    判据：多轮 RSS 增量 ≤ 30MB 且 FD 增量 ≤ 5 视为无泄漏；两者单独判，
+    因为内存增长与句柄增长往往对应不同的根因（未释放对象 vs 未关闭管道）。
+
+    :param resource:  ResourceMonitor.stop() 的统计（用到 fd_start / fd_end）。
+    :param round_rss: 每轮结束时的 RSS（MB）；少于 2 轮无法判断趋势，直接视为正常。
+    :return: 可直接写进报告的一句话结论。
+    """
     if len(round_rss) >= 2 and round_rss[-1] - round_rss[0] > 30:
         return f"存在内存增长嫌疑（{round_rss[0]} → {round_rss[-1]} MB）"
     if resource["fd_end"] - resource["fd_start"] > 5:
@@ -723,7 +860,16 @@ def _suggestions(
     round_rss: list[float],
     leftovers: list[str],
 ) -> list[str]:
-    """按失败面与资源面给出可执行建议，避免"加强测试"这类空话。"""
+    """按失败面与资源面给出可执行建议，避免"加强测试"这类空话。
+
+    :param summary:   summarize() 结果（取 latency 判断耗时余量）。
+    :param rows:      全部逐条结果（判断失败集中在哪些类别、预算上限是多少）。
+    :param resource:  资源统计（当前仅用于保持签名稳定，未参与分支）。
+    :param round_rss: 每轮 RSS，判断多轮是否增长。
+    :param leftovers: 残留子进程，非空时给出定位方向。
+    :return: 编号从 1 开始的建议列表（Markdown 列表项文本）。
+    :raises: 不抛异常；rows 为空时 max() 会收到默认值 8000，分支仍可用。
+    """
     tips: list[str] = []
     failed = [row for row in rows if not row["pass"]]
     if not failed:
@@ -770,6 +916,17 @@ def _suggestions(
 # 6. CLI
 # ============================================================================
 def main() -> int:
+    """CLI 主流程：解析参数 → 自检 → 多轮执行（带资源采样）→ 产出报告。
+
+    参数（--help 可见）：
+        --rounds N        重复执行轮数，默认 1；长稳/泄漏验证用 3 或更多
+        --limit N         只跑前 N 条用例，默认 None（全量）
+        --fail-under F    task_pass 通过率准出线，默认 1.0（即要求全通过）
+        --skip-self-check 跳过指标自检（不建议，等于放弃"评分器有效性"证据）
+
+    :return: 进程退出码 0 / 1 / 2（含义见模块 docstring）。
+    :raises: 报告落盘失败（OSError）会向上抛，属于环境问题。
+    """
     parser = argparse.ArgumentParser(description="EvalScope × MCP Agent 端到端评测")
     parser.add_argument("--rounds", type=int, default=1, help="重复执行轮数，用于长稳与泄漏验证")
     parser.add_argument("--limit", type=int, default=None, help="只跑前 N 条用例（调试用）")
@@ -780,6 +937,7 @@ def main() -> int:
     started = time.time()
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
+    # 自检一：环境与口径。失败即退出 2，绝不带着错误配置继续跑
     preflight_result = preflight()
     if not preflight_result["passed"]:
         print(
@@ -787,6 +945,7 @@ def main() -> int:
         )
         return 2
 
+    # 自检二：评分器判别力。known-bad 被误判为通过时，后续通过率不可信，同样退出 2
     self_check = {"results": [], "passed": True}
     if not args.skip_self_check:
         self_check = metric_self_check(preflight_result["records"])
@@ -794,6 +953,7 @@ def main() -> int:
             print("[SELF-CHECK-FAIL]", json.dumps(self_check["results"], ensure_ascii=False))
             return 2
 
+    # 资源采样覆盖整个执行期（含 EvalScope 初始化与多轮评测），用 finally 保证异常路径也会收尾
     monitor = ResourceMonitor()
     monitor.start()
     rows: list[dict[str, Any]] = []
@@ -805,6 +965,7 @@ def main() -> int:
             gc.collect()
             round_rows = collect_reviews(work_dir, index)
             rows.extend(round_rows)
+            # 本轮收尾 RSS：多轮之间比较的是这个序列，而不是进程内瞬时值
             round_rss.append(round(psutil.Process(os.getpid()).memory_info().rss / 1024 / 1024, 2))
             print(
                 f"[round-{index}] {sum(1 for r in round_rows if r['pass'])}/{len(round_rows)} passed, rss={round_rss[-1]}MB"
@@ -812,6 +973,7 @@ def main() -> int:
     finally:
         resource = monitor.stop()
 
+    # 子进程残留检查放在所有轮次之后：任何一轮泄漏的 MCP Server 都会在这里暴露
     leftovers = leftover_server_processes()
     summary = summarize(rows)
     duration = time.time() - started

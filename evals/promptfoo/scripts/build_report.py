@@ -2,15 +2,26 @@
 @file build_report.py
 @desc 把 promptfoo 的原始结果转换成"可决策"的多版本对比报告（Markdown + JSON + CSV）。
 
-为什么要有这一层：
-    promptfoo 的默认视图擅长看单条用例，不擅长回答"版本 A 和版本 B 该选哪个"。
-    选型需要三类聚合：版本级指标、失败根因分布、同用例跨版本差异。
-    本脚本只做聚合与呈现，不修改原始结果，也不补造任何缺失数据。
+在评测链路中的位置：
+    run_eval.sh 在 promptfoo eval 结束后调用本脚本；
+    promptfoo 负责"执行并判定每条用例"，本脚本负责"跨版本聚合与呈现"，两者职责不重叠。
+
+输入（命令行参数）：
+    --results            promptfoo 输出的 JSON（必填）
+    --cases              用例 YAML，仅用于计算哈希以确认两次报告基于同一批用例（必填）
+    --out-dir            报告输出目录（必填）
+    --promptfoo-version  报告中标注的工具版本，默认 0.127.0
+    --baseline           可选，上一次的 results JSON，用于校验两次执行的可复现性
 
 输出：
     version-comparison.md    人读的对比报告
     version-comparison.json  机器读的指标与差异明细
     per-case-results.csv     逐用例逐版本明细，便于二次分析
+
+为什么要有这一层：
+    promptfoo 的默认视图擅长看单条用例，不擅长回答"版本 A 和版本 B 该选哪个"。
+    选型需要三类聚合：版本级指标、失败根因分布、同用例跨版本差异。
+    本脚本只做聚合与呈现，不修改原始结果，也不补造任何缺失数据。
 
 数据口径：
     - 用例通过率：一条用例的全部断言都通过才算通过；
@@ -49,6 +60,14 @@ class Row:
 
 
 def _load_rows(path: Path) -> list[Row]:
+    """读取 promptfoo 结果 JSON，归一化成 Row 列表。
+
+    :param path: promptfoo --output 产出的 JSON 文件
+    :return: 每条「版本 × 用例」一行的 Row 列表
+    :raises SystemExit: 文件里没有 results 记录（通常是评测没跑成功或路径写错）
+    兼容性：promptfoo 不同版本的顶层结构可能是 {"results": {...}} 或直接 {"results": [...]}，
+    这里两种都接受；字段缺失时逐级回退（response → raw，metadata → 默认值），不抛 KeyError。
+    """
     payload = json.loads(path.read_text(encoding="utf-8"))
     container = payload.get("results", payload)
     raw_rows = container.get("results") if isinstance(container, dict) else container
@@ -129,6 +148,12 @@ def _load_rows(path: Path) -> list[Row]:
 
 
 def _percentile(values: list[float], p: int) -> float:
+    """取最近秩分位数（nearest-rank），样本量小时比插值法更稳定、更易解释。
+
+    :param values: 原始数值列表（此处为各用例 latencyMs）
+    :param p: 百分位，取值 1–100
+    :return: 该百分位对应的原值；空列表返回 0.0
+    """
     if not values:
         return 0.0
     ordered = sorted(values)
@@ -137,11 +162,18 @@ def _percentile(values: list[float], p: int) -> float:
 
 
 def _fmt_ms(value: float) -> str:
+    """把毫秒数格式化成不带小数点的字符串，避免报告里出现 829.4000000001 这类噪声。"""
     return f"{value:.0f}"
 
 
 def _aggregate(rows: list[Row]) -> dict[str, dict[str, Any]]:
-    """按版本聚合用例级与资源级指标。"""
+    """按版本聚合用例级与资源级指标。
+
+    :param rows: _load_rows 产出的全部记录
+    :return: {版本名: {cases, passed, case_pass_rate, category_coverage,
+              assertion_metrics, latency_*, cpu_*, rss_peak_kb, tool_errors, mode, ...}}
+    边界：某个版本没有任何记录时不会出现在结果里，报告表格也自然不会多出一行空版本。
+    """
     by_variant: dict[str, list[Row]] = defaultdict(list)
     for row in rows:
         by_variant[row.variant].append(row)
@@ -197,7 +229,13 @@ def _aggregate(rows: list[Row]) -> dict[str, dict[str, Any]]:
 
 
 def _diff_cases(rows: list[Row], variants: list[str]) -> list[dict[str, Any]]:
-    """找出跨版本存在差异的用例：通过状态不同，或输出文本不同。"""
+    """找出跨版本存在差异的用例：通过状态不同，或输出文本不同。
+
+    :param rows: 全部记录
+    :param variants: 参与比较的版本名（顺序决定报告列顺序）
+    :return: [{case_id, description, status_diverged, output_diverged, statuses, outputs}]
+    说明：输出比较前会把连续空白压成单空格，避免格式差异被误报成语义差异。
+    """
     grouped: dict[str, dict[str, Row]] = defaultdict(dict)
     descriptions: dict[str, str] = {}
     for row in rows:
@@ -232,7 +270,14 @@ def _diff_cases(rows: list[Row], variants: list[str]) -> list[dict[str, Any]]:
 def _build_analysis(
     summary: dict[str, dict[str, Any]], rows: list[Row]
 ) -> list[str]:
-    """基于指标生成优劣分析。只陈述数据支持的事实，不做无依据推断。"""
+    """基于指标生成优劣分析。只陈述数据支持的事实，不做无依据推断。
+
+    :param summary: _aggregate 的聚合结果
+    :param rows: 全部记录（用于回捞失败用例与失败原因）
+    :return: Markdown 列表项文本（不含 "- " 前缀，由渲染层统一添加）
+    说明：结论句全部由数值拼接，阈值（如 P95 差距 20%）写死在代码里，
+    改口径必须改代码，避免报告措辞与实际统计脱节。
+    """
     lines: list[str] = []
     ranked = sorted(summary.items(), key=lambda item: item[1]["case_pass_rate"], reverse=True)
     best_name, best = ranked[0]
@@ -304,6 +349,11 @@ def _build_analysis(
 
 
 def _recommend(summary: dict[str, dict[str, Any]]) -> str:
+    """按用例通过率给出选型建议。
+
+    :param summary: 版本级聚合指标
+    :return: 一句建议文本；无数据时明确说明"无法建议"，不编造结论
+    """
     if not summary:
         return "无有效结果，无法给出选型建议。"
     best_name, best = max(summary.items(), key=lambda item: item[1]["case_pass_rate"])
@@ -357,6 +407,17 @@ def _render_markdown(
     promptfoo_version: str,
     determinism: dict[str, Any] | None = None,
 ) -> str:
+    """渲染人读版对比报告（结论先行：结论 → 版本配置 → 指标 → 断言维度 → 差异 → 分析 → 复现 → 盲区 → 附录）。
+
+    :param summary: 版本级聚合指标
+    :param diffs: 跨版本差异用例
+    :param rows: 全部记录（用于版本展示名与逐用例附录）
+    :param results_path: 原始结果路径，报告中生成可点击链接
+    :param cases_path: 用例集路径，用于计算 SHA-256 短哈希
+    :param promptfoo_version: 报告中标注的工具版本
+    :param determinism: 可选，两次执行的一致性校验结果；为 None 时不输出该章节
+    :return: 完整 Markdown 文本（未落盘）
+    """
     variants = list(summary.keys())
     labels: dict[str, str] = {}
     for row in rows:
@@ -588,6 +649,11 @@ def _render_markdown(
 
 
 def main() -> None:
+    """命令行入口：读结果 → 聚合 → 渲染 → 写三份报告。
+
+    :raises SystemExit: 结果文件缺失 results 记录，或 argparse 参数不合法
+    副作用：在 --out-dir 下覆盖写 version-comparison.md / .json / per-case-results.csv
+    """
     parser = argparse.ArgumentParser(description="生成 promptfoo 多版本对比报告")
     parser.add_argument("--results", required=True, help="promptfoo 输出的 JSON 结果")
     parser.add_argument("--cases", required=True, help="用例集 YAML，用于计算哈希")

@@ -2,6 +2,15 @@
 @file variants.py
 @desc MCP Agent 多版本注册表：把"版本差异"收敛为可审计的配置，而不是散落在评测脚本里。
 
+在评测链路中的位置：
+    promptfooconfig.yaml 里每个 provider 通过 config.variant 指向本文件的 VARIANTS；
+    mcp_agent_provider.call_api 用 get_variant() 取策略、用 available_tools() 推导能力；
+    scripts/build_report.py 再从结果 metadata 里读取同样的字段生成版本对比表。
+
+输入：版本名（字符串）
+输出：AgentVariant 实例 / 该版本实际可调用的工具列表
+边界：本文件只描述策略，不创建任何 Agent 实例，也不做 I/O。
+
 设计意图：
 1. 一个版本 = 一个 AgentVariant 实例。评测侧只认版本名，不关心版本内部怎么实现。
 2. 版本差异只允许来自三类可验证的运行时策略：
@@ -78,6 +87,10 @@ def get_variant(name: str) -> AgentVariant:
     """按名称取版本，未知版本直接失败而不是回落到基线。
 
     回落到基线会让"配置写错"伪装成"基线结果"，是最难发现的一类评测污染。
+
+    :param name: 版本名，取值必须是 VARIANTS 的键
+    :return: 对应的 AgentVariant
+    :raises KeyError: 版本名不存在；异常信息里带出可选版本，便于直接改正配置
     """
     try:
         return VARIANTS[name]
@@ -88,7 +101,11 @@ def get_variant(name: str) -> AgentVariant:
 
 
 def available_tools(variant: AgentVariant) -> list[str]:
-    """推导版本实际可调用的工具列表。"""
+    """推导版本实际可调用的工具列表。
+
+    :param variant: 已注册版本
+    :return: 按 ALL_TOOLS 顺序排列的工具名列表（保证跨版本可比，不受 set 乱序影响）
+    """
     if variant.allowed_tools is None:
         return list(ALL_TOOLS)
     return [tool for tool in ALL_TOOLS if tool in variant.allowed_tools]

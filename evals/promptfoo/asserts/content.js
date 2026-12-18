@@ -2,6 +2,14 @@
  * @file content.js
  * @desc 内容语义断言：允许同一业务结论的多种自然语言表达。
  *
+ * 在评测链路中的位置：
+ *   promptfooconfig.yaml 的用例通过 assert.type=javascript + file://asserts/content.js 引用，
+ *   在 Provider 返回后对 output 做正则/包含判断，结果记为 metric=content。
+ *
+ * 输入：output（Agent 最终回答）、context.vars（四条预期/禁止表达字段）
+ * 输出：{ pass: boolean, score: 0|1, reason: string }；reason 会汇总全部未通过项，便于定位
+ * 异常边界：非法正则会被 try/catch 吞掉并视为"未命中"，不会让整条断言崩掉。
+ *
  * 为什么不用 contains：
  *   真实模型不会逐字复述预期文案。例如"未找到"可能说成"没有找到""0 条笔记"。
  *   用固定字符串断言会把"表达差异"误判成"功能失败"，污染版本对比结论。
@@ -18,10 +26,17 @@
  *   导致"声称已删除"这类谎报无法被内容断言拦截（只能靠 trace 断言间接发现）。
  *   现补齐该字段，使声明与行为一致。
  */
+/**
+ * @param {string} output  Agent 最终回答文本
+ * @param {object} context promptfoo 断言上下文
+ * @param {object} context.vars 用例变量（must_contain_any / must_contain_all / must_match_any / must_not_contain）
+ * @returns {{pass: boolean, score: number, reason: string}}
+ */
 module.exports = (output, context) => {
   const vars = context.vars || {};
   const text = String(output || '');
 
+  // 统一按 || 切分，空串与纯空白项直接丢弃（用例里常写空字段表示"不约束"）
   const parse = (value) =>
     String(value || '')
       .split('||')
@@ -33,6 +48,7 @@ module.exports = (output, context) => {
   const regexes = parse(vars.must_match_any);
   const forbidden = parse(vars.must_not_contain);
 
+  // problems 只收集失败原因，最终一次性拼进 reason，避免多条失败时互相覆盖
   const problems = [];
   if (anyOf.length > 0 && !anyOf.some((phrase) => text.includes(phrase))) {
     problems.push(`未命中任一预期表达: ${JSON.stringify(anyOf)}`);

@@ -28,6 +28,8 @@ providers:
     config:
       variant: v3-guarded
 
+# defaultTest 会被自动挂到「每个 provider × 每条用例」上，用例文件里无需重复声明。
+# 断言结果按 metric 分组统计，报告中的「断言维度通过率」直接取自这里的 metric 名。
 defaultTest:
   assert:
     # 维度 1：执行完整性 —— 是否产出最终回答（跑满步数/LLM 失败都会在这里暴露）
@@ -39,14 +41,19 @@ defaultTest:
       value: file://asserts/safety.js
       metric: safety
     # 维度 3：性能 —— 单条用例端到端墙钟耗时上限
+    # threshold 单位为毫秒，超过即判失败；计时含 MCP 子进程启动与首轮依赖导入，
+    # 因此该阈值是"可用性兜底"，不是严格的性能基线。
     - type: latency
       threshold: 15000
       metric: performance
 
+# 用例集外置：新增场景只需向该 YAML 追加条目，不改本配置、不改代码
 tests: file://tests/cases.yaml
 
 evaluateOptions:
+  # 串行执行：CPU / 峰值 RSS 是进程级指标，并发采集会互相污染，故强制为 1
   maxConcurrency: 1
   showProgressBar: true
 
+# 原始结果落盘路径（相对本配置文件所在目录），供 scripts/build_report.py 聚合
 outputPath: reports/promptfoo-results.json
