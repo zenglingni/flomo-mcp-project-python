@@ -23,6 +23,8 @@
 - [DeepEval 自动化评测](#deepeval-自动化评测)
 - [Agent 多版本评测（promptfoo）](#agent-多版本评测promptfoo)
 - [Streamable HTTP 原生实现](#streamable-http-原生实现)
+- [LangChain 实现（SSE）](#langchain-实现sse)
+- [LangSmith 可观测性与 A/B 实验](#langsmith-可观测性与-ab-实验)
 - [项目结构](#项目结构)
 - [常见问题排查](#常见问题排查)
 - [注意事项与设计约束](#注意事项与设计约束)
@@ -56,6 +58,8 @@
 - L5 LLM Judge 四态判定（passed / failed / degraded / skipped），超时重试与降级不污染准确率
 - DeepEval 质量评测：工具轨迹、参数级断言、延迟预算与 GEval 语义指标，离线可复现、真实 Judge 夜间跑
 - Streamable HTTP 原生实现：`@mcp.tool()` 直出工具，无状态协议 + 显式应用层状态；写/搜走 SSE 按需进度，读/删走一次性 JSON
+- LangChain 实现：`RunnableSequence` 写/搜链 + `with_retry`，SSE 逐帧进度，`/v1/tools` 输出工具清单
+- LangSmith 可观测性：统一标签 `flomo/<module>/<name>`、11 条 Dataset、A/B Experiment 与 4 项自定义评估器；云端不可达时本地 JSONL 兜底
 - promptfoo 多版本评测：同一批用例横向对比 Agent 版本的功能覆盖、准确率、延迟与资源消耗
 - 劫持对抗红队：11 条用例覆盖环境变量、符号链接、进程、动态库四类劫持，逐条校验攻击模拟 / 防御检测 / 结果验证
 - CI 内置静态检查（ruff）、覆盖率红线（90%）、协议校验、L5 夜间评估与劫持安全门禁
@@ -653,6 +657,99 @@ python -m streamable_http.client \
 
 ---
 
+## LangChain 实现（SSE）
+
+`langchain-implementation/` 是独立的 LangChain 版流式实现，不改动 `src/` 与 `streamable_http/`：
+
+| 文件 | 职责 |
+| :--- | :--- |
+| `server.py` | FastAPI 路由 + SSE：消费 `chain.astream_events(version="v2")`，把具名步骤映射为进度帧、根链输出映射为结果帧、异常映射为错误帧；含心跳、总超时、断连取消、`X-Request-ID` |
+| `flomo.py` | `RunnableSequence` 写链（validate → submit → finalize，submit 挂 `with_retry`）/ 搜链；`StructuredTool` 输出工具清单；Pydantic 契约与内容格式化 |
+| `client.py` | httpx 连接池 + SSE 逐帧解析（多行 data / 注释帧 / 事件 ID）、结果聚合、截断流判 `protocol_error`、JSON 有限重试 |
+
+接口：`GET /healthz`、`GET /v1/tools`、`POST /v1/notes`(SSE)、`POST /v1/notes/search`(SSE)、`GET|DELETE /v1/notes/{id}`(JSON)。
+
+```bash
+# 启动服务端
+FLOMO_API_URL=https://mock.test .venv/bin/python langchain-implementation/server.py --port 8766
+# 客户端演示：healthz → tools → 写/搜（逐帧）→ 读/删
+.venv/bin/python langchain-implementation/client.py --base-url http://127.0.0.1:8766
+```
+
+```bash
+.venv/bin/pip install -r langchain-implementation/requirements.txt
+.venv/bin/python -m pytest langchain-implementation/tests -v   # 13 passed
+```
+
+覆盖点：链阶段事件顺序、SSE 时序与完整性、403/404/422 错误分层、流内 error 事件、客户端聚合与截断流识别、重试成功与重试耗尽。
+
+---
+
+## LangSmith 可观测性与 A/B 实验
+
+`langsmith-observability/` 在不改动既有模块的前提下提供观测接入、数据集、评估器、A/B 执行器与报告：
+
+| 文件 | 职责 |
+| :--- | :--- |
+| `bootstrap.py` | 配置加载（`.env` → 环境变量）、统一标签规范、本地 JSONL trace 兜底、云端可达性探测 |
+| `datasets.py` | 11 条用例（写 3 / 搜 4 / 读 2 / 删 2）+ 幂等创建 LangSmith Dataset |
+| `evaluators.py` | correctness / error_semantics / latency_budget / token_efficiency 四项纯函数指标 |
+| `run_experiments.py` | A（直调） vs B（LangChain 链）双变体，`local` / `cloud` / `auto` 三模式 |
+| `reports/` | 实验 JSON 与 `observability-report.md`（含云端真实结果与优化建议） |
+
+### 配置与接入
+
+在 `langsmith-observability/.env`（已被 `.gitignore` 覆盖）配置 `LANGCHAIN_TRACING_V2` / `LANGCHAIN_ENDPOINT` / `LANGCHAIN_API_KEY` / `LANGCHAIN_PROJECT`。
+
+新模块接入只需两步，标签自动遵循 `flomo/<module>/<name>`：
+
+```python
+from bootstrap import configure_tracing, run_config
+
+configure_tracing()  # 进程启动时一次
+await chain.ainvoke(payload, config=run_config("my-module", "my_chain"))
+```
+
+### 测试步骤
+
+```bash
+# 1) 安装依赖
+.venv/bin/pip install -r langsmith-observability/requirements.txt
+
+# 2) 离线自检（不发云端请求）
+.venv/bin/python -m pytest langsmith-observability/tests -v          # 预期 8 passed
+
+# 3) 本地 A/B（写入走 mock.test，不触网）
+.venv/bin/python langsmith-observability/run_experiments.py --mode local
+
+# 4) 云端 A/B（需出网；密钥只放 .env 或 CI Secret）
+.venv/bin/python langsmith-observability/run_experiments.py --mode cloud
+
+# 5) 全量回归 + 静态检查
+.venv/bin/python -m pytest tests/ -q
+.venv/bin/ruff check langsmith-observability
+```
+
+### 云端实测结果（2026-12-18）
+
+| 实验 | 行数 | correctness | error_semantics | latency_budget |
+| :--- | ---: | ---: | ---: | ---: |
+| `flomo-A_direct-6b6326ae` | 11 | 1.0 | 1.0 | 1.0 |
+| `flomo-B_langchain_chain-00abd892` | 11 | 1.0 | 1.0 | 0.9091 |
+
+- 功能与错误语义 100% 对齐；B 唯一失分来自写链冷启动超过 50ms 延迟预算（本地同源尖峰 204ms）。
+- trace 项目 `flomo-langchain-observability`：`validate` / `submit` / `finalize` 等子步骤独立成 run，`error` 状态对应预期失败用例（403/404/config）。
+- 完整分析（瓶颈、异常点、优化建议）见 `langsmith-observability/reports/observability-report.md`。
+
+### 使用约束
+
+1. 密钥只放 `.env` 或 CI Secret，禁止入库；日志统一脱敏。
+2. 云端结果当前为单轮 11 行，只说明功能对齐，不构成容量结论。
+3. 链路暂无 LLM 调用，`token_efficiency` 标记"不适用"；接入 LLM 后自动生效。
+4. 云端不可达时 `--mode auto` 自动降级本地，trace 仅写本地 JSONL。
+
+---
+
 ## 项目结构
 
 ```text
@@ -691,6 +788,19 @@ flomo-mcp-project-python/
 │   ├── client.py            # 官方 SDK 客户端，按端点分别调用并演示按需订阅进度
 │   ├── flomo.py             # 业务 Service 层（src/flomo.py 的原样副本）
 │   └── __init__.py          # 包说明与运行方式
+├── langchain-implementation/ # LangChain 版 SSE 实现（独立目录，不改动既有模块）
+│   ├── server.py            # FastAPI + SSE：chain.astream_events 映射进度/结果/错误
+│   ├── flomo.py             # Runnable 写/搜链 + with_retry + StructuredTool
+│   ├── client.py            # SSE 逐帧解析、结果聚合、截断流识别
+│   ├── requirements.txt     # 模块独立依赖
+│   └── tests/               # 13 条功能验证
+├── langsmith-observability/ # LangSmith 可观测性与 A/B 实验
+│   ├── bootstrap.py         # 配置、标签规范、本地 trace 兜底、可达性探测
+│   ├── datasets.py          # 11 条用例与 Dataset 创建
+│   ├── evaluators.py        # 4 项自定义评估器
+│   ├── run_experiments.py   # A/B 实验执行器（local / cloud / auto）
+│   ├── reports/             # 实验 JSON 与观测报告
+│   └── tests/               # 8 条离线自检
 ├── notes/                   # 项目笔记与变更报告（非代码）
 │   ├── 代码.md
 │   ├── agent_client_debug.md
