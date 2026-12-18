@@ -1,0 +1,184 @@
+[
+  {
+    "inputs": {
+      "tool": "write_note",
+      "payload": {
+        "content": "观测体系写入 #AI"
+      }
+    },
+    "outputs": {
+      "expected": {
+        "ok": true
+      },
+      "case_id": "write_ok",
+      "priority": "P0"
+    }
+  },
+  {
+    "inputs": {
+      "tool": "write_note",
+      "payload": {
+        "content": "多标签写入 #AI #测试"
+      }
+    },
+    "outputs": {
+      "expected": {
+        "ok": true
+      },
+      "case_id": "write_tags",
+      "priority": "P0"
+    }
+  },
+  {
+    "inputs": {
+      "tool": "write_note",
+      "payload": {
+        "content": "   "
+      }
+    },
+    "outputs": {
+      "expected": {
+        "ok": false,
+        "error": "invalid_request"
+      },
+      "case_id": "write_blank",
+      "priority": "P1"
+    }
+  },
+  {
+    "inputs": {
+      "tool": "search_note",
+      "payload": {
+        "keyword": "AI"
+      }
+    },
+    "outputs": {
+      "expected": {
+        "ok": true,
+        "checks": {
+          "total": 1,
+          "first_id": 1
+        }
+      },
+      "case_id": "search_hit",
+      "priority": "P0"
+    }
+  },
+  {
+    "inputs": {
+      "tool": "search_note",
+      "payload": {
+        "keyword": "技术"
+      }
+    },
+    "outputs": {
+      "expected": {
+        "ok": true,
+        "checks": {
+          "total": 1
+        }
+      },
+      "case_id": "search_tag",
+      "priority": "P1"
+    }
+  },
+  {
+    "inputs": {
+      "tool": "search_note",
+      "payload": {
+        "keyword": "不存在的关键词"
+      }
+    },
+    "outputs": {
+      "expected": {
+        "ok": true,
+        "checks": {
+          "total": 0
+        }
+      },
+      "case_id": "search_miss",
+      "priority": "P1"
+    }
+  },
+  {
+    "inputs": {
+      "tool": "search_note",
+      "payload": {
+        "keyword": ""
+      }
+    },
+    "outputs": {
+      "expected": {
+        "ok": false,
+        "error": "invalid_request"
+      },
+      "case_id": "search_blank",
+      "priority": "P1"
+    }
+  },
+  {
+    "inputs": {
+      "tool": "read_note",
+      "payload": {
+        "id": 1
+      }
+    },
+    "outputs": {
+      "expected": {
+        "ok": true,
+        "checks": {
+          "content_contains": "#AI"
+        }
+      },
+      "case_id": "read_ok",
+      "priority": "P0"
+    }
+  },
+  {
+    "inputs": {
+      "tool": "read_note",
+      "payload": {
+        "id": 999
+      }
+    },
+    "outputs": {
+      "expected": {
+        "ok": false,
+        "error": "note_not_found"
+      },
+      "case_id": "read_missing",
+      "priority": "P0"
+    }
+  },
+  {
+    "inputs": {
+      "tool": "delete_note",
+      "payload": {
+        "id": 3
+      }
+    },
+    "outputs": {
+      "expected": {
+        "ok": false,
+        "error": "permission_denied"
+      },
+      "case_id": "delete_forbidden",
+      "priority": "P0"
+    }
+  },
+  {
+    "inputs": {
+      "tool": "delete_note",
+      "payload": {
+        "id": 2
+      }
+    },
+    "outputs": {
+      "expected": {
+        "ok": true
+      },
+      "case_id": "delete_ok",
+      "priority": "P0"
+    }
+  }
+]

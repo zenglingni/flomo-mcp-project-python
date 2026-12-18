@@ -1,0 +1,23 @@
+{
+  "mode": "cloud",
+  "experiments": {
+    "A_direct": {
+      "experiment_name": "flomo-A_direct-6b6326ae",
+      "rows": 11,
+      "scores": {
+        "correctness": 1.0,
+        "error_semantics": 1.0,
+        "latency_budget": 1.0
+      }
+    },
+    "B_langchain_chain": {
+      "experiment_name": "flomo-B_langchain_chain-00abd892",
+      "rows": 11,
+      "scores": {
+        "correctness": 1.0,
+        "error_semantics": 1.0,
+        "latency_budget": 0.9091
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# 本地观测数据与实验产物（不入库）
+traces/
+__pycache__/
+*.pyc
+.env

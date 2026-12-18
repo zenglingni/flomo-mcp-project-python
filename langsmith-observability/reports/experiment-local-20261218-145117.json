@@ -1,0 +1,38 @@
+{
+  "mode": "local",
+  "dataset": "flomo-langchain-core-cases",
+  "case_count": 11,
+  "latency_budget_ms": 50.0,
+  "started_at": "2026-12-18T14:51:17+0800",
+  "variants": [
+    {
+      "variant": "A_direct",
+      "total": 11,
+      "passed": 11,
+      "pass_rate": 1.0,
+      "correctness_rate": 1.0,
+      "error_semantics_rate": 1.0,
+      "latency_ms": {
+        "avg": 0.018,
+        "p95": 0.06,
+        "max": 0.06
+      },
+      "failures": []
+    },
+    {
+      "variant": "B_langchain_chain",
+      "total": 11,
+      "passed": 11,
+      "pass_rate": 1.0,
+      "correctness_rate": 1.0,
+      "error_semantics_rate": 1.0,
+      "latency_ms": {
+        "avg": 0.893,
+        "p95": 4.498,
+        "max": 4.498
+      },
+      "failures": []
+    }
+  ],
+  "finished_at": "2026-12-18T14:51:17+0800"
+}
