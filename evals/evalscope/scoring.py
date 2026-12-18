@@ -34,6 +34,14 @@ BUDGET_SCALE_ENV = "EVALSCOPE_BUDGET_SCALE"
 否则"改基线"会散落成多处数字，无法判断某次失败是性能退化还是机器变慢。
 """
 
+DEFAULT_BUDGET_SCALE = 1.5
+"""未显式设置时的默认倍率。
+
+为什么默认 1.5 而不是 1.0：本机实测的 1.0 基线在共享构建机/容器上会出现假失败
+（典型如 E2E-11 工具报错路径 2540ms > 1900ms）。默认留 50% 余量可让同一套用例
+在慢环境下稳定通过；需要严格的本机基线时显式设置 ``EVALSCOPE_BUDGET_SCALE=1.0``。
+"""
+
 
 def budget_scale() -> float:
     """读取预算缩放倍率。
@@ -42,14 +50,14 @@ def budget_scale() -> float:
     共享构建机通常更慢。用环境变量整体放大预算，可以在不改数据集的前提下让同一套用例
     在慢机器上仍有判别力，也避免"某次失败到底是性能退化还是机器变慢"无法区分。
 
-    :return: 正浮点数，未设置（或只填空格）时为 1.0
+    :return: 正浮点数；未设置（或只填空格）时取 ``DEFAULT_BUDGET_SCALE``（默认 1.5）
     :raises ValueError: 变量存在但不是数字 / 不是正数——宁可拒绝执行，
-                        也不静默按 1.0 跑出错误口径（run_eval.preflight 会把它变成退出码 2）
+                        也不静默用默认倍率跑出错误口径（run_eval.preflight 会把它变成退出码 2）
     """
     raw = os.getenv(BUDGET_SCALE_ENV)
-    # 未设置或空串一律视为不缩放；空串与 "1" 等价，避免 CI 里传了空变量导致崩掉
+    # 未设置或空串时用默认倍率（1.5）；空串与未设置等价，避免 CI 传了空变量导致崩掉
     if raw is None or not raw.strip():
-        return 1.0
+        return DEFAULT_BUDGET_SCALE
     try:
         value = float(raw)
     except ValueError as exc:

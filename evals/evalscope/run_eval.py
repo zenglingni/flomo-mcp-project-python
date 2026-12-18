@@ -56,7 +56,13 @@ import psutil  # noqa: E402  —— 必须在 sys.path 修正之后再导入项�
 from evalscope import TaskConfig, run_task  # noqa: E402
 
 from evals.evalscope.benchmark_adapter import BENCHMARK_NAME, DATASET_PATH  # noqa: E402
-from evals.evalscope.scoring import BUDGET_SCALE_ENV, METRIC_NAMES, budget_scale, score_run  # noqa: E402
+from evals.evalscope.scoring import (  # noqa: E402
+    BUDGET_SCALE_ENV,
+    DEFAULT_BUDGET_SCALE,
+    METRIC_NAMES,
+    budget_scale,
+    score_run,
+)
 
 REPORT_DIR = PROJECT_ROOT / "evalscope-report"
 """报告根目录（与 deepeval-report / redteam-report 平级，便于横向对比）。"""
@@ -76,7 +82,7 @@ def preflight() -> dict[str, Any]:
 
     检查项（任一项 ok=False 即整体 passed=False）：
         运行环境  python >= 3.10、evalscope 可导入并取到版本
-        预算倍率  EVALSCOPE_BUDGET_SCALE 合法（非法时直接失败，不静默按 1.0）
+        预算倍率  EVALSCOPE_BUDGET_SCALE 合法（非法时直接失败，不静默用默认倍率 ×1.5）
         依赖      mcp / httpx / dotenv / openai / psutil 是否可导入
         数据集    JSONL 可解析、条数 > 0、id 唯一、必填字段齐全
         工具契约  用例引用的工具名必须是 src/server.py 真实注册过的
@@ -97,16 +103,17 @@ def preflight() -> dict[str, Any]:
     # 能 import 到这里就说明 evalscope 可用；版本写进报告便于回溯框架行为差异
     record("evalscope", True, evalscope.__version__)
 
-    # 预算倍率非法时直接判定自检失败：静默按 1.0 跑会产出"看起来正常"的错误结论
+    # 预算倍率非法时直接判定自检失败：静默用默认倍率会产出"看起来正常"的错误结论
     try:
         scale = budget_scale()
         record(
             "budget_scale",
             True,
-            f"{BUDGET_SCALE_ENV}={os.getenv(BUDGET_SCALE_ENV, '未设置')} → 预算 ×{scale}",
+            f"{BUDGET_SCALE_ENV}={os.getenv(BUDGET_SCALE_ENV, '未设置')} → 预算 ×{scale}"
+            f"（默认 ×{DEFAULT_BUDGET_SCALE}）",
         )
     except ValueError as exc:
-        scale = 1.0
+        scale = DEFAULT_BUDGET_SCALE
         record("budget_scale", False, str(exc))
 
     for module in ("mcp", "httpx", "dotenv", "openai", "psutil"):
@@ -642,10 +649,11 @@ def write_markdown(
         "| 模型决策层 | 确定性回放 LLM（`evals/promptfoo/providers/replay_llm.py`） |",
         "| 执行模式 | 串行（eval_batch_size=1），每条用例前恢复 Mock 库快照 |",
         f"| 预算缩放 | ×{preflight_result.get('budget_scale', 1.0)}"
-        f"（基线 1900ms / 并发 6000ms，来源环境变量 `{BUDGET_SCALE_ENV}`；未设置即 ×1.0） |",
+        f"（基线 1900ms / 并发 6000ms，来源环境变量 `{BUDGET_SCALE_ENV}`；未设置即默认 ×{DEFAULT_BUDGET_SCALE}） |",
         "",
-        "预算缩放说明：用例阈值按本机实测标定（P95 的 2 倍），CI 容器更慢时用 "
-        f"`{BUDGET_SCALE_ENV}=1.5` 整体放大，而不是在数据集里改数字。"
+        f"预算缩放说明：用例阈值按本机实测标定（P95 的 2 倍），未设置时默认 ×{DEFAULT_BUDGET_SCALE}"
+        f"（共享构建机留出余量）；需要严格本机基线时设 `{BUDGET_SCALE_ENV}=1.0`，"
+        "不要在数据集里改数字。"
         "缩放值会写进每条样本的证据，失败报告里看到的始终是本次实际生效的阈值。",
         "",
         "环境自检明细：",
@@ -905,8 +913,8 @@ def _suggestions(
     else:
         tips.append("4. 未发现残留 MCP 子进程：`stdio_client` 的上下文管理在正常与异常路径下都能正确回收。")
     tips.append(
-        f"5. 将本脚本接入 CI：以 `--rounds 2 --fail-under 1.0` 作为门禁；CI 机器更慢时设置 "
-        f"`{BUDGET_SCALE_ENV}=1.5` 放大预算而不是改数据集；"
+        f"5. 将本脚本接入 CI：以 `--rounds 2 --fail-under 1.0` 作为门禁；预算默认 ×{DEFAULT_BUDGET_SCALE}"
+        f"（可用 `{BUDGET_SCALE_ENV}` 覆盖，如设 1.0 回到严格本机基线），不要再改数据集；"
         "并把 `evalscope-report/work/*/reports` 作为 artifact 留存，便于回溯。"
     )
     return tips

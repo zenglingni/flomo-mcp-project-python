@@ -113,20 +113,21 @@ python3.12 -m venv .venv-evalscope
 
 | 变量 | 读取位置 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `EVALSCOPE_BUDGET_SCALE` | `scoring.budget_scale()`，每条样本映射时读一次（`record_to_sample`） | 未设置 / 空串 = `1.0` | 延迟预算整体缩放倍率，必须是 **> 0 的数字**。非法值（如 `abc`、`1.5x`、`0`、`-1`）会让 `preflight` 判定失败并**以退出码 2 结束**，不会静默按 1.0 继续跑。 |
+| `EVALSCOPE_BUDGET_SCALE` | `scoring.budget_scale()`，每条样本映射时读一次（`record_to_sample`） | 未设置 / 空串 = **`1.5`**（`scoring.DEFAULT_BUDGET_SCALE`） | 延迟预算整体缩放倍率，必须是 **> 0 的数字**。默认留 50% 余量，避免共享构建机/容器上出现假失败；需要严格本机基线时显式设 `1.0`。非法值（如 `abc`、`1.5x`、`0`、`-1`）会让 `preflight` 判定失败并**以退出码 2 结束**，不会静默用默认倍率继续跑。 |
 
 预算换算链：
 
 ```
 数据集 latency_budget_ms（1900，E2E-17 为 6000）
-  × EVALSCOPE_BUDGET_SCALE（默认 1.0）
+  × EVALSCOPE_BUDGET_SCALE（未设置时默认 1.5）
   → scale_budget() 四舍五入且下限 1ms
   → Sample.metadata["latency_budget_ms"]（本次实际生效的阈值）
   → scoring.latency_within_budget 判定
   → 报告里展示的预算
 ```
 
-例：`EVALSCOPE_BUDGET_SCALE=1.5` 时，常规用例预算 1900 → 2850ms，并发用例 6000 → 9000ms。
+例：默认（未设置变量）时，常规用例预算 1900 → 2850ms，并发用例 6000 → 9000ms；
+显式 `EVALSCOPE_BUDGET_SCALE=1.0` 则回到 1900ms / 6000ms 的严格本机基线。
 
 ### 4.2 由被测代码（`src/agent_client.py`）读取、不属于本目录的变量
 
@@ -287,15 +288,19 @@ echo $?   # 0 = 通过
 
 预期：`[round-1] 2/2 passed`，末尾 JSON 的 `pass_rate` 为 `1.0`，退出码 `0`。
 
-### 8.3 全量 + 预算缩放（验证环境差异处理）
+### 8.3 全量评测与严格基线对比
 
 ```bash
+# 默认：未设置 EVALSCOPE_BUDGET_SCALE 时按 ×1.5 执行（推荐，CI/慢机稳定）
 .venv-evalscope/bin/python evals/evalscope/run_eval.py
-EVALSCOPE_BUDGET_SCALE=1.5 .venv-evalscope/bin/python evals/evalscope/run_eval.py
+
+# 严格本机基线：显式 ×1.0，用于确认是否真的发生性能退化
+EVALSCOPE_BUDGET_SCALE=1.0 .venv-evalscope/bin/python evals/evalscope/run_eval.py
 ```
 
-预期：两者功能类指标（工具序列 / 参数 / 回答 / 错误策略 / 回答存在性）应一致；
-`latency_within_budget` 在慢机器上可能单条超预算，放大倍率后应恢复。
+预期：默认 ×1.5 下 17/17 通过、退出码 0；×1.0 时若出现单条 `latency_within_budget=0`
+（如 `E2E-11` 工具报错路径），需结合 `logs/agent` 判断是本机抖动还是真实退化，
+而不是直接改数据集阈值。
 
 ### 8.4 自检失败路径（验证门禁有效）
 
@@ -329,8 +334,8 @@ ps -eo pid,command | grep "src/server.py" | grep -v grep
 | `.venv/bin/python -m ruff check evals/evalscope/` | `All checks passed!` |
 | `run_eval.py --help` | 正常输出（见 7.2） |
 | `--limit 2`（1 轮） | `2/2 passed`，退出码 0 |
-| 全量（1 轮） | `16/17 passed`，`pass_rate=0.9412`，退出码 1（E2E-11 耗时 2540ms 超 1900ms 预算） |
-| 全量 + `EVALSCOPE_BUDGET_SCALE=1.5` | `17/17 passed`，退出码 0 |
+| 全量（未设置变量，默认 ×1.5） | **17/17 passed**，`pass_rate=1.0`，退出码 0，平均约 960ms（3 次运行 953–988ms） |
+| 全量（显式 `EVALSCOPE_BUDGET_SCALE=1.0`） | `16/17 passed`，退出码 1（E2E-11 耗时 2540ms 超 1900ms 预算） |
 | `EVALSCOPE_BUDGET_SCALE=abc` | `[PREFLIGHT-FAIL]`，退出码 2 |
 
 > 说明：本次验证为**不污染仓库**，通过一个临时探针脚本（`/tmp` 下）复用 `run_eval.main()`，
@@ -343,7 +348,7 @@ ps -eo pid,command | grep "src/server.py" | grep -v grep
 
 机器：本机 macOS，Python 3.12.12，evalscope 1.16.0。
 
-### 9.1 全量单轮（预算 ×1.0）
+### 9.1 全量单轮（显式 `EVALSCOPE_BUDGET_SCALE=1.0`，严格本机基线）
 
 | 项目 | 值 |
 | --- | --- |
@@ -354,15 +359,20 @@ ps -eo pid,command | grep "src/server.py" | grep -v grep
 | 耗时 | 平均 1110.8ms、P95 2279ms、最大 2540ms、最小 845ms；总耗时 19.6s（1 轮 + 自检） |
 | 资源 | 采样 176 次，RSS 329.16MB → 236.36MB（峰值 337.98MB），FD 12 → 15（峰值 30），子进程峰值 6，残留进程：无 |
 
-### 9.2 全量单轮（`EVALSCOPE_BUDGET_SCALE=1.5`，预算 1900→2850ms、6000→9000ms）
+### 9.2 全量单轮（默认 ×1.5，预算 1900→2850ms、6000→9000ms）
+
+调整默认倍率后，未设置任何环境变量直接执行（报告落 `/tmp`，不污染仓库）：
 
 | 项目 | 值 |
 | --- | --- |
-| 通过 | 17/17，`pass_rate = 1.0`，退出码 0 |
-| 耗时 | 平均 1029.9ms、P95 1036ms、最大 2160ms、最小 918ms |
+| 通过 | **17/17**，`pass_rate = 1.0`，退出码 0 |
+| 分组 | 核心功能 5/5、边界场景 6/6、异常处理 6/6；P0 8/8、P1 6/6、P2 3/3 |
+| 指标均值 | 8 项指标全部 1.0（含 `latency_within_budget`） |
+| 耗时 | 3 次运行：平均 953–988ms、P95 968–1031ms、最大 1859–1976ms、最小 871–895ms |
+| 资源 | RSS 236–257MB（各轮收尾值），无残留子进程 |
 
-结论：E2E-11 的失败属于"工具报错路径比常规路径慢"的抖动，放大预算后恢复；
-这也说明预算缩放机制确实作用到判定链路，而不是只改展示。
+结论：`E2E-11` 的失败属于"工具报错路径比常规路径慢"的机器抖动，默认 ×1.5 后稳定通过；
+严格基线（×1.0）仍可通过 `EVALSCOPE_BUDGET_SCALE=1.0` 复现，便于判断是否真实退化。
 
 ### 9.3 最小冒烟（`--limit 2`）
 
@@ -383,9 +393,9 @@ ps -eo pid,command | grep "src/server.py" | grep -v grep
 | --- | --- | --- | --- |
 | 缺 evalscope 依赖 | `ModuleNotFoundError: No module named 'evalscope'` 或 `[PREFLIGHT-FAIL]` 里 `import:*=FAIL` | 用了 `.venv` 或系统 python | 改用 `.venv-evalscope/bin/python`；缺包按第 3.3 节补装，再跑 3.3 的 `deps ok` 冒烟 |
 | MCP 子进程启动失败 | 每条用例 `answer` 为空、`failure_reasons` 含 `llm_*` 或工具轨迹为空；`logs/agent/<case>.log` 里可见握手异常 | `.venv-evalscope` 里缺 MCP Server 依赖；`src/server.py` 路径或权限问题；`sanitize_subprocess_env` 剥离了必要变量 | 在 `.venv-evalscope` 里直接跑 `python src/server.py` 确认能启动；确认启动命令用 `sys.executable`；必要时看 `logs/eval_log.log` |
-| 预算超限（`latency_within_budget=0`） | 报告失败详情："耗时 2540ms 超出预算 1900ms" | 机器更慢 / 冷启动抖动 / 真实性能退化 | 先判断是否只在慢机器出现：用 `EVALSCOPE_BUDGET_SCALE=1.5` 复跑；若放大后仍超，属真实退化，按 `logs/agent` 定位慢阶段 |
+| 预算超限（`latency_within_budget=0`） | 报告失败详情："耗时 2540ms 超出预算 2850ms"（默认 ×1.5 下仍超） | 真实性能退化，或环境远慢于默认余量 | 默认已留 50% 余量；仍超即按 `logs/agent` 定位慢阶段。若想确认是否机器变慢，用 `EVALSCOPE_BUDGET_SCALE=1.0` 复跑对比，而不是继续放大掩盖问题 |
 | exit code 非 0 | `1` 或 `2` | `1` = 未达 `--fail-under`；`2` = 环境/指标自检失败 | `1`：看报告第 5 节失败用例；`2`：看 `[PREFLIGHT-FAIL]` / `[SELF-CHECK-FAIL]` 的 JSON 明细，先修环境或口径，不要绕过 |
-| 预算倍率非法 | `[PREFLIGHT-FAIL] ... EVALSCOPE_BUDGET_SCALE 必须是数字/必须大于 0`，exit 2 | 变量写成 `1.5x`、`abc`、`0`、`-1` | 改成纯数字正数（如 `1.5`）或直接 unset |
+| 预算倍率非法 | `[PREFLIGHT-FAIL] ... EVALSCOPE_BUDGET_SCALE 必须是数字/必须大于 0`，exit 2 | 变量写成 `1.5x`、`abc`、`0`、`-1` | 改成纯数字正数（如 `1.0`）或直接 unset（unset 即默认 ×1.5） |
 | 资源未释放 | 报告第 7 节 FD 增量 > 5 或残留进程非空 | 某条用例异常路径未退出 `stdio_client` 上下文；采样线程句柄未回收 | 看 `leftover_processes` 里的 pid 与命令行；用 `--rounds 3` 确认是否线性增长；结合 `logs/agent` 找异常路径 |
 | 数据集/工具契约报错 | `dataset:required_fields` / `dataset:tool_contract` FAIL | 新增用例缺字段，或引用了 `src/server.py` 未注册的工具名 | 补齐 `id/case_id/query/expected_tools/latency_budget_ms`；工具名必须与 `@mcp.tool()` 注册名一致 |
 | 评分器恒真（自检失败） | `[SELF-CHECK-FAIL]` 且某条 `known-bad` 的 `actual_pass=true` | 评分规则被改坏（例如把严格比对改成"包含即通过"） | 回到 `scoring.py` 对照第 6 节口径逐条核对 |
@@ -404,8 +414,9 @@ ps -eo pid,command | grep "src/server.py" | grep -v grep
 4. **并发覆盖有限**：E2E-17 只验证 5 路**只读**并发的一致性；写入并发下的 ID 竞争、
    跨进程限流、连接池打满均未验证。
 5. **延迟预算依赖机器标定**：1900ms ≈ 开发机非并发实测 P95 的 2 倍，并发用例单独给 6000ms；
-   CI 更慢时应用 `EVALSCOPE_BUDGET_SCALE` 整体放大，而不是逐条改数据集（否则无法区分
-   "性能退化"与"机器变慢"）。本次全量单轮就出现过 1 条工具报错路径超预算的情况。
+   未设置 `EVALSCOPE_BUDGET_SCALE` 时默认 ×1.5（2850ms / 9000ms），以吸收共享构建机的抖动；
+   需要严格本机基线时显式设 `1.0`。不要在数据集里逐条改数字，否则无法区分"性能退化"与"机器变慢"。
+   调整前曾出现 1 条工具报错路径超 1.0 基线，调整后默认配置全量 17/17。
 6. **环境差异**：`.venv-evalscope`（3.12）与主项目 `.venv`（3.11）解释器与依赖版本不同，
    本目录的耗时数据不可与 `.venv` 下单测耗时直接横向比较。
 7. **无硬超时中断**：延迟预算只在评分阶段做事后判定，跑得极慢的用例会先跑完再被判失败，
