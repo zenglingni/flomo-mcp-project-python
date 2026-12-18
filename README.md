@@ -25,6 +25,7 @@
 - [Streamable HTTP 原生实现](#streamable-http-原生实现)
 - [LangChain 实现（SSE）](#langchain-实现sse)
 - [LangSmith 可观测性与 A/B 实验](#langsmith-可观测性与-ab-实验)
+- [Langfuse 可观测性（Node/TS）](#langfuse-可观测性nodets)
 - [项目结构](#项目结构)
 - [常见问题排查](#常见问题排查)
 - [注意事项与设计约束](#注意事项与设计约束)
@@ -60,6 +61,7 @@
 - Streamable HTTP 原生实现：`@mcp.tool()` 直出工具，无状态协议 + 显式应用层状态；写/搜走 SSE 按需进度，读/删走一次性 JSON
 - LangChain 实现：`RunnableSequence` 写/搜链 + `with_retry`，SSE 逐帧进度，`/v1/tools` 输出工具清单
 - LangSmith 可观测性：统一标签 `flomo/<module>/<name>`、11 条 Dataset、A/B Experiment 与 4 项自定义评估器；云端不可达时本地 JSONL 兜底
+- Langfuse 可观测性（Node/TS）：Langfuse v6 + OpenTelemetry，4 类场景的 trace/span/event/score 全量上报；12 条离线用例 + 真实 Cloud 验证
 - promptfoo 多版本评测：同一批用例横向对比 Agent 版本的功能覆盖、准确率、延迟与资源消耗
 - 劫持对抗红队：11 条用例覆盖环境变量、符号链接、进程、动态库四类劫持，逐条校验攻击模拟 / 防御检测 / 结果验证
 - CI 内置静态检查（ruff）、覆盖率红线（90%）、协议校验、L5 夜间评估与劫持安全门禁
@@ -750,6 +752,54 @@ await chain.ainvoke(payload, config=run_config("my-module", "my_chain"))
 
 ---
 
+## Langfuse 可观测性（Node/TS）
+
+`langfuse-observability/` 是独立的 TypeScript 工程（不依赖 Python 侧代码），基于 **Langfuse v6 SDK + OpenTelemetry** 实现 Trace / Span / Event / Score 全链路上报。
+
+| 文件 | 职责 |
+| :--- | :--- |
+| `src/config.ts` | 配置加载与启动期校验：缺密钥 / 非法地址 / 非法数值直接抛 `ConfigError`（退出码 2） |
+| `src/logger.ts` | 结构化 JSON 日志，`key/secret/token/password` 字段自动脱敏 |
+| `src/tracing.ts` | `runTrace / span / event / score / flush / shutdown / verifyConnection` 封装 |
+| `src/scenarios.ts` | basic（写）/ nested（搜）/ custom（读+评分）/ error（删，预期失败）四个场景 |
+| `src/main.ts` | CLI：`demo`、`verify`；退出码 0 成功 / 1 运行失败 / 2 配置错误 |
+| `examples/` | 三个可独立运行的示例（基础追踪 / 嵌套 span / 自定义属性） |
+| `tests/` | 12 条离线用例：配置 7 条 + Mock OTLP 上报 5 条 |
+
+技术要点：
+
+- **v4 服务端已下线旧观测写入**：`langfuse@3.x` 的 `/api/public/ingestion` 自 2026-11-16 起仅保留 score，本工程改走 OTLP `POST {host}/api/public/otel/v1/traces`（gzip + Basic Auth）。
+- **嵌套 span**：依赖 OTel active context，在父 span 回调内创建子 span 即自动形成层级。
+- **不丢数据**：结束前显式 `forceFlush()`，`finally` 中 `shutdown()`；评分队列同样 flush。
+- **可复用**：`src/index.ts` 暴露 `loadConfig / createLogger / TracingClient`，新模块两行接入。
+
+```bash
+cd langfuse-observability
+npm install
+npm run typecheck && npm test        # 12 passed
+cp .env.example .env                 # 填 pk-lf-/sk-lf-，注意区域
+npm run verify                       # 200 = 密钥有效
+npm run dev                          # 4 个场景，输出 trace URL
+```
+
+真实 Cloud 实测（2026-12-18，US 区 `us.cloud.langfuse.com`）：
+
+| 场景 | 服务端观测结果 |
+| :--- | :--- |
+| basic | `write_note` → `submit_webhook` + `validate_input` |
+| nested | `search_note` → `parse_keyword` → `scan_store`，含 `cache_miss` / `keyword_normalized` |
+| custom | `read_note` → `load_from_store` + `record_access`；`response_quality=1` 评分入库 |
+| error | `delete_note` → `check_permission`(**ERROR**) + error 事件(**ERROR**，含"权限不足") |
+
+使用约束：
+
+1. 项目在 **US 区**时必须用 `https://us.cloud.langfuse.com`，用 EU 地址会返回 401。
+2. 依赖锁定 `@langfuse/* 6.2.0` + OTel `0.208.0`（`@langfuse/otel` peer 要求 `<0.300`），升级需重新验证。
+3. `.env` 含真实密钥，已被 `.gitignore` 排除，禁止入库；泄露需在控制台轮换。
+4. 该目录未接入现有 Python CI，需单独加 Node job。
+
+---
+
 ## 项目结构
 
 ```text
@@ -801,6 +851,12 @@ flomo-mcp-project-python/
 │   ├── run_experiments.py   # A/B 实验执行器（local / cloud / auto）
 │   ├── reports/             # 实验 JSON 与观测报告
 │   └── tests/               # 8 条离线自检
+├── langfuse-observability/  # Langfuse 可观测性（Node/TS，v6 + OpenTelemetry）
+│   ├── src/                 # config / logger / tracing / scenarios / main / index
+│   ├── examples/            # 基础追踪、嵌套 span、自定义属性三个示例
+│   ├── tests/               # 12 条离线用例（配置 + Mock OTLP）
+│   ├── .env.example         # 密钥与区域配置模板（US/EU）
+│   └── README.md            # 8 步可复制测试步骤与排查表
 ├── notes/                   # 项目笔记与变更报告（非代码）
 │   ├── 代码.md
 │   ├── agent_client_debug.md
