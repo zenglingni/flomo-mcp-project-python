@@ -28,13 +28,14 @@ jobs:
     # 💡 静态检查门禁：规则集固定在 ruff.toml，避免本地/CI 结果不一致
     - name: Lint (ruff)
       run: |
-        ruff check src tests
+        ruff check src tests deepeval_test
 
     # 💡 L1 / L2 / L3 测试矩阵：包含 Controller 单测、Service 单测、E2E 子进程通信
+    # deepeval_test/tests 是迁出后的 DeepEval 接入层单测，与主套件同进程顺序执行
     # --cov-fail-under=90 是质量红线（当前实际 100%），用于拦截覆盖率回退
     - name: Run Pytest Matrix
       run: |
-        pytest tests/ -v --cov=src --cov-report=term-missing --cov-fail-under=90
+        pytest tests/ deepeval_test/tests -v --cov=src --cov-report=term-missing --cov-fail-under=90
 
     # 💡 L4 独立门禁校验：读取测试生成的 trace 文件，校验 MCP 协议时序
     - name: Run Trace Protocol Validation
@@ -45,7 +46,7 @@ jobs:
     # 语义指标（GEval）由 deepeval-nightly.yml 在真实 Judge 下执行。
     - name: DeepEval Offline Gate
       run: |
-        python tests/deepeval_suite/run_deepeval.py \
+        python deepeval_test/run_deepeval.py \
           --mode offline --report-dir deepeval-report --min-pass-rate 100
 
     - name: Upload DeepEval Report

@@ -290,8 +290,8 @@ Agent 会**强制注入 `FLOMO_API_URL=https://mock.test`**，因此不会向真
 | — | `tests/test_agent.py` | 15 | Agent 辅助函数、异常边界、步数刹车、版本化参数与轨迹采集 |
 | 安全 | `tests/test_security.py` | 10 | URL 放行 / 拒绝边界、缺失 `.env` 静默跳过（防误杀） |
 | 安全 | `tests/redteam/` | 11 | 四类劫持三阶段对抗，1 条 Windows 原生用例标记 N/A |
-| 质量 | `tests/test_deepeval_suite.py` | 9 | 数据集、Judge 适配器、指标自检、报告口径 |
-| 质量 | `tests/deepeval_suite/` | — | DeepEval 评测 CLI（11 条用例 + 4 指标） |
+| 质量 | `deepeval_test/tests/test_deepeval_suite.py` | 9 | 数据集、Judge 适配器、指标自检、报告口径 |
+| 质量 | `deepeval_test/` | — | DeepEval 评测 CLI（11 条用例 + 4 指标，已从 `tests/` 迁出为独立目录） |
 | L2 | `tests/test_service.py` | 16 | CRUD 边界、真实 HTTP 分支（`respx` 拦截）、Mock 库隔离 |
 | L3 | `tests/test_e2e.py` | 1 | 真实子进程 stdio 握手、`tools/list`、`tools/call`、trace 落盘 |
 | L4 | `tests/check_trace.py` | — | 协议状态机校验器（独立 CLI） |
@@ -338,10 +338,10 @@ python tests/check_trace.py test_trace.jsonl
 
 `.github/workflows/python-ci.yml` 在 push / PR 到 `main` 时执行：
 
-1. `ruff check src tests` — 静态检查
+1. `ruff check src tests deepeval_test` — 静态检查
 2. `pytest --cov=src --cov-fail-under=90` — 测试与覆盖率红线
 3. `python tests/check_trace.py test_trace.jsonl` — 协议合规校验
-4. `python tests/deepeval_suite/run_deepeval.py --mode offline` — DeepEval 确定性门禁
+4. `python deepeval_test/run_deepeval.py --mode offline` — DeepEval 确定性门禁
 5. `redteam-hijack` job（依赖前述步骤通过）— 劫持对抗安全门禁，未达标直接阻断
 
 `.github/workflows/l5-nightly.yml` 另按天执行 L5 评估，产物上传为 workflow artifact。
@@ -407,6 +407,8 @@ pytest tests/redteam -q
 
 目标：用 DeepEval 原生指标把「工具轨迹、参数、延迟、语义质量」变成可判定的分数，并与现有 pytest / promptfoo 体系互补。
 
+> 该模块已从 `tests/deepeval_suite/` 迁出为独立目录 `deepeval_test/`，与本目录相关的完整设计、逐文件说明、用例表、排障手册见 [deepeval_test/README.md](deepeval_test/README.md)。
+
 | 层 | 内容 | 依赖模型 | 执行位置 |
 | :--- | :--- | :--- | :--- |
 | 单元 | 数据集完整性、Judge 适配、指标自检、报告口径（9 条） | 否 | 每次 push/PR |
@@ -428,15 +430,15 @@ pytest tests/redteam -q
 
 ```bash
 # 离线确定性评测（零成本，CI 门禁）
-python tests/deepeval_suite/run_deepeval.py --mode offline \
+python deepeval_test/run_deepeval.py --mode offline \
   --report-dir deepeval-report --min-pass-rate 100
 
 # 真实 Judge 语义评测（需可用额度）
-python tests/deepeval_suite/run_deepeval.py --mode real --rounds 2 \
+python deepeval_test/run_deepeval.py --mode real --rounds 2 \
   --report-dir deepeval-report --min-pass-rate 80
 
 # 单条调试
-python tests/deepeval_suite/run_deepeval.py --mode offline --case DE-05
+python deepeval_test/run_deepeval.py --mode offline --case DE-05
 ```
 
 退出码：`0` 达标；`1` 未达标 / P0 失败 / 指标自检不一致；`2` Judge 环境不可用（Key、401、402）。
@@ -823,10 +825,16 @@ flomo-mcp-project-python/
 │   ├── test_mock_server.py  # L5：样本 mock server 冒烟
 │   ├── test_security.py     # 安全基线放行 / 拒绝边界
 │   ├── redteam/             # 劫持对抗红队（三阶段框架 + 11 条用例 + 报告 CLI）
-│   ├── test_deepeval_suite.py # DeepEval 接入单测
-│   ├── deepeval_suite/      # DeepEval 数据集、Judge 适配、指标与报告 CLI
 │   ├── test_streamable_http.py     # Streamable HTTP：媒体类型分流 / 无状态 / 按需进度 / 错误分层
 │   └── samples/             # L5 评估样本、mock server、持久化基线报告
+├── deepeval_test/           # DeepEval 评测（独立目录：数据集 + Judge + 指标 + 报告 CLI）
+│   ├── cases.py             # 11 条用例 + 3 条指标对照样本
+│   ├── judge.py             # DeepSeek Judge / 离线占位 Judge
+│   ├── runner.py            # 回放 LLM + 真实 MCP 子进程，产出 LLMTestCase
+│   ├── evaluate_cases.py    # DeepEval 指标执行与自检
+│   ├── report.py            # JSON / Markdown 报告聚合
+│   ├── run_deepeval.py      # CLI：offline / real / auto
+│   └── tests/               # 9 条离线单测（原 tests/test_deepeval_suite.py）
 ├── evals/promptfoo/         # promptfoo 多版本评测
 │   ├── providers/           # 版本注册表、多版本适配器、回放 LLM
 │   ├── tests/cases.yaml     # 评测用例集
@@ -977,7 +985,7 @@ cd evals/promptfoo && npm install
 表示 Judge 环境不可用，不是质量结论：常见原因是 `DEEPSEEK_API_KEY` 缺失、401 失效或 402 余额不足。恢复额度后重跑：
 
 ```bash
-python tests/deepeval_suite/run_deepeval.py --mode real --rounds 2
+python deepeval_test/run_deepeval.py --mode real --rounds 2
 ```
 
 ### 15. DeepEval 离线与真实模式有什么区别

@@ -38,7 +38,7 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: |
           set +e
-          python tests/deepeval_suite/run_deepeval.py \
+          python deepeval_test/run_deepeval.py \
             --mode real --rounds 2 --min-pass-rate 80 \
             --report-dir deepeval-report
           code=$?

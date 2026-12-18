@@ -16,13 +16,13 @@
 
 | 组件 | 文件 | 职责 |
 | :--- | :--- | :--- |
-| Judge 适配 | `tests/deepeval_suite/judge.py` | DeepSeek 实现 `DeepEvalBaseLLM`；离线占位 Judge 调用即报错 |
-| 数据集 | `tests/deepeval_suite/cases.py` | 11 条用例 + 3 条指标对照样本 |
-| 执行器 | `tests/deepeval_suite/runner.py` | 每个用例前重置 Mock 库，回放 LLM 驱动真实 MCP 链路，产出 `LLMTestCase` |
-| 指标与评测 | `tests/deepeval_suite/evaluate_cases.py` | 组装指标、调用 `evaluate()`、抽取结果、执行指标自检 |
-| 报告 | `tests/deepeval_suite/report.py` | JSON / Markdown / DeepEval 原生结果 |
-| CLI | `tests/deepeval_suite/run_deepeval.py` | 模式选择、轮次、阈值门禁、退出码 |
-| 单元测试 | `tests/test_deepeval_suite.py` | 9 条离线测试 |
+| Judge 适配 | `deepeval_test/judge.py` | DeepSeek 实现 `DeepEvalBaseLLM`；离线占位 Judge 调用即报错 |
+| 数据集 | `deepeval_test/cases.py` | 11 条用例 + 3 条指标对照样本 |
+| 执行器 | `deepeval_test/runner.py` | 每个用例前重置 Mock 库，回放 LLM 驱动真实 MCP 链路，产出 `LLMTestCase` |
+| 指标与评测 | `deepeval_test/evaluate_cases.py` | 组装指标、调用 `evaluate()`、抽取结果、执行指标自检 |
+| 报告 | `deepeval_test/report.py` | JSON / Markdown / DeepEval 原生结果 |
+| CLI | `deepeval_test/run_deepeval.py` | 模式选择、轮次、阈值门禁、退出码 |
+| 单元测试 | `deepeval_test/tests/test_deepeval_suite.py` | 9 条离线测试 |
 
 ## 3. 指标设计
 
@@ -67,18 +67,18 @@
 
 ```bash
 # 离线确定性评测（零成本，CI 门禁用）
-python tests/deepeval_suite/run_deepeval.py --mode offline \
+python deepeval_test/run_deepeval.py --mode offline \
   --report-dir deepeval-report --min-pass-rate 100
 
 # 真实 Judge 语义评测（需要可用额度）
-python tests/deepeval_suite/run_deepeval.py --mode real --rounds 2 \
+python deepeval_test/run_deepeval.py --mode real --rounds 2 \
   --report-dir deepeval-report --min-pass-rate 80
 
 # 单条
-python tests/deepeval_suite/run_deepeval.py --mode offline --case DE-05
+python deepeval_test/run_deepeval.py --mode offline --case DE-05
 
 # 单元测试
-pytest tests/test_deepeval_suite.py -q
+pytest deepeval_test/tests -q
 ```
 
 退出码：
