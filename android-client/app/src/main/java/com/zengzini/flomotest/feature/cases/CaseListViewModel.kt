@@ -70,6 +70,14 @@ class CaseListViewModel(
     private val _state = MutableStateFlow<CaseListUiState>(CaseListUiState.Loading)
     val state: StateFlow<CaseListUiState> = _state.asStateFlow()
 
+    /**
+     * 搜索词单独暴露给输入框。
+     * 不放进 [CaseListUiState]：加载中状态没有 filters 字段，
+     * 若从这里取值，一进 Loading 输入框就会被清空，用户正在敲的字会消失。
+     */
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query.asStateFlow()
+
     private var filters = CaseFilters()
     private var loadJob: Job? = null
     private var seq = 0
@@ -79,6 +87,7 @@ class CaseListViewModel(
     }
 
     fun onQueryChange(query: String) {
+        _query.value = query
         filters = filters.copy(query = query)
         load(debounce = true)
     }
@@ -89,6 +98,7 @@ class CaseListViewModel(
     }
 
     fun clearFilters() {
+        _query.value = ""
         filters = CaseFilters()
         load(debounce = false)
     }

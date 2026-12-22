@@ -97,6 +97,7 @@ sources:
 | 2026-12-22 | T0.3 | `python3 /tmp/ui_check_t03.py`（模拟器内点「设置」→「检测连接」） | 页面出现「连接正常 · 用例 12 条」 | 通过（A2） |
 | 2026-12-22 | T0.3 | 失败记录：`连不上时抛 Network` 首次断言失败 | 实际 cause 链为 `Network → Network → ConnectException`，断言「直接 cause 是 IOException」不成立 | 已拆分断言：直接构造 `Network(IOException)` 校验包装正确性（通过），调用链改为断言「链中存在 IOException」；双层来自 OkHttp 自身包装，功能与文案不受影响 |
 | 2026-12-22 | T1.1 | `bash Scripts/test.sh unit` | 16 个用例全绿（ApiClientTest 9 + CaseListViewModelTest 7）；新增 7 条覆盖：初始化进入 Content / 无数据 Empty / 筛选空态区分 / 网络错误文案 / 防抖 300ms 只发一次 / 切查询取消旧请求 / 清空筛选 | 通过 |
+| 2026-12-22 | T1.2 | `bash Scripts/build.sh` + 模拟器 UI dump | 首屏渲染 38 个节点：搜索框、「共 12 条」、每行为「名称 / 分类 · 级别 · 工具数 / 日期」 | 通过（Content 态；其余四态由 sealed 分支保证，状态机已由 T1.1 单测覆盖） |
 
 ## 6. 偏差与决策
 
