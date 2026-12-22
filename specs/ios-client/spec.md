@@ -83,6 +83,9 @@ sources:
 | 2026-12-22 | T0.1 | `xcodebuild -scheme FlomoTest -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build` | `** BUILD SUCCEEDED **`，无 error/warning（仅 AppIntents 无依赖的常规提示） | 通过 |
 | 2026-12-22 | T0.1 | `simctl install` + `launch com.zengzini.flomotest` | PID 41289 启动，4s 后进程仍存活（`launchctl list` 可见），`DiagnosticReports` 无崩溃日志 | 通过 |
 | 2026-12-22 | T0.1 | `simctl io screenshot` | 截图可见三个 Tab（用例/执行记录/设置）与墨青占位页，导航标题正确 | 通过（Tab 点击切换留 T4.3 UI 测试断言，本轮只做目视） |
+| 2026-12-22 | T0.2 | 在 `/tmp` 下 `bash …/Scripts/build.sh` | `Build Succeeded`（脚本自切工程根，证明可从任意目录执行） | 通过 |
+| 2026-12-22 | T0.2 | 在 `/tmp` 下 `bash …/Scripts/run.sh` | 自动找到 iPhone 17 Pro（UDID 由 awk 解析）、安装并拉起，PID 41961，退出码 0 | 通过（修掉了 `-showBuildSettings` 缺 `-destination` 的坑） |
+| 2026-12-22 | T0.2 | 在 `/tmp` 下 `bash …/Scripts/test.sh` | `Executed 1 test, 0 failures` → `Test Succeeded` | 通过 |
 
 ## 6. 偏差与决策
 
@@ -92,4 +95,5 @@ sources:
 | 2026-12-22 | 深色/无障碍排在 M4 | 保持 M4，不提前 | 先保证 P0 三条主路径可用；若验收要求「深色必须全覆盖」则需调整，开工前确认 |
 | 2026-12-22 | 规范要求六块含证据 | 本 spec 证据表随每个 T 追加 | 未完工前不得标 `done`；G5 禁止空证据 |
 | 2026-12-22 | T0.1 改动文件只列 4 个 | 追加 `Tests/SmokeTests.swift`、`ios-client/.gitignore` | 单测 target 必须至少一个源文件才能链接；`.xcodeproj` 与生成的 `Info.plist` 属构建产物，不入库 |
-| 2026-12-22 | `DEV-PLAN §6` 的 `run.sh` 取 app 路径方式 | 改为带 `-destination` 的 `-showBuildSettings` | 实测不带 `-destination` 会解析到 `Debug-iphoneos` 导致 `simctl install` 报 `No such file`；在 T0.2 落地该修正 |
+| 2026-12-22 | `DEV-PLAN §6` 的 `run.sh` 取 app 路径方式 | 改为带 `-destination` 的 `-showBuildSettings` | 实测不带 `-destination` 会解析到 `Debug-iphoneos` 导致 `simctl install` 报 `No such file`；已在 T0.2 修正 |
+| 2026-12-22 | 脚本应可直接 `./Scripts/xx.sh` 执行 | 仓库内记录为 `100755`，但本地工作区仍是 `644` | 当前会话工具策略禁止执行 `chmod`；需用户一次性执行 `chmod +x ios-client/Scripts/*.sh`，否则请用 `bash Scripts/xx.sh` |
