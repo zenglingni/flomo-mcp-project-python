@@ -1,0 +1,1304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>flomo-MCP 测试平台 · UI 初稿 v1.0</title>
+<style>
+/* ===== 设计令牌（唯一事实源，组件全部引用变量） ===== */
+:root{
+  --bg:#f4f5f7;          /* 页面底 */
+  --surface:#ffffff;     /* 卡片/表体 */
+  --line:#e4e7ec;        /* 1px 主分隔线 */
+  --line-2:#d0d5dd;      /* 控件边框 */
+  --t1:#1f2329;          /* 主文字 */
+  --t2:#5c6470;          /* 次文字 */
+  --t3:#8f96a3;          /* 辅助/占位 */
+  --primary:#1d4e63;     /* 主色（墨青）：主按钮、当前 Tab */
+  --primary-2:#163d4e;
+  --primary-weak:#eaf1f4;
+  --ok:#17803d;  --ok-bg:#e9f7ef;  --ok-line:#bfe6cd;
+  --err:#c92a2a; --err-bg:#fdeceb; --err-line:#f3c6c3;
+  --warn:#a8620a;--warn-bg:#fdf6e7;--warn-line:#eeddaf;
+  --run:#1d4ed8; --run-bg:#e8efff; --run-line:#c9d8fd;
+  --idle:#8f96a3;--idle-bg:#f4f5f7;
+  --radius:6px;
+  --font:-apple-system,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"SF Mono","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--t1);background:#e9ebef;-webkit-font-smoothing:antialiased;font-size:14px;line-height:22px}
+button{font-family:inherit}
+a{color:inherit;text-decoration:none}
+
+/* ===== 原型外壳（非设计稿内容，仅用于评审切换画板） ===== */
+.proto{position:sticky;top:0;z-index:60;height:52px;display:flex;align-items:center;gap:18px;
+  padding:0 18px;background:#0f172a;color:#e2e8f0;font-size:12px}
+.proto-brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.2px}
+.proto-brand i{width:20px;height:20px;border-radius:4px;background:#e2e8f0;color:#0f172a;display:grid;
+  place-items:center;font:600 11px/1 var(--mono);font-style:normal}
+.proto-brand span{color:#94a3b8;font-weight:400;margin-left:2px}
+.proto-nav{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.proto-nav em{color:#475569;font-style:normal;margin:0 4px}
+.pp{height:25px;padding:0 10px;border-radius:999px;border:1px solid #334155;background:#1e293b;
+  color:#cbd5e1;font-size:11.5px;cursor:pointer;white-space:nowrap}
+.pp:hover{border-color:#64748b;color:#f1f5f9}
+.pp.on{background:#f8fafc;border-color:#f8fafc;color:#0f172a;font-weight:600}
+
+#stage{padding:62px 22px 70px}
+.board{display:none}
+.board.on{display:block}
+.board-head{display:flex;align-items:baseline;gap:10px;margin:6px 0 9px}
+.board-head b{font-family:var(--mono);font-size:11px;color:#64748b;font-weight:600}
+.board-head h2{margin:0;font-size:14px;font-weight:600;color:#334155}
+.board-head span{font-family:var(--mono);font-size:11.5px;color:#94a3b8}
+.board-head p{margin:0 0 0 auto;font-size:12px;color:#7c8798;max-width:620px;text-align:right}
+.artboard-shell{overflow-x:auto;border-radius:8px}
+.artboard{width:1440px;min-height:900px;background:var(--bg);border:1px solid #d5d9e0;
+  border-radius:8px;overflow:hidden;box-shadow:0 8px 28px rgba(15,23,42,.09);scroll-margin-top:64px}
+.artboard.tight{min-height:0}
+
+/* ===== 应用框架：顶栏 ===== */
+.appbar{height:56px;background:var(--surface);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;padding:0 24px;gap:36px}
+.brand{display:flex;align-items:center;gap:9px}
+.brand i{width:24px;height:24px;border-radius:6px;background:var(--primary);color:#fff;font-style:normal;
+  display:grid;place-items:center;font:600 11px/1 var(--mono)}
+.brand b{font-size:15px;font-weight:650;letter-spacing:.2px}
+.brand b em{font-style:normal;color:var(--t3);font-weight:400;margin-left:2px}
+.tabs{display:flex;align-items:center;height:56px;gap:2px}
+.tab{height:56px;display:flex;align-items:center;padding:0 14px;font-size:14px;color:var(--t2);
+  cursor:pointer;border:0;background:none;box-shadow:inset 0 -2px 0 transparent}
+.tab:hover{color:var(--t1)}
+.tab.on{color:var(--primary);font-weight:600;box-shadow:inset 0 -2px 0 var(--primary)}
+.appbar .right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--t3)}
+.appbar .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:6px}
+
+/* ===== 页面骨架 ===== */
+.page{padding:24px}
+.page-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.page-head h1{margin:0;font-size:20px;line-height:28px;font-weight:650}
+.page-head .sub{font-size:13px;color:var(--t3)}
+.page-head .spacer{margin-left:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.card-head{display:flex;align-items:center;gap:10px;padding:0 16px;height:46px;border-bottom:1px solid var(--line)}
+.card-head h3{margin:0;font-size:14.5px;font-weight:600}
+.card-head .spacer{margin-left:auto}
+
+/* ===== 按钮 ===== */
+.btn{height:32px;padding:0 14px;border-radius:var(--radius);border:1px solid transparent;background:none;
+  font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--t1)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn-primary{background:var(--primary);color:#fff;font-weight:550}
+.btn-primary:hover:not(:disabled){background:var(--primary-2)}
+.btn-ghost{background:#fff;border-color:var(--line-2);color:var(--t1)}
+.btn-ghost:hover:not(:disabled){border-color:#9aa3b2}
+.btn-sm{height:28px;padding:0 10px;font-size:13px}
+.btn-quiet{height:28px;padding:0 6px;border:0;background:none;color:var(--primary);font-size:13px;cursor:pointer;white-space:nowrap}
+.btn-quiet:hover{text-decoration:underline}
+.btn-quiet.danger{color:var(--err)}
+.spin{width:12px;height:12px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;
+  animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ===== 筛选区 / 表单控件 ===== */
+.filters{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.filters .grow{flex:1}
+.input,.select{height:34px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--radius);background:#fff;
+  font-size:13.5px;color:var(--t1);font-family:inherit;outline:none;width:100%}
+.input::placeholder{color:var(--t3)}
+.input:focus,.select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(29,78,99,.14)}
+.input.err{border-color:var(--err);box-shadow:0 0 0 3px rgba(201,42,42,.1)}
+.input:disabled,.select:disabled,.textarea:disabled{background:#f5f6f8;color:var(--t3);cursor:not-allowed}
+.textarea{width:100%;padding:9px 10px;border:1px solid var(--line-2);border-radius:var(--radius);background:#fff;
+  font:13.5px/21px var(--font);color:var(--t1);outline:none;resize:vertical}
+.textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(29,78,99,.14)}
+.textarea.err{border-color:var(--err);box-shadow:0 0 0 3px rgba(201,42,42,.1)}
+.search{position:relative;width:280px}
+.search .input{padding-left:30px}
+.search svg{position:absolute;left:9px;top:9px;opacity:.5}
+.w160{width:160px}.w120{width:120px}
+
+/* ===== 表格 ===== */
+.table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.table th{height:40px;padding:0 12px;text-align:left;font-weight:550;color:var(--t2);background:#fafbfc;
+  border-bottom:1px solid var(--line);white-space:nowrap}
+.table td{height:44px;padding:0 12px;border-bottom:1px solid #eef0f3;vertical-align:middle}
+.table tbody tr:last-child td{border-bottom:0}
+.table tbody tr:hover{background:#f8fafb}
+.table tbody tr.sel{background:var(--primary-weak)}
+.table tbody tr.clickable{cursor:pointer}
+.table .c{text-align:center}
+.table .r{text-align:right}
+.mono{font-family:var(--mono);font-size:12.5px;letter-spacing:-.1px}
+.dim{color:var(--t2)}
+.faint{color:var(--t3)}
+.actions{display:flex;gap:12px;align-items:center;white-space:nowrap}
+
+/* ===== 状态标识 ===== */
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:var(--radius);
+  font-size:12px;font-weight:550;border:1px solid transparent;white-space:nowrap}
+.badge.ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+.badge.err{color:var(--err);background:var(--err-bg);border-color:var(--err-line)}
+.badge.warn{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+.badge.run{color:var(--run);background:var(--run-bg);border-color:var(--run-line)}
+.badge.idle{color:var(--idle);background:var(--idle-bg);border-color:var(--line)}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font:600 11.5px/1 var(--mono)}
+.tag.p0{background:#1f2329;color:#fff}
+.tag.p1{background:#eef1f5;color:var(--t2);font-weight:500}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:4px;background:#f4f5f7;
+  border:1px solid var(--line);font:12px/1 var(--mono);color:#2f3945}
+.chip-arrow{color:var(--t3);font-family:var(--mono);font-size:12px;margin:0 4px}
+.chip-none{color:var(--t3);font-size:12.5px}
+
+/* ===== 分页 / 空态 / 骨架 ===== */
+.pager{display:flex;align-items:center;padding:12px 16px;font-size:13px;color:var(--t2);border-top:1px solid var(--line)}
+.pager .pages{margin-left:auto;display:flex;gap:4px}
+.pg{min-width:28px;height:28px;border:1px solid var(--line-2);border-radius:var(--radius);background:#fff;
+  font-size:13px;color:var(--t1);cursor:pointer;padding:0 6px}
+.pg.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.empty{padding:64px 24px;text-align:center}
+.empty .ic{width:40px;height:40px;border:1.5px dashed var(--line-2);border-radius:8px;margin:0 auto 14px}
+.empty h4{margin:0 0 6px;font-size:15px;font-weight:600}
+.empty p{margin:0 0 16px;font-size:13px;color:var(--t3)}
+.skl{height:11px;border-radius:3px;background:#e9ecf0}
+.skl.w40{width:40%}.skl.w60{width:60%}.skl.w75{width:75%}.skl.w25{width:25%}
+.skel-row td{height:44px}
+
+/* ===== 表单页 ===== */
+.form-wrap{max-width:768px;padding:22px 24px 20px;margin-top:4px;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--radius)}
+.f-row{margin-bottom:18px}
+.f-label{display:flex;align-items:baseline;gap:6px;font-size:13px;color:var(--t2);margin-bottom:6px}
+.f-label b{color:var(--err);font-weight:400}
+.f-hint{font-size:12.5px;color:var(--t3);margin-top:6px;line-height:19px}
+.f-err{display:none;font-size:12.5px;color:var(--err);margin-top:6px}
+.f-err.on{display:block}
+.radio-row{display:flex;gap:20px;align-items:center;height:34px}
+.radio{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;cursor:pointer}
+.radio i{width:15px;height:15px;border:1px solid var(--line-2);border-radius:50%;display:grid;place-items:center;background:#fff}
+.radio.on i{border-color:var(--primary)}
+.radio.on i::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--primary)}
+.checks{display:flex;gap:22px;align-items:center;height:34px}
+.check{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;cursor:pointer}
+.check i{width:15px;height:15px;border:1px solid var(--line-2);border-radius:4px;display:grid;place-items:center;background:#fff}
+.check.on i{background:var(--primary);border-color:var(--primary)}
+.check.on i::after{content:"✓";color:#fff;font-size:11px;line-height:1}
+.form-foot{display:flex;gap:10px;padding-top:16px;border-top:1px solid var(--line);margin-top:8px}
+.tip-card{background:#f8fafb;border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;font-size:12.5px;
+  color:var(--t2);line-height:20px;margin-top:18px}
+.tip-card b{color:var(--t1);font-weight:600}
+
+/* ===== 执行详情 ===== */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);overflow:hidden}
+.stat{padding:14px 20px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat .k{font-size:12.5px;color:var(--t2);margin-bottom:2px}
+.stat .v{font:600 26px/32px var(--mono);letter-spacing:-.6px}
+.stat .v small{font:500 12px/1 var(--mono);color:var(--t3);margin-left:2px}
+.stat.alert{background:var(--err-bg)}
+.stat.alert .v{color:var(--err)}
+.stat .note{font-size:12px;color:var(--err);margin-top:2px}
+.stat .snote{font-size:12px;color:var(--err);margin-top:2px;line-height:18px}
+.run-head{display:flex;align-items:center;gap:12px;padding:16px 20px;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--radius)}
+.run-head h1{margin:0;font:600 16px/24px var(--mono)}
+.run-head .meta{font-size:12.5px;color:var(--t3)}
+.run-head .spacer{margin-left:auto}
+.progress{height:6px;background:#e7eaee;border-radius:999px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:var(--primary);border-radius:999px;transition:width .3s}
+.prog-label{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--t2);margin-top:8px}
+.prog-label .cur{color:var(--primary);font-weight:550}
+
+/* ===== 结果行展开详情 ===== */
+.detail-row>td{padding:0!important;background:#fbfcfd;border-bottom:1px solid var(--line)!important}
+.detail-inner{padding:16px 20px 20px 52px;display:grid;gap:14px}
+.detail-h{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--t2)}
+.legend{margin-left:auto;display:flex;gap:12px;font-size:11.5px;color:var(--t3);font-family:var(--mono)}
+.legend i{width:7px;height:7px;border-radius:2px;display:inline-block;margin-right:4px}
+.diff{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:var(--radius);
+  background:#fff;overflow:hidden}
+.diff>div{padding:12px 14px}
+.diff>div+div{border-left:1px solid var(--line)}
+.diff .t{font-size:12px;color:var(--t3);margin-bottom:8px;font-weight:600}
+.d-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;background:#f5f6f8;
+  font:12.5px/18px var(--mono);margin-bottom:6px}
+.d-item .m{font:600 11px/1 var(--mono);padding:2px 5px;border-radius:3px;background:#e6e9ed;color:var(--t2)}
+.d-item.missing{background:var(--err-bg);color:#8f1f1f}
+.d-item.missing .m{background:#f5cfcb;color:#8f1f1f}
+.d-item.extra{background:var(--warn-bg);color:#7c4a06}
+.d-item.extra .m{background:#f0ddb2;color:#7c4a06}
+.d-item.changed{background:#fdf8e3;color:#6f5206}
+.d-item.changed .m{background:#f1e3ae;color:#6f5206}
+.d-item.okk{background:#f2f8f4;color:#166534}
+.d-item.okk .m{background:#cfe8d8;color:#166534}
+.code{background:#f6f7f9;border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;
+  font:12.5px/1.65 var(--mono);color:#2b3038;white-space:pre-wrap;margin:0}
+.note{display:flex;gap:9px;padding:10px 12px;border-radius:var(--radius);font-size:13px;line-height:20px;border:1px solid}
+.note.warn{background:var(--warn-bg);border-color:var(--warn-line);color:#6f4a08}
+.note.info{background:var(--run-bg);border-color:var(--run-line);color:#1e3a8a}
+.note.err{background:var(--err-bg);border-color:var(--err-line);color:#8f1f1f}
+.note b{font-weight:600}
+details.raw{border:1px solid var(--line);border-radius:var(--radius);background:#fff}
+details.raw summary{list-style:none;cursor:pointer;padding:9px 12px;font-size:12.5px;color:var(--t2);
+  display:flex;align-items:center;gap:8px}
+details.raw summary::-webkit-details-marker{display:none}
+details.raw summary::before{content:"▸";font-size:10px;color:var(--t3)}
+details.raw[open] summary::before{content:"▾"}
+details.raw .body{border-top:1px solid var(--line);padding:12px;max-height:150px;overflow:auto}
+details.raw .body pre{margin:0;font:12px/1.6 var(--mono);color:#4a525e;white-space:pre-wrap}
+
+/* ===== 帮助页 ===== */
+.help-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.hstep{border-left:2px solid var(--primary);padding:2px 0 2px 14px}
+.hstep .n{font:600 12px/1 var(--mono);color:var(--primary);margin-bottom:6px}
+.hstep h4{margin:0 0 4px;font-size:14.5px;font-weight:600}
+.hstep p{margin:0;font-size:13px;color:var(--t2);line-height:20px}
+details.faq{border-bottom:1px solid var(--line)}
+details.faq summary{list-style:none;cursor:pointer;padding:14px 2px;font-size:14px;display:flex;gap:8px;align-items:center}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary::before{content:"+";font-family:var(--mono);color:var(--t3);width:12px}
+details.faq[open] summary::before{content:"−"}
+details.faq[open] summary{color:var(--primary);font-weight:550}
+details.faq .ans{padding:0 2px 16px 20px;font-size:13px;color:var(--t2);line-height:21px}
+
+/* ===== 组件库 / 状态矩阵 / 流程 / 标注 ===== */
+.comp-sec{margin-bottom:26px}
+.comp-sec>.t{font-size:12.5px;font-weight:600;color:var(--t2);margin-bottom:10px;
+  display:flex;align-items:center;gap:8px}
+.comp-sec>.t::after{content:"";flex:1;height:1px;background:var(--line)}
+.comp-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.comp{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;min-width:168px}
+.comp .lb{font:11px/16px var(--mono);color:var(--t3);margin-top:10px}
+.mini-table{width:100%;border-collapse:collapse}
+.matrix{display:grid;grid-template-columns:120px repeat(4,1fr);gap:10px}
+.matrix .h{font-size:12px;color:var(--t2);font-weight:600;padding-bottom:2px}
+.matrix .rh{font-size:12.5px;color:var(--t2);font-weight:600;display:flex;align-items:center;gap:6px}
+.matrix .rh em{font-style:normal;font:11px/1 var(--mono);color:var(--t3)}
+.mini{background:#fff;border:1px solid var(--line);border-radius:var(--radius);height:126px;padding:10px;
+  overflow:hidden;position:relative}
+.mini .mb{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.mini .mb i{width:14px;height:14px;border-radius:3px;background:var(--primary);opacity:.9}
+.mini .mb u{width:52px;height:7px;border-radius:2px;background:#dfe3e8;text-decoration:none}
+.mini .ln{height:7px;border-radius:2px;background:#e9ecf0;margin-bottom:6px}
+.mini .w30{width:30%}.mini .w50{width:50%}.mini .w70{width:70%}.mini .w90{width:90%}
+.mini .row{display:flex;align-items:center;gap:6px;border-bottom:1px solid #f0f2f4;padding:5px 0}
+.mini .bx{width:9px;height:9px;border:1px solid #d6dae0;border-radius:2px;flex:none}
+.mini .ctr{display:grid;place-items:center;height:78px;text-align:center;font-size:11px;color:var(--t3);line-height:16px}
+.mini .ban{height:20px;border-radius:4px;background:var(--err-bg);border:1px solid var(--err-line);margin-bottom:6px}
+.mini .ban.i{background:var(--run-bg);border-color:var(--run-line)}
+.mini .ban.w{background:var(--warn-bg);border-color:var(--warn-line)}
+.mini .bb{position:absolute;right:8px;bottom:8px;font:10px/1 var(--mono);color:var(--t3)}
+.flow-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.fnode{background:#fff;border:1px solid var(--line-2);border-radius:var(--radius);padding:7px 11px;font-size:13px;
+  display:inline-flex;align-items:center;gap:7px}
+.fnode em{font-style:normal;font-family:var(--mono);font-size:11.5px;color:var(--t3)}
+.fnode.hot{background:var(--primary-weak);border-color:#b9d0da;color:var(--primary);font-weight:550}
+.fnode.hot em{color:#4f7b8d}
+.fnode.res{border-style:dashed;color:var(--t2);background:#fafbfc}
+.farr{color:#9aa3b2;font-family:var(--mono);font-size:13px}
+.flabel{font:11.5px/1 var(--mono);color:var(--t3);margin-right:6px;min-width:64px}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.sw{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#fff}
+.sw i{display:block;height:52px}
+.sw div{padding:6px 8px;font:11px/15px var(--mono);color:var(--t2)}
+.sw div b{display:block;color:var(--t1);font-weight:600;font-size:11.5px}
+.spec{width:100%;border-collapse:collapse;font-size:12.5px}
+.spec th{text-align:left;color:var(--t2);font-weight:600;padding:7px 10px;background:#fafbfc;border-bottom:1px solid var(--line)}
+.spec td{padding:7px 10px;border-bottom:1px solid #eef0f3;color:var(--t1);vertical-align:top}
+.spec td.m{font-family:var(--mono);font-size:12px;color:var(--t2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
+
+/* ===== 弹窗 ===== */
+.backdrop{position:fixed;inset:0;background:rgba(16,24,40,.42);display:none;place-items:center;z-index:80}
+.backdrop.on{display:grid}
+.modal{width:452px;background:#fff;border-radius:8px;padding:20px;box-shadow:0 18px 44px rgba(16,24,40,.24)}
+.modal h3{margin:0 0 8px;font-size:15.5px;font-weight:650}
+.modal p{margin:0;font-size:13.5px;line-height:21px;color:var(--t2)}
+.modal p+p{margin-top:8px}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#1f2329;color:#fff;
+  font-size:13px;padding:9px 14px;border-radius:6px;opacity:0;transition:.2s;z-index:90;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<header class="proto">
+  <div class="proto-brand"><i>UI</i>flomo-MCP 测试平台 <span>初稿 v1.0</span></div>
+  <nav class="proto-nav">
+    <button class="pp" data-go="b1">框架</button>
+    <button class="pp on" data-go="b2">P1 列表</button>
+    <button class="pp" data-go="b3">P2 表单</button>
+    <button class="pp" data-go="b4">P2 异常态</button>
+    <button class="pp" data-go="b5">P3 执行记录</button>
+    <button class="pp" data-go="b6">P4-A 执行中</button>
+    <button class="pp" data-go="b7">P4-B 已完成</button>
+    <button class="pp" data-go="b8">P5 帮助</button>
+    <em>|</em>
+    <button class="pp" data-go="b9">状态矩阵</button>
+    <button class="pp" data-go="b10">组件库</button>
+    <button class="pp" data-go="b11">流程</button>
+    <button class="pp" data-go="b12">标注</button>
+  </nav>
+</header>
+
+<main id="stage">
+<!-- ============ B1 全局框架 ============ -->
+<section class="board" id="b1">
+  <div class="board-head"><b>00</b><h2>全局框架</h2><span>appbar / 1440×900</span>
+    <p>3 个 Tab 常驻顶部，任意页面 1 次点击互达；当前态用 2px 下划线而非整块填色。</p></div>
+  <div class="artboard-shell"><div class="artboard">
+    <div class="appbar">
+      <div class="brand"><i>FM</i><b>flomo-MCP <em>测试平台</em></b></div>
+      <div class="tabs">
+        <button class="tab on">用例管理</button>
+        <button class="tab">执行记录</button>
+        <button class="tab">帮助</button>
+      </div>
+      <div class="right"><span><span class="dot"></span>服务正常</span><span>v1.0</span></div>
+    </div>
+    <div class="page">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><h3>导航条规格</h3><span class="spacer"></span><span class="faint" style="font-size:12px">高度 56px</span></div>
+          <div style="padding:18px 20px">
+            <div class="comp-row" style="gap:10px;margin-bottom:20px">
+              <div class="comp" style="min-width:auto;padding:10px 14px"><span style="font-size:13.5px;color:var(--t2)">默认</span><div class="lb">tab / default</div></div>
+              <div class="comp" style="min-width:auto;padding:10px 14px;background:#f8fafb"><span style="font-size:13.5px;color:var(--t1)">悬停</span><div class="lb">tab / hover</div></div>
+              <div class="comp" style="min-width:auto;padding:10px 14px"><span style="font-size:13.5px;font-weight:600;color:var(--primary);border-bottom:2px solid var(--primary);padding-bottom:5px">当前</span><div class="lb" style="margin-top:9px">tab / active</div></div>
+            </div>
+            <table class="spec">
+              <tr><td class="m">左侧</td><td>产品标识 24×24 圆角 6px + 产品名 15px/650；副标题「测试平台」用辅助灰</td></tr>
+              <tr><td class="m">中间</td><td>3 个 Tab，间距 2px，内边距 0 14px，字号 14px</td></tr>
+              <tr><td class="m">右侧</td><td>服务状态（绿点 6px）+ 版本号，字号 12.5px，辅助灰</td></tr>
+              <tr><td class="m">分隔</td><td>底部 1px 分隔线，不使用阴影</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>内容区规则</h3><span class="spacer"></span><span class="faint" style="font-size:12px">页面内边距 24px</span></div>
+          <div style="padding:18px 20px">
+            <div style="border:1.5px dashed var(--line-2);border-radius:6px;height:196px;display:grid;place-items:center;
+                 text-align:center;color:var(--t3);font-size:13px;line-height:22px;background:#fafbfc">
+              页面内容区<br>
+              <span style="font-size:12px">标题行（标题 20px + 右上角唯一主按钮）<br>→ 内容卡片（1px 边框、6px 圆角）</span>
+            </div>
+            <div class="tip-card" style="margin-top:14px">
+              <b>一屏一主操作</b>：每页右上角只允许 1 个填充主按钮，其余操作降级为描边按钮或表格内文字按钮。
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="note info" style="margin-top:18px">
+        <span>ℹ</span><span><b>设计口径</b>：这是检测台式工具界面——靠 1px 细线与等宽标识符建立秩序，不靠阴影和色块；红/绿/橙只表达用例状态，不用于装饰。</span>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ B2 P1 用例列表 ============ -->
+<section class="board on" id="b2">
+  <div class="board-head"><b>P1</b><h2>用例列表</h2><span>/cases · 1440×900</span>
+    <p>默认页。搜索即时过滤，勾选后右上角出现批量执行；行内 4 个文字按钮保持一屏可扫读。</p></div>
+  <div class="artboard-shell"><div class="artboard">
+    <div class="appbar">
+      <div class="brand"><i>FM</i><b>flomo-MCP <em>测试平台</em></b></div>
+      <div class="tabs">
+        <button class="tab on" data-go="b2">用例管理</button>
+        <button class="tab" data-go="b5">执行记录</button>
+        <button class="tab" data-go="b8">帮助</button>
+      </div>
+      <div class="right"><span><span class="dot"></span>服务正常</span><span>v1.0</span></div>
+    </div>
+    <div class="page">
+      <div class="page-head">
+        <h1>用例管理</h1>
+        <span class="sub">共 11 条 · 启用 9 条 · P0 3 条</span>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" id="bulkBtn" disabled>批量执行（0）</button>
+        <button class="btn btn-primary" data-go="b3">新建用例</button>
+      </div>
+
+      <div class="card">
+        <div class="filters">
+          <div class="search">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#8f96a3" stroke-width="1.4">
+              <circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+            <input class="input" placeholder="搜索用例名称或指令">
+          </div>
+          <select class="select w160"><option>全部类别</option><option>核心功能</option><option>边界场景</option><option>异常处理</option></select>
+          <select class="select w120"><option>全部级别</option><option>P0</option><option>P1</option></select>
+          <span class="grow"></span>
+          <span class="faint" style="font-size:12.5px">按更新时间倒序</span>
+        </div>
+
+        <table class="table">
+          <thead><tr>
+            <th class="c" style="width:44px"><input type="checkbox" id="ckAll"></th>
+            <th style="width:88px">编号</th>
+            <th>场景名称</th>
+            <th style="width:104px">类别</th>
+            <th style="width:72px">级别</th>
+            <th style="width:300px">期望工具</th>
+            <th style="width:120px">更新时间</th>
+            <th style="width:196px">操作</th>
+          </tr></thead>
+          <tbody>
+            <tr data-locked="1"><td class="c"><input type="checkbox" class="ck"></td><td class="mono">DE-01</td><td>搜索命中</td><td class="dim">核心功能</td><td><span class="tag p0">P0</span></td><td><span class="chip">search_note</span></td><td class="mono faint">12-18 17:51</td><td><div class="actions"><button class="btn-quiet" data-go="b6">执行</button><button class="btn-quiet" data-go="b3">编辑</button><button class="btn-quiet">复制</button><button class="btn-quiet danger" data-del="1">删除</button></div></td></tr>
+            <tr data-locked="1"><td class="c"><input type="checkbox" class="ck"></td><td class="mono">DE-02</td><td>写入笔记成功</td><td class="dim">核心功能</td><td><span class="tag p0">P0</span></td><td><span class="chip">write_note</span></td><td class="mono faint">12-18 17:51</td><td><div class="actions"><button class="btn-quiet" data-go="b6">执行</button><button class="btn-quiet" data-go="b3">编辑</button><button class="btn-quiet">复制</button><button class="btn-quiet danger" data-del="1">删除</button></div></td></tr>
+            <tr><td class="c"><input type="checkbox" class="ck"></td><td class="mono">DE-03</td><td>搜索后按 ID 读取</td><td class="dim">核心功能</td><td><span class="tag p1">P1</span></td><td><span class="chip">search_note</span><span class="chip-arrow">→</span><span class="chip">read_note</span></td><td class="mono faint">12-18 16:20</td><td><div class="actions"><button class="btn-quiet" data-go="b6">执行</button><button class="btn-quiet" data-go="b3">编辑</button><button class="btn-quiet">复制</button><button class="btn-quiet danger" data-del="0">删除</button></div></td></tr>
+            <tr><td class="c"><input type="checkbox" class="ck"></td><td class="mono">DE-04</td><td>删除指定笔记</td><td class="dim">核心功能</td><td><span class="tag p1">P1</span></td><td><span class="chip">delete_note</span></td><td class="mono faint">12-18 14:44</td><td><div class="actions"><button class="btn-quiet" data-go="b6">执行</button><button class="btn-quiet" data-go="b3">编辑</button><button class="btn-quiet">复制</button><button class="btn-quiet danger" data-del="0">删除</button></div></td></tr>
+            <tr><td class="c"><input type="checkbox" class="ck"></td><td class="mono">DE-05</td><td>空关键词搜索</td><td class="dim">边界场景</td><td><span class="tag p1">P1</span></td><td><span class="chip">search_note</span></td><td class="mono faint">12-17 18:03</td><td><div class="actions"><button class="btn-quiet" data-go="b6">执行</button><button class="btn-quiet" data-go="b3">编辑</button><button class="btn-quiet">复制</button><button class="btn-quiet danger" data-del="0">删除</button></div></td></tr>
+            <tr><td class="c"><input type="checkbox" class="ck"></td><td class="mono">DE-06</td><td>读取不存在的 ID</td><td class="dim">异常处理</td><td><span class="tag p1">P1</span></td><td><span class="chip">read_note</span></td><td class="mono faint">12-17 15:09</td><td><div class="actions"><button class="btn-quiet" data-go="b6">执行</button><button class="btn-quiet" data-go="b3">编辑</button><button class="btn-quiet">复制</button><button class="btn-quiet danger" data-del="0">删除</button></div></td></tr>
+            <tr><td class="c"><input type="checkbox" class="ck"></td><td class="mono">DE-07</td><td>删除权限不足</td><td class="dim">异常处理</td><td><span class="tag p0">P0</span></td><td><span class="chip">delete_note</span></td><td class="mono faint">12-17 15:09</td><td><div class="actions"><button class="btn-quiet" data-go="b6">执行</button><button class="btn-quiet" data-go="b3">编辑</button><button class="btn-quiet">复制</button><button class="btn-quiet danger" data-del="1">删除</button></div></td></tr>
+            <tr><td class="c"><input type="checkbox" class="ck"></td><td class="mono">DE-08</td><td>多步：搜索后写入</td><td class="dim">核心功能</td><td><span class="tag p1">P1</span></td><td><span class="chip">search_note</span><span class="chip-arrow">→</span><span class="chip">write_note</span></td><td class="mono faint">12-16 18:20</td><td><div class="actions"><button class="btn-quiet" data-go="b6">执行</button><button class="btn-quiet" data-go="b3">编辑</button><button class="btn-quiet">复制</button><button class="btn-quiet danger" data-del="0">删除</button></div></td></tr>
+            <tr><td class="c"><input type="checkbox" class="ck"></td><td class="mono">DE-09</td><td>无关问题不调用工具</td><td class="dim">边界场景</td><td><span class="tag p1">P1</span></td><td><span class="chip-none">不调用工具</span></td><td class="mono faint">12-16 18:20</td><td><div class="actions"><button class="btn-quiet" data-go="b6">执行</button><button class="btn-quiet" data-go="b3">编辑</button><button class="btn-quiet">复制</button><button class="btn-quiet danger" data-del="0">删除</button></div></td></tr>
+          </tbody>
+        </table>
+
+        <div class="pager">
+          <span>共 11 条 · 每页 50 条</span>
+          <div class="pages"><button class="pg on">1</button></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+<!-- ============ B3 P2 表单（正常） ============ -->
+<section class="board" id="b3">
+  <div class="board-head"><b>P2</b><h2>用例表单 · 正常态</h2><span>/cases/new · 720px 表单列</span>
+    <p>只有 7 个字段，全部平铺不折叠；期望工具用复选框，避免用户手写 JSON。</p></div>
+  <div class="artboard-shell"><div class="artboard">
+    <div class="appbar">
+      <div class="brand"><i>FM</i><b>flomo-MCP <em>测试平台</em></b></div>
+      <div class="tabs">
+        <button class="tab on" data-go="b2">用例管理</button>
+        <button class="tab" data-go="b5">执行记录</button>
+        <button class="tab" data-go="b8">帮助</button>
+      </div>
+      <div class="right"><span><span class="dot"></span>服务正常</span><span>v1.0</span></div>
+    </div>
+    <div class="page">
+      <div class="page-head">
+        <h1>新建用例</h1>
+        <span class="sub">保存后立即出现在用例列表，可马上执行</span>
+      </div>
+      <div class="form-wrap">
+        <div class="f-row">
+          <div class="f-label"><b>*</b>用例编号</div>
+          <input class="input" value="DE-12">
+          <div class="f-hint">唯一，不可与已有用例重复，例如 DE-12</div>
+        </div>
+        <div class="f-row">
+          <div class="f-label"><b>*</b>场景名称</div>
+          <input class="input" value="搜索后删除同一条笔记" placeholder="一句话说明这条用例验证什么">
+        </div>
+        <div class="f-row">
+          <div class="f-label"><b>*</b>类别</div>
+          <div class="radio-row">
+            <span class="radio on"><i></i>核心功能</span>
+            <span class="radio"><i></i>边界场景</span>
+            <span class="radio"><i></i>异常处理</span>
+          </div>
+        </div>
+        <div class="f-row">
+          <div class="f-label"><b>*</b>级别</div>
+          <div class="radio-row">
+            <span class="radio"><i></i>P0</span>
+            <span class="radio on"><i></i>P1</span>
+            <span class="faint" style="font-size:12.5px">P0 用例失败会导致整次执行判为不通过</span>
+          </div>
+        </div>
+        <div class="f-row">
+          <div class="f-label"><b>*</b>输入指令</div>
+          <textarea class="textarea" rows="4">帮我搜索关键词「MCP」的笔记，找到后删除 ID 为 2 的那一条</textarea>
+          <div class="f-hint">引号「」里的内容和数字会被识别为工具参数；请保持一条指令只做一件事</div>
+        </div>
+        <div class="f-row">
+          <div class="f-label"><b>*</b>期望结果</div>
+          <textarea class="textarea" rows="3">先返回 1 条 MCP 相关笔记，再提示已删除 ID 2 的笔记</textarea>
+        </div>
+        <div class="f-row">
+          <div class="f-label">期望工具</div>
+          <div class="checks">
+            <span class="check"><i></i>写入笔记</span>
+            <span class="check on"><i></i>搜索笔记</span>
+            <span class="check"><i></i>读取笔记</span>
+            <span class="check on"><i></i>删除笔记</span>
+          </div>
+          <div class="f-hint">留空表示该用例不应调用任何工具</div>
+        </div>
+        <div class="form-foot">
+          <button class="btn btn-primary" id="saveBtn">保存</button>
+          <button class="btn btn-ghost" data-go="b2">取消</button>
+          <span class="faint" style="font-size:12.5px;margin-left:auto;align-self:center">带 * 为必填</span>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ B4 P2 表单（异常 + 保存中） ============ -->
+<section class="board" id="b4">
+  <div class="board-head"><b>P2</b><h2>用例表单 · 异常态</h2><span>行内校验 + 保存中</span>
+    <p>错误贴在字段下方，保留已填内容；保存中禁用整个表单，按钮文字变为「保存中」。</p></div>
+  <div class="artboard-shell"><div class="artboard" style="position:relative">
+    <div class="appbar">
+      <div class="brand"><i>FM</i><b>flomo-MCP <em>测试平台</em></b></div>
+      <div class="tabs">
+        <button class="tab on" data-go="b2">用例管理</button>
+        <button class="tab" data-go="b5">执行记录</button>
+        <button class="tab" data-go="b8">帮助</button>
+      </div>
+      <div class="right"><span><span class="dot"></span>服务正常</span><span>v1.0</span></div>
+    </div>
+    <div class="page">
+      <div class="page-head">
+        <h1>编辑用例</h1>
+        <span class="sub">DE-01 · 修改后保存会覆盖原用例</span>
+      </div>
+      <div class="form-wrap">
+        <div class="f-row">
+          <div class="f-label"><b>*</b>用例编号</div>
+          <input class="input err" value="DE-01">
+          <div class="f-err on">用例编号已存在，请换一个（例如 DE-12）</div>
+        </div>
+        <div class="f-row">
+          <div class="f-label"><b>*</b>场景名称</div>
+          <input class="input" value="搜索命中">
+        </div>
+        <div class="f-row">
+          <div class="f-label"><b>*</b>类别</div>
+          <div class="radio-row">
+            <span class="radio on"><i></i>核心功能</span>
+            <span class="radio"><i></i>边界场景</span>
+            <span class="radio"><i></i>异常处理</span>
+          </div>
+        </div>
+        <div class="f-row">
+          <div class="f-label"><b>*</b>级别</div>
+          <div class="radio-row">
+            <span class="radio on"><i></i>P0</span>
+            <span class="radio"><i></i>P1</span>
+          </div>
+        </div>
+        <div class="f-row">
+          <div class="f-label"><b>*</b>输入指令</div>
+          <textarea class="textarea err" rows="3"></textarea>
+          <div class="f-err on">输入指令不能为空：这里要写清楚让 Agent 做什么</div>
+        </div>
+        <div class="f-row">
+          <div class="f-label"><b>*</b>期望结果</div>
+          <textarea class="textarea" rows="3">返回共 1 条与 MCP 相关的笔记，内容包含「今天学习了 MCP 协议 #AI」</textarea>
+        </div>
+        <div class="f-row">
+          <div class="f-label">期望工具</div>
+          <div class="checks">
+            <span class="check"><i></i>写入笔记</span>
+            <span class="check on"><i></i>搜索笔记</span>
+            <span class="check"><i></i>读取笔记</span>
+            <span class="check"><i></i>删除笔记</span>
+          </div>
+        </div>
+        <div class="form-foot">
+          <button class="btn btn-primary">保存</button>
+          <button class="btn btn-ghost" data-go="b2">取消</button>
+          <span style="margin-left:auto;align-self:center;font-size:12.5px;color:var(--err)">有 2 处需要修改</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="position:absolute;right:24px;bottom:28px;width:308px;background:#fff;border:1px solid var(--line);
+         border-radius:8px;padding:14px;box-shadow:0 10px 30px rgba(15,23,42,.14)">
+      <div class="lb" style="font:11px/1 var(--mono);color:var(--t3);margin-bottom:10px">状态 ② 保存中</div>
+      <div style="font-size:12.5px;color:var(--t2);margin-bottom:6px">用例编号</div>
+      <input class="input" value="DE-12" disabled style="margin-bottom:10px">
+      <div style="font-size:12.5px;color:var(--t2);margin-bottom:6px">输入指令</div>
+      <div class="textarea" style="height:52px;background:#f5f6f8;color:var(--t3);font-size:12.5px;padding:8px 10px">帮我搜索关键词…</div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-primary btn-sm" disabled><span class="spin"></span>保存中</button>
+        <button class="btn btn-ghost btn-sm" disabled>取消</button>
+      </div>
+    </div>
+  </div></div>
+</section>
+<!-- ============ B5 P3 执行记录 ============ -->
+<section class="board" id="b5">
+  <div class="board-head"><b>P3</b><h2>执行记录</h2><span>/runs · 1440×900</span>
+    <p>一次执行一行；「异常」与「未通过」必须可区分——前者是环境坏了，后者是用例真的没过。</p></div>
+  <div class="artboard-shell"><div class="artboard">
+    <div class="appbar">
+      <div class="brand"><i>FM</i><b>flomo-MCP <em>测试平台</em></b></div>
+      <div class="tabs">
+        <button class="tab" data-go="b2">用例管理</button>
+        <button class="tab on" data-go="b5">执行记录</button>
+        <button class="tab" data-go="b8">帮助</button>
+      </div>
+      <div class="right"><span><span class="dot"></span>服务正常</span><span>v1.0</span></div>
+    </div>
+    <div class="page">
+      <div class="page-head">
+        <h1>执行记录</h1>
+        <span class="sub">共 5 次 · 最近一次 12-22 10:32</span>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" data-go="b2">新建执行</button>
+      </div>
+      <div class="card">
+        <table class="table">
+          <thead><tr>
+            <th style="width:96px">执行编号</th>
+            <th style="width:132px">开始时间</th>
+            <th style="width:96px">模式</th>
+            <th style="width:120px">进度</th>
+            <th style="width:132px">通过率</th>
+            <th>状态</th>
+            <th style="width:96px">操作</th>
+          </tr></thead>
+          <tbody>
+            <tr class="clickable" data-go="b7">
+              <td class="mono">#128</td><td class="mono faint">12-22 10:32</td><td class="dim">离线</td>
+              <td class="mono">11/11</td><td class="mono">100%</td>
+              <td><span class="badge ok">通过</span></td>
+              <td><button class="btn-quiet" data-go="b7">查看</button></td>
+            </tr>
+            <tr class="clickable" data-go="b7">
+              <td class="mono">#127</td><td class="mono faint">12-22 09:58</td><td class="dim">离线</td>
+              <td class="mono">11/11</td><td class="mono">82% <span class="faint">(P0 失败 1)</span></td>
+              <td><span class="badge err">未通过</span></td>
+              <td><button class="btn-quiet" data-go="b7">查看</button></td>
+            </tr>
+            <tr class="clickable">
+              <td class="mono">#126</td><td class="mono faint">12-21 18:40</td><td class="dim">离线</td>
+              <td class="mono">0/11</td><td class="faint">—</td>
+              <td><span class="badge warn">异常</span> <span class="faint" style="font-size:11.5px">服务启动超时</span></td>
+              <td><button class="btn-quiet">查看</button></td>
+            </tr>
+            <tr class="clickable" data-go="b7">
+              <td class="mono">#125</td><td class="mono faint">12-21 16:02</td><td class="dim">离线</td>
+              <td class="mono">11/11</td><td class="mono">100%</td>
+              <td><span class="badge ok">通过</span></td>
+              <td><button class="btn-quiet" data-go="b7">查看</button></td>
+            </tr>
+            <tr class="clickable" data-go="b7">
+              <td class="mono">#124</td><td class="mono faint">12-20 20:11</td><td class="dim">离线</td>
+              <td class="mono">11/11</td><td class="mono">73%</td>
+              <td><span class="badge err">未通过</span></td>
+              <td><button class="btn-quiet" data-go="b7">查看</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="pager"><span>共 5 条</span><div class="pages"><button class="pg on">1</button></div></div>
+      </div>
+      <div class="note info" style="margin-top:16px">
+        <span>ℹ</span><span><b>空状态</b>：还没有执行记录，点击右上角「新建执行」开始第一次执行。</span>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ B6 P4-A 执行中 ============ -->
+<section class="board" id="b6">
+  <div class="board-head"><b>P4-A</b><h2>执行详情 · 执行中</h2><span>/runs/{id} · 状态 running</span>
+    <p>本页故意没有主按钮：执行期间唯一的安全操作是返回列表，避免误触发第二次执行。</p></div>
+  <div class="artboard-shell"><div class="artboard">
+    <div class="appbar">
+      <div class="brand"><i>FM</i><b>flomo-MCP <em>测试平台</em></b></div>
+      <div class="tabs">
+        <button class="tab" data-go="b2">用例管理</button>
+        <button class="tab on" data-go="b5">执行记录</button>
+        <button class="tab" data-go="b8">帮助</button>
+      </div>
+      <div class="right"><span><span class="dot"></span>服务正常</span><span>v1.0</span></div>
+    </div>
+    <div class="page">
+      <div class="run-head">
+        <h1>执行 #128</h1>
+        <span class="badge run">执行中</span>
+        <span class="meta">开始于 10:32 · 已用时 11 秒 · 模式 离线</span>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" data-go="b5">返回列表</button>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div style="padding:16px 20px 18px">
+          <div class="prog-label" style="margin-top:0">
+            <span class="mono">已完成 3 / 11</span>
+            <span class="spacer" style="margin-left:auto"></span>
+            <span>正在执行：<span class="cur">DE-08 多步：搜索后写入</span></span>
+          </div>
+          <div class="progress"><i style="width:27%"></i></div>
+        </div>
+        <table class="table">
+          <thead><tr>
+            <th style="width:100px">状态</th><th style="width:88px">编号</th><th>场景名称</th>
+            <th style="width:96px">耗时</th><th style="width:96px">推理步数</th><th style="width:280px">工具轨迹</th>
+          </tr></thead>
+          <tbody>
+            <tr><td><span class="badge ok">通过</span></td><td class="mono">DE-01</td><td>搜索命中</td><td class="mono">0.9s</td><td class="mono">2</td><td><span class="chip">search_note</span></td></tr>
+            <tr><td><span class="badge ok">通过</span></td><td class="mono">DE-02</td><td>写入笔记成功</td><td class="mono">1.1s</td><td class="mono">2</td><td><span class="chip">write_note</span></td></tr>
+            <tr><td><span class="badge ok">通过</span></td><td class="mono">DE-03</td><td>搜索后按 ID 读取</td><td class="mono">1.4s</td><td class="mono">3</td><td><span class="chip">search_note</span><span class="chip-arrow">→</span><span class="chip">read_note</span></td></tr>
+            <tr class="sel"><td><span class="badge run">执行中</span></td><td class="mono">DE-08</td><td>多步：搜索后写入</td><td class="faint">—</td><td class="faint">—</td><td class="faint" style="font-size:12.5px">等待工具调用…</td></tr>
+            <tr><td><span class="badge idle">等待中</span></td><td class="mono faint">DE-04</td><td class="faint">删除指定笔记</td><td class="faint">—</td><td class="faint">—</td><td></td></tr>
+            <tr><td><span class="badge idle">等待中</span></td><td class="mono faint">DE-05</td><td class="faint">空关键词搜索</td><td class="faint">—</td><td class="faint">—</td><td></td></tr>
+            <tr><td><span class="badge idle">等待中</span></td><td class="mono faint">DE-06</td><td class="faint">读取不存在的 ID</td><td class="faint">—</td><td class="faint">—</td><td></td></tr>
+            <tr><td><span class="badge idle">等待中</span></td><td class="mono faint">DE-07</td><td class="faint">删除权限不足</td><td class="faint">—</td><td class="faint">—</td><td></td></tr>
+            <tr><td><span class="badge idle">等待中</span></td><td class="mono faint">DE-09</td><td class="faint">无关问题不调用工具</td><td class="faint">—</td><td class="faint">—</td><td></td></tr>
+          </tbody>
+        </table>
+        <div class="pager"><span>上方行随执行进度实时追加，本页每 1 秒刷新一次（或使用 SSE 推送）</span></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+<!-- ============ B7 P4-B 已完成 ============ -->
+<section class="board" id="b7">
+  <div class="board-head"><b>P4-B</b><h2>执行详情 · 已完成</h2><span>/runs/{id} · 状态 failed</span>
+    <p>概览条回答"能不能发"，展开行回答"为什么没过"。默认展开第一条失败用例，减少一次点击。</p></div>
+  <div class="artboard-shell"><div class="artboard">
+    <div class="appbar">
+      <div class="brand"><i>FM</i><b>flomo-MCP <em>测试平台</em></b></div>
+      <div class="tabs">
+        <button class="tab" data-go="b2">用例管理</button>
+        <button class="tab on" data-go="b5">执行记录</button>
+        <button class="tab" data-go="b8">帮助</button>
+      </div>
+      <div class="right"><span><span class="dot"></span>服务正常</span><span>v1.0</span></div>
+    </div>
+    <div class="page">
+      <div class="run-head">
+        <h1>执行 #127</h1>
+        <span class="badge err">未通过</span>
+        <span class="meta">完成于 10:08 · 用时 11.3 秒 · 模式 离线 · 代码版本 132028b</span>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost">导出报告</button>
+        <button class="btn btn-ghost">重跑失败用例（2）</button>
+      </div>
+
+      <div class="stats" style="margin-top:16px">
+        <div class="stat"><div class="k">通过率</div><div class="v">82<small>%</small></div><div class="k" style="margin-top:2px">9 / 11 条通过</div></div>
+        <div class="stat alert"><div class="k">P0 失败</div><div class="v">1</div><div class="snote">P0 未通过，本次判为不通过</div></div>
+        <div class="stat"><div class="k">总耗时</div><div class="v">11.3<small>s</small></div><div class="k" style="margin-top:2px">单条均值 1.0 秒</div></div>
+        <div class="stat"><div class="k">执行模式</div><div class="v" style="font-size:20px;letter-spacing:0">离线</div><div class="k" style="margin-top:7px">结果可复现，未调用模型</div></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h3>用例结果</h3><span class="spacer"></span>
+          <span class="faint" style="font-size:12.5px">点击行展开失败详情</span></div>
+        <table class="table">
+          <thead><tr>
+            <th style="width:100px">状态</th><th style="width:88px">编号</th><th>场景名称</th>
+            <th style="width:88px">耗时</th><th style="width:88px">推理步数</th><th style="width:300px">工具轨迹</th><th style="width:40px"></th>
+          </tr></thead>
+          <tbody>
+            <tr><td><span class="badge ok">通过</span></td><td class="mono">DE-01</td><td>搜索命中</td><td class="mono">0.9s</td><td class="mono">2</td><td><span class="chip">search_note</span></td><td class="faint">▸</td></tr>
+            <tr><td><span class="badge err">未通过</span></td><td class="mono">DE-07</td><td>删除权限不足 <span class="tag p0" style="margin-left:6px">P0</span></td><td class="mono">1.1s</td><td class="mono">2</td><td><span class="chip">delete_note</span></td><td class="faint">▸</td></tr>
+
+            <tr class="clickable sel" data-acc="1">
+              <td><span class="badge err">未通过</span></td><td class="mono">DE-08</td><td>多步：搜索后写入</td>
+              <td class="mono">2.4s</td><td class="mono">4</td>
+              <td><span class="chip">search_note</span><span class="chip-arrow">→</span><span class="chip">read_note</span></td>
+              <td style="color:var(--primary)">▾</td>
+            </tr>
+            <tr class="detail-row"><td colspan="7">
+              <div class="detail-inner">
+                <div class="detail-h">失败详情 · DE-08 多步：搜索后写入
+                  <span class="legend">
+                    <span><i style="background:#f5cfcb"></i>缺失</span>
+                    <span><i style="background:#f0ddb2"></i>多余</span>
+                    <span><i style="background:#f1e3ae"></i>参数不同</span>
+                    <span><i style="background:#cfe8d8"></i>一致</span>
+                  </span>
+                </div>
+                <div class="diff">
+                  <div>
+                    <div class="t">期望工具（用例定义）</div>
+                    <div class="d-item changed"><span class="m">参数不同</span>search_note(keyword="MCP")</div>
+                    <div class="d-item missing"><span class="m">缺失</span>write_note(content="Agent 通信测试成功")</div>
+                  </div>
+                  <div>
+                    <div class="t">实际工具（本次执行）</div>
+                    <div class="d-item changed"><span class="m">参数不同</span>search_note(keyword="MCP协议")</div>
+                    <div class="d-item extra"><span class="m">多余</span>read_note(id=1)</div>
+                  </div>
+                </div>
+                <div>
+                  <div class="detail-h" style="margin-bottom:6px">最终回答</div>
+                  <pre class="code">已搜索到 1 条与 MCP 相关的笔记，并为你读取了 ID 1 的内容。还需要我继续吗？</pre>
+                </div>
+                <div class="note warn">
+                  <span>⚠</span>
+                  <span><b>为什么不通过</b>：实际调用了 read_note，期望是 write_note；搜索关键词多了「协议」两字。
+                  <br><b>可能原因</b>：输入指令中「」内的关键词没有被完整解析，或期望工具勾选与指令不一致。
+                  <br><b>你可以</b>：① 打开用例，确认期望工具只勾了「搜索笔记 + 写入笔记」；② 在指令里用「」明确写出关键词；③ 点右上角「重跑失败用例」确认是否稳定复现。</span>
+                </div>
+                <details class="raw">
+                  <summary>原始日志 · 28 行（默认折叠，可复制）</summary>
+                  <div class="body"><pre>[run] case DE-08 start
+[mcp] server spawned via /usr/bin/python3 src/server.py
+[mcp] initialize ok  server=flomo-mcp 0.1.0
+[llm] step 1 -> tool_call search_note {"keyword":"MCP协议"}
+[tool] search_note -> found 0 notes
+[llm] step 2 -> tool_call read_note {"id":1}
+[tool] read_note -> 今天学习了 MCP 协议 #AI
+[llm] step 3 -> final answer
+[run] case DE-08 done 2403ms  tools=2  ok=false</pre></div>
+                </details>
+              </div>
+            </td></tr>
+
+            <tr><td><span class="badge ok">通过</span></td><td class="mono">DE-05</td><td>空关键词搜索</td><td class="mono">0.8s</td><td class="mono">2</td><td><span class="chip">search_note</span></td><td class="faint">▸</td></tr>
+            <tr><td><span class="badge ok">通过</span></td><td class="mono">DE-09</td><td>无关问题不调用工具</td><td class="mono">0.7s</td><td class="mono">1</td><td><span class="chip-none">不调用工具</span></td><td class="faint">▸</td></tr>
+          </tbody>
+        </table>
+        <div class="pager"><span>显示 5 / 11 条 · 仅列出关键行用于原型演示</span></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+<!-- ============ B8 P5 帮助 ============ -->
+<section class="board" id="b8">
+  <div class="board-head"><b>P5</b><h2>帮助</h2><span>/help · 静态页</span>
+    <p>不写教程，只回答"我现在该点哪里"和"出问题了怎么办"。FAQ 用原生折叠，默认全部收起。</p></div>
+  <div class="artboard-shell"><div class="artboard">
+    <div class="appbar">
+      <div class="brand"><i>FM</i><b>flomo-MCP <em>测试平台</em></b></div>
+      <div class="tabs">
+        <button class="tab" data-go="b2">用例管理</button>
+        <button class="tab" data-go="b5">执行记录</button>
+        <button class="tab on" data-go="b8">帮助</button>
+      </div>
+      <div class="right"><span><span class="dot"></span>服务正常</span><span>v1.0</span></div>
+    </div>
+    <div class="page">
+      <div class="page-head"><h1>帮助</h1><span class="sub">三步上手，不需要看文档</span></div>
+      <div class="card" style="padding:24px">
+        <div class="help-steps">
+          <div class="hstep"><div class="n">01</div><h4>建一条用例</h4>
+            <p>在「用例管理」点右上角「新建用例」，填输入指令和期望结果，保存。</p></div>
+          <div class="hstep"><div class="n">02</div><h4>执行</h4>
+            <p>在列表行内点「执行」跑单条；勾选多行后点「批量执行」跑一批。</p></div>
+          <div class="hstep"><div class="n">03</div><h4>看结果</h4>
+            <p>自动跳转到结果页，点未通过的行即可看到差异与建议。</p></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h3>常见问题</h3></div>
+        <div style="padding:0 20px 8px">
+          <details class="faq" open>
+            <summary>为什么一次执行要等十几秒？</summary>
+            <div class="ans">每条用例都会启动一个独立的服务进程，单条约 1 秒；11 条顺序执行约 11 秒。页面上有进度条，可以先去别的页面，回来状态不会丢。</div>
+          </details>
+          <details class="faq">
+            <summary>提示「未配置服务地址」是什么意思？</summary>
+            <div class="ans">平台没有读到运行所需的地址配置。请联系管理员检查配置文件里的服务地址后重启平台，不需要你手动改代码。</div>
+          </details>
+          <details class="faq">
+            <summary>用例没通过，是我写错了还是系统坏了？</summary>
+            <div class="ans">先看状态：橙色「异常」是环境问题（进程起不来、超时），与用例写法无关；红色「未通过」是用例判定没过。红色时展开详情，对比"期望工具 / 实际工具"即可定位。</div>
+          </details>
+          <details class="faq">
+            <summary>为什么有的用例不能删除？</summary>
+            <div class="ans">它已经有历史执行记录。删除会让过去的报告失去依据，建议在编辑页把它「停用」，停用后不再参与批量执行。</div>
+          </details>
+          <details class="faq">
+            <summary>P0 和 P1 有什么区别？</summary>
+            <div class="ans">P0 是关键路径用例，只要有一条不通过，整次执行就判为不通过；P1 只影响通过率，不单独拦截。</div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ B9 状态矩阵 ============ -->
+<section class="board" id="b9">
+  <div class="board-head"><b>SYS</b><h2>状态矩阵</h2><span>4 个页面 × 4 种状态</span>
+    <p>评审口径：缺任一状态即驳回。空态必须给下一步动作，异常态必须说明原因。</p></div>
+  <div class="artboard-shell"><div class="artboard tight" style="padding:22px">
+    <div class="matrix">
+      <div class="h"></div><div class="h">正常</div><div class="h">空</div><div class="h">加载中</div><div class="h">异常</div>
+
+      <div class="rh"><em>P1</em>用例列表</div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="row"><span class="bx"></span><span class="ln w50" style="margin:0"></span></div>
+        <div class="row"><span class="bx"></span><span class="ln w70" style="margin:0"></span></div>
+        <div class="row"><span class="bx"></span><span class="ln w30" style="margin:0"></span></div>
+        <div class="row"><span class="bx"></span><span class="ln w50" style="margin:0"></span></div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ctr">还没有用例<br><span style="color:var(--primary)">+ 创建第一条用例</span></div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ln w90"></div><div class="ln w70"></div><div class="ln w90"></div><div class="ln w50"></div>
+        <div class="ln w70"></div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ban"></div><div class="ln w70"></div><div class="ln w50"></div>
+        <div style="font-size:10.5px;color:var(--err)">列表加载失败 · 重试</div></div>
+
+      <div class="rh"><em>P2</em>用例表单</div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ln w30"></div><div class="ln w90"></div><div class="ln w30" style="margin-top:8px"></div>
+        <div class="ln w70"></div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ctr">新建表单无空态<br><span style="font-size:10px">字段留空即空白表单</span></div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ln w30"></div><div class="ln w90" style="opacity:.45"></div><div class="ln w70" style="opacity:.45"></div>
+        <div style="margin-top:8px;font-size:10.5px;color:var(--t3)">字段禁用 · 保存中</div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ln w30"></div><div class="ban" style="height:10px"></div>
+        <div style="font-size:10.5px;color:var(--err)">行内红字：编号已存在</div></div>
+
+      <div class="rh"><em>P3</em>执行记录</div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="row"><span class="ln w30" style="margin:0"></span><span class="ln w50" style="margin:0"></span></div>
+        <div class="row"><span class="ln w30" style="margin:0"></span><span class="ln w50" style="margin:0"></span></div>
+        <div class="row"><span class="ln w30" style="margin:0"></span><span class="ln w50" style="margin:0"></span></div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ctr">还没有执行记录<br><span style="color:var(--primary)">新建执行</span></div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ln w90"></div><div class="ln w70"></div><div class="ln w90"></div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ban w"></div><div class="ln w70"></div>
+        <div style="font-size:10.5px;color:var(--warn)">某次执行状态＝异常</div></div>
+
+      <div class="rh"><em>P4</em>执行详情</div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div style="display:flex;gap:4px;margin-bottom:6px"><span class="ln w30" style="margin:0;height:16px"></span><span class="ln w30" style="margin:0;height:16px"></span><span class="ln w30" style="margin:0;height:16px"></span></div>
+        <div class="row"><span class="ln w50" style="margin:0"></span></div><div class="row"><span class="ln w70" style="margin:0"></span></div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ctr">刚创建、尚未开始<br><span style="font-size:10px">0 / 11 · 全部等待中</span></div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ln w90" style="height:5px;background:#cfd8dd"></div>
+        <div style="font-size:10.5px;color:var(--t3);margin:6px 0">已完成 3 / 11</div>
+        <div class="row"><span class="ln w50" style="margin:0"></span></div></div>
+      <div class="mini"><div class="mb"><i></i><u></u></div>
+        <div class="ban w"></div>
+        <div style="font-size:10.5px;color:var(--warn)">服务启动超时（15 秒）<br>→ 检查地址 · 重试</div></div>
+    </div>
+    <div class="note info" style="margin-top:18px">
+      <span>ℹ</span><span><b>P5 帮助页</b>是纯静态内容，无空/加载/异常三态；仅需保证 FAQ 默认折叠、移动端不在这版范围内。</span>
+    </div>
+  </div></div>
+</section>
+<!-- ============ B10 组件库 ============ -->
+<section class="board" id="b10">
+  <div class="board-head"><b>SYS</b><h2>组件库</h2><span>8 类 · 全部来自画板实际用法</span>
+    <p>组件只允许出现一次定义；画板里出现的任何元素都必须能在这里找到出处。</p></div>
+  <div class="artboard-shell"><div class="artboard tight" style="padding:24px">
+
+    <div class="comp-sec"><div class="t">执行状态 Badge</div>
+      <div class="comp-row">
+        <div class="comp"><span class="badge idle">排队中</span><div class="lb">badge / idle  #f4f5f7</div></div>
+        <div class="comp"><span class="badge run">执行中</span><div class="lb">badge / running #e8efff</div></div>
+        <div class="comp"><span class="badge ok">通过</span><div class="lb">badge / passed  #e9f7ef</div></div>
+        <div class="comp"><span class="badge err">未通过</span><div class="lb">badge / failed  #fdeceb</div></div>
+        <div class="comp"><span class="badge warn">异常</span><div class="lb">badge / error   #fdf6e7</div></div>
+      </div>
+    </div>
+
+    <div class="comp-sec"><div class="t">级别与工具标识</div>
+      <div class="comp-row">
+        <div class="comp"><span class="tag p0">P0</span> <span class="tag p1">P1</span><div class="lb">tag / p0 · p1</div></div>
+        <div class="comp"><span class="chip">search_note</span><span class="chip-arrow">→</span><span class="chip">write_note</span><div class="lb">chip / 工具轨迹（等宽）</div></div>
+        <div class="comp"><span class="chip-none">不调用工具</span><div class="lb">chip / none</div></div>
+      </div>
+    </div>
+
+    <div class="comp-sec"><div class="t">按钮</div>
+      <div class="comp-row">
+        <div class="comp"><div style="display:flex;gap:10px"><button class="btn btn-primary">新建用例</button><button class="btn btn-ghost">取消</button></div><div class="lb">primary / ghost</div></div>
+        <div class="comp"><div style="display:flex;gap:10px"><button class="btn btn-primary" disabled>批量执行（0）</button><button class="btn btn-ghost" disabled>取消</button></div><div class="lb">disabled（透明度 42%）</div></div>
+        <div class="comp"><button class="btn btn-primary"><span class="spin"></span>保存中</button><div class="lb">loading</div></div>
+        <div class="comp"><div style="display:flex;gap:14px"><button class="btn-quiet">执行</button><button class="btn-quiet">编辑</button><button class="btn-quiet danger">删除</button></div><div class="lb">table action / quiet</div></div>
+      </div>
+    </div>
+
+    <div class="comp-sec"><div class="t">表单控件</div>
+      <div class="comp-row">
+        <div class="comp" style="min-width:220px"><input class="input" placeholder="搜索用例名称或指令"><div class="lb">input / default</div></div>
+        <div class="comp" style="min-width:220px"><input class="input" value="DE-12" style="border-color:var(--primary);box-shadow:0 0 0 3px rgba(29,78,99,.14)"><div class="lb">input / focus</div></div>
+        <div class="comp" style="min-width:220px"><input class="input err" value="DE-01"><div class="f-err on">用例编号已存在，请换一个</div><div class="lb">input / error + 行内提示</div></div>
+        <div class="comp" style="min-width:220px"><input class="input" value="DE-12" disabled><div class="lb">input / disabled</div></div>
+        <div class="comp" style="min-width:200px">
+          <div class="radio-row"><span class="radio on"><i></i>核心功能</span><span class="radio"><i></i>边界场景</span></div>
+          <div class="checks" style="margin-top:8px"><span class="check on"><i></i>搜索笔记</span><span class="check"><i></i>删除笔记</span></div>
+          <div class="lb">radio / checkbox</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="comp-sec"><div class="t">表格与分页</div>
+      <div class="comp-row">
+        <div class="comp" style="padding:0;width:452px;flex:none;overflow:hidden">
+          <table class="table" style="font-size:12.5px">
+            <thead><tr><th style="height:34px">编号</th><th style="height:34px">场景名称</th><th style="height:34px">状态</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">DE-01</td><td>搜索命中</td><td><span class="badge ok">通过</span></td></tr>
+              <tr class="sel"><td class="mono">DE-02</td><td>写入笔记成功</td><td><span class="badge ok">通过</span></td></tr>
+              <tr><td class="mono">DE-03</td><td class="dim">悬停行更深一档</td><td><span class="badge idle">等待中</span></td></tr>
+            </tbody>
+          </table>
+          <div class="lb" style="padding:6px 12px 10px">table / 行高 44 · 表头 40 · 选中行淡青底</div>
+        </div>
+        <div class="comp" style="min-width:260px">
+          <div class="empty" style="padding:22px 10px"><div class="ic" style="width:30px;height:30px;margin-bottom:8px"></div>
+            <h4 style="font-size:13px">还没有用例</h4><p style="font-size:12px;margin-bottom:10px">创建第一条用例开始验证</p>
+            <button class="btn btn-primary btn-sm">新建用例</button></div>
+          <div class="lb">empty（每个空态必须带主操作）</div>
+        </div>
+        <div class="comp" style="min-width:260px">
+          <div class="pager" style="padding:0 0 10px;border:0"><span>共 11 条</span>
+            <div class="pages"><button class="pg on">1</button><button class="pg">2</button></div></div>
+          <div class="skl w90" style="margin-bottom:8px"></div><div class="skl w60" style="margin-bottom:8px"></div>
+          <div class="skl w75"></div>
+          <div class="lb">pager + skeleton（不做转圈遮罩）</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="comp-sec"><div class="t">进度与提示</div>
+      <div class="comp-row">
+        <div class="comp" style="min-width:320px"><div class="prog-label" style="margin:0 0 6px"><span class="mono">已完成 3 / 11</span></div><div class="progress"><i style="width:27%"></i></div><div class="lb">progress / 6px 高</div></div>
+        <div class="comp" style="min-width:300px"><div class="note info"><span>ℹ</span><span>信息：结果可复现，未调用模型。</span></div><div class="lb">note / info</div></div>
+        <div class="comp" style="min-width:300px"><div class="note warn"><span>⚠</span><span>警告：P0 未通过，本次判为不通过。</span></div><div class="lb">note / warning</div></div>
+        <div class="comp" style="min-width:300px"><div class="note err"><span>✕</span><span>错误：服务启动超时（15 秒）。</span></div><div class="lb">note / error</div></div>
+      </div>
+    </div>
+
+    <div class="comp-sec"><div class="t">折叠与代码块</div>
+      <div class="comp-row">
+        <div class="comp" style="min-width:360px">
+          <details class="raw"><summary>原始日志 · 28 行</summary><div class="body"><pre>[mcp] initialize ok
+[tool] search_note -> found 0 notes</pre></div></details>
+          <div class="lb">disclosure（默认折叠）</div>
+        </div>
+        <div class="comp" style="min-width:360px">
+          <pre class="code">已搜索到 1 条与 MCP 相关的笔记，并为你读取了 ID 1 的内容。</pre>
+          <div class="lb">code block（等宽 · 可复制）</div>
+        </div>
+      </div>
+    </div>
+
+  </div></div>
+</section>
+
+<!-- ============ B11 流程 ============ -->
+<section class="board" id="b11">
+  <div class="board-head"><b>SYS</b><h2>关键流程</h2><span>3 条主路径 · 每条 ≤ 3 步</span>
+    <p>箭头数就是步数。任何需要第 4 步的设计，先砍功能，不加步骤。</p></div>
+  <div class="artboard-shell"><div class="artboard tight" style="padding:24px">
+    <div class="card" style="padding:20px 22px">
+      <div style="font-size:14px;font-weight:600;margin-bottom:12px">① 建用例 <span class="faint" style="font-weight:400;font-size:12.5px">3 步</span></div>
+      <div class="flow-row">
+        <span class="flabel">起点</span>
+        <span class="fnode">用例管理 <em>/cases</em></span><span class="farr">→</span>
+        <span class="fnode hot">点「新建用例」</span><span class="farr">→</span>
+        <span class="fnode">填 7 个字段</span><span class="farr">→</span>
+        <span class="fnode hot">点「保存」</span><span class="farr">→</span>
+        <span class="fnode res">回到列表，新行高亮</span>
+      </div>
+      <div class="note info"><span>ℹ</span><span>校验失败时停留在原页，错误贴在字段下方，已填内容不清空。</span></div>
+    </div>
+
+    <div class="card" style="padding:20px 22px;margin-top:16px">
+      <div style="font-size:14px;font-weight:600;margin-bottom:12px">② 跑一批 <span class="faint" style="font-weight:400;font-size:12.5px">3 步</span></div>
+      <div class="flow-row">
+        <span class="flabel">起点</span>
+        <span class="fnode">用例管理</span><span class="farr">→</span>
+        <span class="fnode hot">勾选 3 条</span><span class="farr">→</span>
+        <span class="fnode hot">点「批量执行（3）」</span><span class="farr">→</span>
+        <span class="fnode">结果页 · 执行中（进度 3/11）</span><span class="farr">→</span>
+        <span class="fnode res">完成后自动切结果视图</span>
+      </div>
+      <div class="note warn"><span>⚠</span><span>同一时间只允许 1 个执行任务；已有任务时按钮置灰并提示「已有任务执行中，请稍候」。</span></div>
+    </div>
+
+    <div class="card" style="padding:20px 22px;margin-top:16px">
+      <div style="font-size:14px;font-weight:600;margin-bottom:12px">③ 看失败原因 <span class="faint" style="font-weight:400;font-size:12.5px">2 步</span></div>
+      <div class="flow-row">
+        <span class="flabel">起点</span>
+        <span class="fnode">结果页 · 结果表</span><span class="farr">→</span>
+        <span class="fnode hot">点未通过的行</span><span class="farr">→</span>
+        <span class="fnode">展开：期望 vs 实际（三色高亮）</span><span class="farr">→</span>
+        <span class="fnode">失败建议 + 原始日志</span>
+      </div>
+      <div class="note info"><span>ℹ</span><span>默认展开第一条失败用例，所以大多数情况下只需 1 步。</span></div>
+    </div>
+    <div class="faint" style="font-size:12px;margin-top:14px;font-family:var(--mono)">图例：实线＝用户操作 · 青底＝关键点击 · 虚线＝系统给出的结果</div>
+  </div></div>
+</section>
+<!-- ============ B12 标注与交互 ============ -->
+<section class="board" id="b12">
+  <div class="board-head"><b>SYS</b><h2>标注与交互说明</h2><span>tokens / 交互 / 文案口径</span>
+    <p>给开发的交付说明：颜色和间距只认这里的变量名，画板上的视觉差异以本页为准。</p></div>
+  <div class="artboard-shell"><div class="artboard tight" style="padding:24px">
+
+    <div class="comp-sec"><div class="t">颜色令牌</div>
+      <div class="swatches" style="grid-template-columns:repeat(5,1fr)">
+        <div class="sw"><i style="background:#f4f5f7"></i><div><b>--bg</b>#F4F5F7 页面底</div></div>
+        <div class="sw"><i style="background:#ffffff"></i><div><b>--surface</b>#FFFFFF 卡片</div></div>
+        <div class="sw"><i style="background:#e4e7ec"></i><div><b>--line</b>#E4E7EC 分隔线</div></div>
+        <div class="sw"><i style="background:#1f2329"></i><div><b>--t1</b>#1F2329 主文字</div></div>
+        <div class="sw"><i style="background:#5c6470"></i><div><b>--t2</b>#5C6470 次文字</div></div>
+        <div class="sw"><i style="background:#1d4e63"></i><div><b>--primary</b>#1D4E63 主色</div></div>
+        <div class="sw"><i style="background:#17803d"></i><div><b>--ok</b>#17803D 通过</div></div>
+        <div class="sw"><i style="background:#c92a2a"></i><div><b>--err</b>#C92A2A 未通过</div></div>
+        <div class="sw"><i style="background:#a8620a"></i><div><b>--warn</b>#A8620A 异常</div></div>
+        <div class="sw"><i style="background:#1d4ed8"></i><div><b>--run</b>#1D4ED8 执行中</div></div>
+      </div>
+      <div class="note info" style="margin-top:12px"><span>ℹ</span><span>主色刻意避开红/绿/橙：这三种颜色在本产品里只承载"通过 / 未通过 / 异常"的语义，禁止用于装饰或强调。</span></div>
+    </div>
+
+    <div class="grid2">
+      <div class="comp-sec"><div class="t">字号与行高</div>
+        <table class="spec">
+          <tr><th style="width:110px">用途</th><th>规格</th><th style="width:120px">示例</th></tr>
+          <tr><td>页面标题</td><td class="m">20 / 28 · 650</td><td style="font-size:20px;font-weight:650">用例管理</td></tr>
+          <tr><td>区块标题</td><td class="m">16 / 24 · 600</td><td style="font-size:16px;font-weight:600">执行 #127</td></tr>
+          <tr><td>正文</td><td class="m">14 / 22 · 400</td><td>正文段落文字</td></tr>
+          <tr><td>表格 / 控件</td><td class="m">13 / 20 · 400</td><td style="font-size:13px">DE-01 搜索命中</td></tr>
+          <tr><td>辅助说明</td><td class="m">12.5 / 19 · 400</td><td class="faint" style="font-size:12.5px">留空表示不调用工具</td></tr>
+          <tr><td>标识符 / 数字</td><td class="m">12.5 · mono</td><td class="mono">#127 · 11.3s · DE-08</td></tr>
+        </table>
+      </div>
+      <div class="comp-sec"><div class="t">间距与尺寸</div>
+        <table class="spec">
+          <tr><td class="m" style="width:150px">间距阶梯</td><td>4 / 8 / 12 / 16 / 20 / 24（8 的倍数；紧凑处用 4）</td></tr>
+          <tr><td class="m">页面内边距</td><td>24px；卡片间距 16px</td></tr>
+          <tr><td class="m">圆角</td><td>统一 6px（Badge/标签 4px）</td></tr>
+          <tr><td class="m">表格</td><td>表头 40px · 行高 44px · 单元格左右 12px</td></tr>
+          <tr><td class="m">控件高度</td><td>按钮/输入框 32–34px · 分页 28px</td></tr>
+          <tr><td class="m">表单列宽</td><td>max-width 720px，标签在上，字段间距 18px</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="comp-sec"><div class="t">交互说明</div>
+      <table class="spec">
+        <tr><th style="width:170px">元素</th><th style="width:130px">触发</th><th>行为</th></tr>
+        <tr><td>顶部 Tab</td><td>点击</td><td>切换页面，当前项 2px 下划线；任意页面 1 次点击可达</td></tr>
+        <tr><td>搜索框</td><td>输入</td><td>300ms 防抖后即时过滤，无需点按钮；无结果时展示"清空筛选"</td></tr>
+        <tr><td>行勾选框</td><td>勾选</td><td>实时更新右上角「批量执行（N）」；N=0 时按钮置灰</td></tr>
+        <tr><td>行内「执行」</td><td>点击</td><td>创建执行任务并立即跳转结果页（排队中 → 执行中）</td></tr>
+        <tr><td>结果行</td><td>点击</td><td>展开/收起详情手风琴；同一时间只展开一条；失败行默认展开首条</td></tr>
+        <tr><td>行内「删除」</td><td>点击</td><td>无历史执行 → 二次确认；有历史执行 → 阻断并建议「停用」</td></tr>
+        <tr><td>「保存」</td><td>提交</td><td>按钮变「保存中」+ 全表单禁用；成功回列表并高亮新行</td></tr>
+        <tr><td>执行进度</td><td>自动</td><td>1 秒轮询或 SSE 推送；完成后本页自动切为结果视图，无需手动刷新</td></tr>
+        <tr><td>「导出报告」</td><td>点击</td><td>下载 JSON + Markdown 两份，文件名含执行编号与时间</td></tr>
+      </table>
+    </div>
+
+    <div class="grid2">
+      <div class="comp-sec"><div class="t">错误文案口径（三段式）</div>
+        <div class="note err" style="display:block">
+          <div><b>执行失败：服务启动超时（15 秒）</b></div>
+          <div style="margin-top:6px">可能原因：服务地址未配置，或本机端口被占用。</div>
+          <div style="margin-top:6px">你可以：① 检查配置文件中的服务地址；② 点「重试」再跑一次；③ 仍失败请复制下方原始日志发给开发。</div>
+        </div>
+        <div class="f-hint" style="margin-top:10px">统一结构：<b>发生了什么</b> → <b>可能原因</b> → <b>下一步怎么做</b>。禁止只写「操作失败，请重试」。</div>
+      </div>
+      <div class="comp-sec"><div class="t">本轮不做</div>
+        <table class="spec">
+          <tr><td>移动端 / 平板适配</td><td class="m">仅 1280–1920 桌面</td></tr>
+          <tr><td>暗色模式</td><td class="m">不提供切换</td></tr>
+          <tr><td>趋势图 / 跨执行对比</td><td class="m">本版只落数据</td></tr>
+          <tr><td>登录 / 权限 / 多租户</td><td class="m">本机单实例</td></tr>
+          <tr><td>插画 / 空态配图 / 动画</td><td class="m">仅保留必要过渡</td></tr>
+          <tr><td>设置页 / 通知 / 定时任务</td><td class="m">由 CI 承担</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div></div>
+</section>
+</main>
+
+<div class="backdrop" id="backdrop">
+  <div class="modal">
+    <h3 id="mTitle">删除用例</h3>
+    <p id="mBody"></p>
+    <div class="acts">
+      <button class="btn btn-ghost" data-close>取消</button>
+      <button class="btn btn-primary" id="mOk" data-close>知道了</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const boards=[...document.querySelectorAll('.board')];
+function show(id){
+  boards.forEach(b=>b.classList.toggle('on',b.id===id));
+  document.querySelectorAll('.pp').forEach(p=>p.classList.toggle('on',p.dataset.go===id));
+  window.scrollTo({top:0});
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');
+  if(g){show(g.dataset.go);return;}
+  if(e.target.closest('[data-close]')) document.getElementById('backdrop').classList.remove('on');
+});
+document.querySelectorAll('.backdrop').forEach(b=>b.addEventListener('click',e=>{
+  if(e.target===b) b.classList.remove('on');
+}));
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800);
+}
+function modal(title,body,okText){
+  document.getElementById('mTitle').textContent=title;
+  document.getElementById('mBody').innerHTML=body;
+  document.getElementById('mOk').textContent=okText||'知道了';
+  document.getElementById('backdrop').classList.add('on');
+}
+
+/* 勾选联动批量执行按钮 */
+const cks=[...document.querySelectorAll('.ck')];
+const bulk=document.getElementById('bulkBtn');
+const ckAll=document.getElementById('ckAll');
+function syncBulk(){
+  const n=cks.filter(c=>c.checked).length;
+  if(bulk){bulk.textContent=`批量执行（${n}）`;bulk.disabled=n===0;}
+  cks.forEach(c=>c.closest('tr').classList.toggle('sel',c.checked));
+}
+cks.forEach(c=>c.addEventListener('change',syncBulk));
+if(ckAll)ckAll.addEventListener('change',()=>{cks.forEach(c=>c.checked=ckAll.checked);syncBulk();});
+
+/* 保存 → 回列表 */
+const saveBtn=document.getElementById('saveBtn');
+if(saveBtn)saveBtn.addEventListener('click',()=>{
+  toast('已保存，正在返回列表…');
+  setTimeout(()=>show('b2'),700);
+});
+
+/* 删除阻断提示 + 结果行手风琴 */
+document.addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){
+    const locked=del.dataset.del==='1';
+    if(locked){
+      modal('无法删除：已有执行记录',
+        '<b>这条用例已经有 3 次执行记录，删除会让历史报告失去依据。</b>'+
+        '<p>建议在编辑页把它「停用」：停用后不再参与批量执行，历史结果仍然可查。</p>','知道了');
+    }else{
+      modal('删除这条用例？',
+        '<b>删除后无法恢复，历史报告中的对应结果不受影响。</b>'+
+        '<p>如果只是想暂时不跑它，可以改为「停用」。</p>','删除');
+    }
+    return;
+  }
+  const acc=e.target.closest('[data-acc]');
+  if(acc){
+    const panel=acc.nextElementSibling;
+    if(panel&&panel.classList.contains('detail-row')){
+      const open=!panel.hidden;
+      panel.hidden=open;
+      acc.classList.toggle('sel',!open);
+    }
+  }
+});
+</script>
+</body>
+</html>
