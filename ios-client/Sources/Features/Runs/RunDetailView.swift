@@ -89,12 +89,17 @@ struct RunDetailView: View {
                     Spacer(minLength: 0)
                     statusBadge(progress)
                 }
+                // 拆成两个数字朗读会变成"3"「斜杠 12」，语义全丢
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("已完成 \(progress.done) 条，共 \(progress.total) 条")
 
                 ProgressView(
                     value: Double(progress.done),
                     total: Double(max(progress.total, 1))
                 )
                 .tint(progress.finished ? Theme.ink : Theme.running)
+                .accessibilityLabel("执行进度")
+                .accessibilityValue("\(progress.done) / \(progress.total)")
 
                 if !progress.finished, let current = progress.current {
                     Text("正在执行：\(current.name)")
@@ -257,6 +262,19 @@ struct RunDetailView: View {
             }
         }
         .padding(.vertical, 4)
+        // 一行读成一句话，否则 VoiceOver 会把它拆成编号、名称、状态、耗时四段
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(resultAccessibilityLabel(item))
+    }
+
+    /// 例如「DE-05 搜索命中 · 多关键词，未通过，2.6 秒，缺少 1 个工具」
+    private func resultAccessibilityLabel(_ item: RunResults.RunResultItem) -> String {
+        var parts = ["\(item.caseID) \(item.name)", statusText(item.status)]
+        if let latency = item.latencyMS {
+            parts.append(secondsText(latency))
+        }
+        parts.append(contentsOf: item.kindLabels)
+        return parts.joined(separator: "，")
     }
 
     private func secondsText(_ milliseconds: Int?) -> String {
@@ -301,6 +319,7 @@ struct RunDetailView: View {
                 .foregroundStyle(color)
                 .monospacedDigit()
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func statusBadge(_ progress: RunProgress) -> some View {

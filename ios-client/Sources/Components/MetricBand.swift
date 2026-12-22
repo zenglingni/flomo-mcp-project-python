@@ -41,6 +41,7 @@ struct MetricBand: View {
                     .font(.caption)
                     .foregroundStyle(Theme.fail)
                     .padding(.leading, 2)
+                    .accessibilityLabel("结论：\(note)")
             }
         }
     }
@@ -68,6 +69,11 @@ struct MetricBand: View {
                     .padding(.vertical, 2)
             }
         }
+        // 朗读成一个整体：「通过率 92%」。逐字读"通""过""率"和"9""2"毫无意义，
+        // 异常格再补一句提示，让看不见颜色的人也知道该关注
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(metric.title) \(metric.value)")
+        .accessibilityValue(metric.isAlert ? "需要关注" : "")
     }
 }
 

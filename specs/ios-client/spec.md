@@ -72,6 +72,7 @@ sources:
 | T2.2 | 真实模式确认面板 | `Features/Cases/ModeConfirmSheet.swift`、`CaseListModel.swift`、`CaseListView.swift` | T4.0 | 单测（离线不弹 / 余额拦截 / 模式进请求体）+ 手工 |
 | T4.1 | 深色模式与 Dynamic Type | `Core/Theme.swift`、`Components/FilterPill.swift`、`MetricBand.swift`、`CaseRowView.swift`、`CaseListView.swift` | T2.2 | `xcrun simctl ui <udid> appearance dark` 截图 + `content_size extra-extra-extra-large` 截图 |
 | T4.3 | UI 测试与手工可用性 | `Core/UITestMode.swift`、`UITests/CoreFlowsUITests.swift`、`project.yml`、`Scripts/test.sh` | T4.1 | `bash Scripts/test.sh all`（61 单测 + 6 UI 用例） |
+| T4.2 | 无障碍标签 | `Components/MetricBand.swift`、`DiffSection.swift`、`FilterPill.swift`、`CaseRowView.swift`、`RunListView.swift`、`RunDetailView.swift` | T4.3 | `bash Scripts/test.sh all`（不回归）+ VoiceOver 人工走查 |
 | T3.1 | 结果接口与指标带 | `Core/Models.swift`、`RunDetailModel.swift`、`Components/MetricBand.swift` | T2.3 | `xcodebuild test -only-testing:FlomoTestTests/ModelsTests` + 对照 P4-B |
 | T3.2 | 环境异常态 | `RunDetailView.swift`、`Components/HintBanner.swift` | T3.1 | 余额为 0 或 fixture 复现（A6） |
 | T3.3 | 用例结果详情页 | `Features/Result/CaseResultView.swift`、`Components/DiffSection.swift` | T3.1 | 手工比对 P5；五种 `kind` 各有样例 |
@@ -144,6 +145,8 @@ sources:
 | 2026-12-22 | T4.1 | `bash Scripts/test.sh` | Executed 61 tests, 2 skipped, 0 failures（字号/配色改动无回归） | 通过 |
 | 2026-12-22 | T4.3 | `xcodebuild test -only-testing:FlomoTestUITests` | 6 条 UI 用例首轮全绿（列表渲染 / 离线执行进进度页 / 真实模式弹确认面板 / 执行记录进详情 / 空态 / 连接失败给重试） | 通过 |
 | 2026-12-22 | T4.3 | `bash Scripts/test.sh all` | 61 单测（2 skipped）+ 6 UI，0 failures | 通过（CI 口径） |
+| 2026-12-22 | T4.2 | `bash Scripts/test.sh all` | 加无障碍标签后全套不回归：61 单测 + 6 UI，0 failures | 通过 |
+| 2026-12-22 | T4.2 | VoiceOver 走查三条主路径 | 未执行 | **待人工**：需要人在模拟器/真机上开 VoiceOver 逐项听，无法脚本化（见偏差表） |
 
 ## 6. 偏差与决策
 
@@ -214,3 +217,5 @@ sources:
 | 2026-12-22 | 视图层无测试标识 | 加 `case-row-<id>` / `select-mode-toggle` / `submit-run` / `confirm-start` / `confirm-use-offline` 五个 identifier | 按文案匹配会在改文案时静默失效；编号类标识符与业务数据一一对应，失败时也更容易定位 |
 | 2026-12-22 | DoD 另含"手工可用性测试 3 人 × 3 任务 ≥80%" | 本轮未做 | 需要真人参与，无法由我执行；已保留在 spec 里作为上线前人工项 |
 | 2026-12-22 | `Scripts/test.sh` 只跑单测 | 改为一参数三档：`all`（默认）/ `unit` / `ui` | CI 与开发时的需求不同：改一行视图只想跑 5 秒单测，验收才需要 50 秒全量 |
+| 2026-12-22 | T4.2 验收靠 VoiceOver 走查 | 标签已补齐，走查未执行 | 走查必须真人开 VoiceOver 逐项听，无法脚本化；已按"看不见颜色也能听懂"的标准补到关键元素（指标带四格、期望工具缺失态、轨迹步骤、差异行、进度数字、列表行） |
+| 2026-12-22 | 无障碍只加 `accessibilityLabel` | 同时补 `accessibilityValue` 与 `accessibilityHint`，并对多字段行用 `accessibilityElement(children: .ignore)` 合并 | 合并前 VoiceOver 会把"3 / 12"读成"三 斜杠 十二"；`Value` 用来表达状态（已启用/已停用/需要关注），`Hint` 表达"点两下会发生什么" |

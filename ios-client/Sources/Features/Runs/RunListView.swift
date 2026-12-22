@@ -103,6 +103,23 @@ struct RunListView: View {
             }
         }
         .padding(.vertical, 6)
+        // 读成一整句："#27，未通过，离线，通过 0 条共 11 条，耗时 11.3 秒"
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(rowAccessibilityLabel(run))
+    }
+
+    private func rowAccessibilityLabel(_ run: RunSummary) -> String {
+        var parts = ["#\(run.id)", statusText(run.status), run.mode == "real" ? "真实模式" : "离线"]
+        parts.append("通过 \(run.passed) 条，共 \(run.total) 条")
+        if !run.finished {
+            parts.append("进行中")
+        } else if let rate = run.passRate {
+            parts.append("通过率 \(rate)%")
+        }
+        if let elapsed = run.elapsedMS {
+            parts.append(String(format: "耗时 %.1f 秒", Double(elapsed) / 1000))
+        }
+        return parts.joined(separator: "，")
     }
 
     /// 副标题：时间 · 模式 · 耗时。时间缺失说明还在排队，写"排队中"而不是空白

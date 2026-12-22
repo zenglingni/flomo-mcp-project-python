@@ -59,6 +59,8 @@ struct CaseRowView: View {
         .frame(minHeight: 72)
         // 合成一个元素朗读，否则一行会被拆成 6 段，VoiceOver 逐条滑过去效率极低
         .accessibilityElement(children: .combine)
+        // 停用状态不能只靠圆点颜色表达
+        .accessibilityValue(item.enabled ? "" : "已停用，不可执行")
         // UI 测试靠编号定位行，比按文案匹配稳定
         .accessibilityIdentifier("case-row-\(item.id)")
     }

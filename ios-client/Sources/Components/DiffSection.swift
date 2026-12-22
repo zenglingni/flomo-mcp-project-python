@@ -96,6 +96,11 @@ struct DiffSection: View {
             case nil: EmptyView()
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "第 \(index) 步，\(displayName(step.tool))"
+                + (step.ok == false ? "，失败" : (step.ok == true ? "，成功" : ""))
+        )
     }
 
     private func diffRow(_ diff: RunResults.RunDiff) -> some View {
@@ -116,6 +121,9 @@ struct DiffSection: View {
                 .font(.footnote)
             Spacer(minLength: 0)
         }
+        // 徽标 + 描述读成一句：「缺失，期望调用 删除笔记，实际没有」
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label)，\(describe(diff: diff, tool: tool))")
     }
 
     private func describe(diff: RunResults.RunDiff, tool: String) -> String {
@@ -151,5 +159,8 @@ private struct ToolChip: View {
             .overlay(
                 Capsule().stroke(isMissing ? Theme.fail : Theme.separator, lineWidth: 1)
             )
+            // 红描边对看不见颜色的用户没有意义，必须读出来
+            .accessibilityLabel("期望工具 \(CaseBrief.toolLabels[name] ?? name)")
+            .accessibilityValue(isMissing ? "缺失" : "")
     }
 }

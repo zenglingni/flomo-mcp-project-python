@@ -39,6 +39,10 @@ struct FilterPill: View {
             }
             .buttonStyle(.plain)
             .disabled(onTap == nil)
+            // 「类别」本身不说明状态，补一句当前取值与操作，避免用户只能靠颜色判断
+            .accessibilityLabel(title)
+            .accessibilityValue(isActive ? "已启用" : "未启用")
+            .accessibilityHint(onTap == nil ? "" : (isActive ? "打开筛选面板重新选择" : "打开筛选面板"))
 
             if isActive {
                 Button {
