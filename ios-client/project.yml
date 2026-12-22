@@ -13,8 +13,10 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    CODE_SIGNING_REQUIRED: "NO"
-    CODE_SIGNING_ALLOWED: "NO"
+    # 模拟器不需要签名（避免"无开发者账号无法构建"）；真机必须签名，否则装不上。
+    # 用 sdk 条件而不是全量关闭：全量关闭会让真机构建产出未签名包，install 直接失败。
+    "CODE_SIGNING_REQUIRED[sdk=iphonesimulator*]": "NO"
+    "CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]": "NO"
     ENABLE_USER_SCRIPT_SANDBOXING: "YES"
 
 targets:
@@ -27,6 +29,10 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.zengzini.flomotest
         PRODUCT_NAME: FlomoTest
+        # 真机签名：Team 写进工程定义，避免 regenerate 后 Xcode 里手选的 Team 丢失。
+        # 模拟器构建不受影响（settings.base 里的 sdk 条件已关闭模拟器签名）。
+        DEVELOPMENT_TEAM: 3Q7BP268VM
+        CODE_SIGN_STYLE: Automatic
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"      # 只做 iPhone，iPad 不做适配

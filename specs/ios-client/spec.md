@@ -218,4 +218,5 @@ sources:
 | 2026-12-22 | DoD 另含"手工可用性测试 3 人 × 3 任务 ≥80%" | 本轮未做 | 需要真人参与，无法由我执行；已保留在 spec 里作为上线前人工项 |
 | 2026-12-22 | `Scripts/test.sh` 只跑单测 | 改为一参数三档：`all`（默认）/ `unit` / `ui` | CI 与开发时的需求不同：改一行视图只想跑 5 秒单测，验收才需要 50 秒全量 |
 | 2026-12-22 | T4.2 验收靠 VoiceOver 走查 | 标签已补齐，走查未执行 | 走查必须真人开 VoiceOver 逐项听，无法脚本化；已按"看不见颜色也能听懂"的标准补到关键元素（指标带四格、期望工具缺失态、轨迹步骤、差异行、进度数字、列表行） |
+| 2026-12-22 | 原计划只做模拟器 | `project.yml` 签名条件改为按 SDK 区分，并写入 `DEVELOPMENT_TEAM` | 真机安装必须签名；原写法（全量 `CODE_SIGNING_ALLOWED: NO`）产出的包无法安装。Team 写进工程定义是为了 regenerate 不丢 |
 | 2026-12-22 | 无障碍只加 `accessibilityLabel` | 同时补 `accessibilityValue` 与 `accessibilityHint`，并对多字段行用 `accessibilityElement(children: .ignore)` 合并 | 合并前 VoiceOver 会把"3 / 12"读成"三 斜杠 十二"；`Value` 用来表达状态（已启用/已停用/需要关注），`Hint` 表达"点两下会发生什么" |
