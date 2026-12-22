@@ -1,0 +1,110 @@
+package com.zengzini.flomotest
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.zengzini.flomotest.ui.theme.FlomoTestTheme
+
+/**
+ * 单 Activity + Compose。
+ *
+ * 三个 Tab 各自保留返回栈（`saveState`/`restoreState`）：从执行记录点进详情、
+ * 切去用例页再切回来，应该还停在详情页——这是 Android 用户对底部导航的默认预期。
+ */
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            FlomoTestTheme {
+                RootScaffold()
+            }
+        }
+    }
+}
+
+private enum class Tab(
+    val route: String,
+    val label: String,
+    val icon: ImageVector,
+) {
+    Cases("cases", "用例", Icons.Outlined.Description),
+    Runs("runs", "执行记录", Icons.Outlined.History),
+    Settings("settings", "设置", Icons.Outlined.Settings),
+}
+
+@Composable
+private fun RootScaffold() {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                Tab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = currentRoute == tab.route,
+                        onClick = {
+                            navController.navigate(tab.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Icon(tab.icon, contentDescription = null) },
+                        label = { Text(tab.label) },
+                    )
+                }
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Tab.Cases.route,
+            modifier = Modifier.padding(innerPadding),
+        ) {
+            composable(Tab.Cases.route) { PlaceholderScreen("用例", "列表将在 M1 接入") }
+            composable(Tab.Runs.route) { PlaceholderScreen("执行记录", "记录列表将在 M2 接入") }
+            composable(Tab.Settings.route) { PlaceholderScreen("设置", "地址与连接检测将在 T0.3 接入") }
+        }
+    }
+}
+
+/** T0.1 的占位页：只验证导航与主题可用，不含业务 */
+@Composable
+private fun PlaceholderScreen(title: String, hint: String) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(
+            text = "$title · $hint",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

@@ -1,0 +1,18 @@
+#!/bin/sh
+#
+# 简化版 Gradle 启动器：只做一件事——用 wrapper jar 启动 distributionUrl 指定的 Gradle。
+# 不用官方那份 200 行的脚本：里面大半是 Windows/Cygwin 分支与颜色判断，本仓库只需要 macOS/Linux。
+# 调用方式：sh ./gradlew <任务>（不依赖文件可执行位）
+set -e
+
+APP_HOME=$(cd "$(dirname "$0")" && pwd)
+
+if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+    JAVACMD="$JAVA_HOME/bin/java"
+else
+    JAVACMD=java
+fi
+
+exec "$JAVACMD" ${DEFAULT_JVM_OPTS:-} \
+    -classpath "$APP_HOME/gradle/wrapper/gradle-wrapper.jar" \
+    org.gradle.wrapper.GradleWrapperMain "$@"

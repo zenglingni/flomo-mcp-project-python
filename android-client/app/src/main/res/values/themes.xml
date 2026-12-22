@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      只用系统主题：App 全部界面由 Compose 绘制，不需要 AppCompat/Material 的 XML 主题，
+      少一个依赖就少一处版本冲突。边到边由 enableEdgeToEdge() 在代码里打开。
+    -->
+    <style name="Theme.FlomoTest" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
