@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
 class ApiClient(
     baseUrl: String,
     private val http: OkHttpClient = sharedHttpClient,
-) {
+) : CasesApi {
     /** 去掉尾部斜杠，避免拼出 `//healthz` 这种双斜杠路径 */
     val baseUrl: String = baseUrl.trim().trimEnd('/')
 
@@ -36,6 +36,24 @@ class ApiClient(
 
     /** 存活探针，同时带回用例总数，用于设置页"检测连接" */
     suspend fun health(): HealthDto = get("/healthz", HealthDto.serializer())
+
+    override suspend fun listCases(
+        query: String,
+        category: String,
+        level: String,
+        page: Int,
+    ): CaseListPageDto = get(
+        path = buildString {
+            append("/api/cases?page=").append(page)
+            if (query.isNotBlank()) append("&q=").append(encode(query))
+            if (category.isNotBlank()) append("&category=").append(encode(category))
+            if (level.isNotBlank()) append("&level=").append(encode(level))
+        },
+        deserializer = CaseListPageDto.serializer(),
+    )
+
+    private fun encode(value: String): String =
+        java.net.URLEncoder.encode(value, "UTF-8")
 
     // ---------------------------------------------------------------- 内部实现
 

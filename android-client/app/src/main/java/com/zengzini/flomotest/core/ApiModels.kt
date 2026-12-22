@@ -1,12 +1,13 @@
 package com.zengzini.flomotest.core
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
  * 接口数据结构。
  *
- * 约定：所有字段都用 `decodeIfPresent` 的等价物（可空 + 默认值），
- * 因为服务端历史上改过字段；老客户端遇到缺字段应当降级展示，而不是整页白屏。
+ * 约定：所有字段都给默认值（等价于 iOS 端的 `decodeIfPresent`），
+ * 服务端历史上改过字段；老客户端遇到缺字段应降级展示，而不是整页白屏。
  */
 
 /** `GET /healthz` → `{"status":"ok","db":"ok","cases":11}` */
@@ -15,4 +16,26 @@ data class HealthDto(
     val status: String = "",
     val db: String = "",
     val cases: Int = 0,
+)
+
+/** 列表项。注意：刻意不回传完整 `input`（单条可达 2000 字），只给 80 字预览 */
+@Serializable
+data class CaseBriefDto(
+    val id: String = "",
+    val name: String = "",
+    val category: String = "",
+    val severity: String = "",
+    @SerialName("expected_tools") val expectedTools: List<String> = emptyList(),
+    @SerialName("input_preview") val inputPreview: String = "",
+    @SerialName("updated_at") val updatedAt: String = "",
+    val enabled: Boolean = true,
+)
+
+/** `GET /api/cases` 的分页信封 */
+@Serializable
+data class CaseListPageDto(
+    val items: List<CaseBriefDto> = emptyList(),
+    val total: Int = 0,
+    val page: Int = 1,
+    val pages: Int = 1,
 )
