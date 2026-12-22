@@ -1,0 +1,100 @@
+---
+id: android-client
+status: ready          # 范围与验收已确认（2026-12-22）；按 T 顺序施工，一次一个 T
+owner: zengzini
+updated: 2026-12-22
+sources:
+  - PRD-android-client.md §3–§6（范围/不做项/FR-1~FR-7/关键路径）、§11（M0–M4 阶段）
+  - DEV-PLAN-android-client.md §0（8 条已定决策）、§3（任务级实现要点与命令）
+  - UI-DESIGN-android-client.md §2–§4（令牌/组件/页面规格）、§8（视觉验收 V1–V10）
+  - PRD-test-platform.md §15 与 specs/api-json/spec.md（接口契约，唯一事实源，不复制）
+  - ui-prototype/ios/index.html（视觉基准，只借层级不借控件）
+---
+
+# Android 客户端（只读查用例 / 触发执行 / 看结果）规格
+
+## 1. 目标
+
+在现有的 AVD `Medium_Phone_API_37.0`（arm64-v8a）上装出可用的 debug APK，跑通「查用例 → 触发执行 → 看结果」三条主路径；数据只走已冻结的 6 个 JSON 接口，服务端与 iOS 端代码零改动。
+
+## 2. 范围
+
+**做**
+
+- 新增独立工程 `android-client/`（单模块 `:app`，Compose + Material 3，`compileSdk 37 / minSdk 26`）
+- 消费已冻结接口：`GET /healthz`、`GET /api/cases`、`GET /api/cases/{id}`、`POST /api/runs`、`GET /api/runs`、`GET /api/runs/{id}`、`GET /api/runs/{id}/results`、`GET /api/balance`
+- 三 Tab：用例（只读 + 多选执行）/ 执行记录 / 设置
+- 默认离线模式；切真实模式必须二次确认（含实时余额，余额不足直接禁主按钮）
+- 轮询：进度 1s、记录列表 2s；终态立即停；页面不可见即停（`repeatOnLifecycle`）
+- 错误一律按 `code` 分支（`insufficient_balance` / `model_key_missing` / `run_in_progress` / `case_not_found` / `empty_selection` / `invalid_mode` / `not_found`）
+- 环境异常（`status=error` 或 `summary.error != nil`）：顶部红色横幅 + 通过率/P0 失败显示「—」，**绝不显示 0%**
+- 深色主题、系统字体缩放、TalkBack 标签
+
+**不做**（不做项必须有，否则范围等于没定）
+
+- 用例增删改、复制、启停——手机端只读
+- 服务端任何改动（`src/`、`tests/`、`deepeval_test/`、`test_platform/` 一律不动）；接口字段不够用时另开 spec
+- 改动 `ios-client/`：iOS 端已交付，不因 Android 端调整
+- 登录 / 多用户 / 权限（服务端本无鉴权）
+- 上架 Google Play、release 签名、混淆、自定义图标
+- 平板 / 横屏 / 折叠屏 / 多语言
+- 离线缓存 / 断网可用 / 推送通知
+- 自定义页面转场动画（每天高频使用的工具不做等待型动效）
+
+## 3. 验收
+
+| # | 验收项 | 判定方式（可直接执行） |
+|---|---|---|
+| A1 | 空壳可构建、可启动，三 Tab 可切换无崩溃 | `cd android-client && ./gradlew :app:assembleDebug` → `BUILD SUCCESSFUL`；`bash Scripts/install.sh` 后 `adb shell am start -W -n com.zengzini.flomotest/.MainActivity` 的 `TotalTime` 有值 |
+| A2 | 设置页连通真实后端 | 根目录 `.venv/bin/python -m test_platform --port 8080` 运行中，点「测试连接」显示「已连接 · N 条用例」，N == `/healthz` 返回的 `cases`；地址改成错误端口后显示失败并给三类原因 |
+| A3 | 列表与筛选字段正确 | 列表页「共 N 条」与 `curl -s 'http://127.0.0.1:8080/api/cases?page=1&page_size=50'` 的 `total` 一致；类别=边界场景 + 级别=P1 组合筛选后仍一致；进入详情无编辑入口 |
+| A4 | 触发执行成功 | 选 1 条离线执行 → `adb logcat` 或服务端日志显示 `POST /api/runs` 返回 **201**，进度页每秒刷新直到 `finished=true` |
+| A5 | 错误码六分支各有单测 | `./gradlew :app:testDebugUnitTest --tests '*CreateRunTest*'` 全绿（6 个 code 各一条） |
+| A6 | 结果页口径与规格一致 | 未终态不渲染指标带；`status=error` 或 `summary.error != nil` 时顶部红色横幅 + 通过率与 P0 失败显示「—」且耗时/模式保留真实值 |
+| A7 | 轮询会停 | 终态后 `adb logcat -c` 再等 5 秒，`adb logcat -d | grep -c '/api/runs/'` 不再增长；按 Home 退后台同样停止 |
+| A8 | 服务端与 iOS 端零改动 | `git status --porcelain` 只出现 `android-client/`、`specs/android-client/`、`notes/` 下的新增文件；`.venv/bin/pytest test_platform/tests -q` 仍全绿 |
+| A9 | 深色与最大字号不破版 | `adb shell cmd uimode night yes` + `adb shell settings put system font_scale 1.3` 后截图，行内标签无截断、无重叠（对应 UI 设计 V2/V3） |
+| A10 | 无障碍可完整朗读 | TalkBack 走三条主路径（列表 → 详情 → 执行 → 结果），指标、徽标、失败原因均读成完整句子，不念图标名 |
+
+## 4. 任务
+
+> 实现要点、代码骨架、脚本内容见 `android-client/DEV-PLAN-android-client.md` §3/§5/§6；此处只列"改哪个文件、用什么命令验收"。
+> 路径均相对 `android-client/`。
+
+| T | 任务 | 改动文件 | 依赖 | 验收命令 |
+|---|---|---|---|---|
+| T0.1 | 生成工程跑通空壳 | `settings.gradle.kts`、`build.gradle.kts`、`gradle/libs.versions.toml`、`app/build.gradle.kts`、`AndroidManifest.xml`、`MainActivity.kt`、`ui/theme/*` | — | `./gradlew :app:assembleDebug` + `am start -W` |
+| T0.2 | 构建/测试/安装脚本 | `Scripts/build.sh`、`test.sh`、`install.sh` | T0.1 | 在 `/tmp` 下执行 `bash …/Scripts/build.sh` 与 `test.sh unit` |
+| T0.3 | 网络层 + 设置页打通 `/healthz` | `core/ApiClient.kt`、`ApiError.kt`、`SettingsStore.kt`、`feature/settings/SettingsScreen.kt`、`res/xml/network_security_config.xml` | T0.1 | 手工 A2 + `./gradlew :app:testDebugUnitTest --tests '*ApiClientTest*'` |
+| T1.1 | 数据模型与列表请求状态机 | `core/ApiModels.kt`、`feature/cases/CaseListViewModel.kt` | T0.3 | `testDebugUnitTest --tests '*CaseListViewModelTest*'` |
+| T1.2 | 列表五态 + 骨架屏 | `feature/cases/CaseListScreen.kt`、`ui/components/CaseRow.kt`、`SkeletonRow.kt`、`EmptyState.kt` | T1.1 | `./gradlew :app:assembleDebug` + 截图核对五态 |
+| T1.3 | 筛选面板与多选态 | `feature/cases/FilterSheet.kt`、`CaseListScreen.kt`、`CaseListViewModel.kt` | T1.2 | 筛选参数单测 + `curl '…/api/cases?category=边界场景&level=P1'` 比对 |
+| T1.4 | 用例详情页（只读） | `feature/cases/CaseDetailViewModel.kt`、`CaseDetailScreen.kt` | T1.1 | `testDebugUnitTest --tests '*CaseDetailViewModelTest*'` + 手工比对 UI 设计 P2 |
+| T2.1 | 创建执行与错误码映射 | `core/ApiClient.kt`、`core/ApiError.kt`、`CaseListViewModel.kt` | T1.1 | `testDebugUnitTest --tests '*CreateRunTest*'`（A5） |
+| T2.2 | 真实模式确认面板 | `feature/cases/ModeConfirmSheet.kt`、`CaseListViewModel.kt` | T2.1 | 单测（离线不弹 / 余额拦截 / 模式进请求体）+ 手工 |
+| T2.3 | 进度页与轮询 | `feature/runs/RunDetailViewModel.kt`、`RunDetailScreen.kt`、`core/Polling.kt` | T2.1 | `testDebugUnitTest --tests '*PollingTest*'` + 手工 A4/A7 |
+| T2.4 | 执行记录列表 | `feature/runs/RunListViewModel.kt`、`RunListScreen.kt` | T2.3 | 轮询开关单测 + `curl '…/api/runs?page_size=2'` |
+| T3.1 | 结果接口与指标带 | `core/ApiModels.kt`、`RunDetailViewModel.kt`、`ui/components/MetricBand.kt` | T2.3 | `testDebugUnitTest --tests '*ResultsDecodingTest*'` + `curl /api/runs/{id}/results` |
+| T3.2 | 环境异常态 | `ui/components/HintBanner.kt`、`RunDetailScreen.kt` | T3.1 | fixture 构造异常批次 + 截图核对（A6 / V8） |
+| T3.3 | 用例结果详情页 | `feature/result/CaseResultScreen.kt`、`ui/components/DiffSection.kt`、`StatusBadge.kt` | T3.1 | 单测（真实失败样本 + 老记录缺字段）+ 手工比对 P5 |
+| T4.0 | 设置页补全（余额 + 关于） | `feature/settings/SettingsScreen.kt`、`core/ApiModels.kt` | T2.4 | 余额四态解码单测 + 手工 |
+| T4.1 | 深色与字体缩放 | `ui/theme/*`、`CaseRow.kt`、`FilterSheet.kt`、`CaseListScreen.kt` | T1.2–T3.3 | `cmd uimode night yes` + `font_scale 1.3` 截图（A9） |
+| T4.2 | 无障碍标签 | 各列表行、`MetricBand.kt`、`RunDetailScreen.kt`、`HintBanner.kt` | T4.1 | TalkBack 三条主路径录屏（A10） |
+| T4.3 | Compose UI 测试 | `src/debug/java/.../UITestMode.kt`、`src/androidTest/java/.../CoreFlowsTest.kt` | T4.2 | `bash Scripts/test.sh all`（单测 + 6 条 UI 用例） |
+
+## 5. 证据
+
+> 每完成一个 T **立即**追加一行；失败也要写（失败 + 原因 + 处理）。禁止事后批量补写。
+
+| 日期 | T | 命令 | 结果摘要 | 结论 |
+|---|---|---|---|---|
+| — | — | — | （尚未开工，证据表为空） | — |
+
+## 6. 偏差与决策
+
+| 日期 | 原规格 | 实际做法 | 原因 |
+|---|---|---|---|
+| 2026-12-22 | 立项时拟沿用 iOS「零第三方依赖」 | 采用 Compose BOM + OkHttp + kotlinx.serialization | iOS 能零依赖是因为 `URLSession`/`URLProtocol` 是系统自带；Android 的 UI 与网络库本身即第三方，零依赖不成立。控制方式：只加这三组，其余一律不加 |
+| 2026-12-22 | PRD Q1 建议 `minSdk 26` | 先按 26 落地 | 覆盖绝大多数在用设备，且不引入旧版本兼容包袱；若后续需要覆盖更低版本再评估 |
+| 2026-12-22 | iOS 端 T1.4/T3.2 已确定本轮不做 | Android 端仍保留 T1.4/T3.2 | 两端功能边界应对齐；iOS 的缺口是时间原因，不是需求取消。若 Android 端也缺，则两端会同时缺失"用例详情"与"异常态降级" |
+| 2026-12-22 | 自定义图标与启动图 | 本轮不做，M4 后另议 | MVP 阶段先保证功能闭环，图标不影响验收 |
