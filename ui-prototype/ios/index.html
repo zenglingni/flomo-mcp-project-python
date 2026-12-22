@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>flomo-MCP 测试平台 iOS 客户端 · UI 初稿</title>
+<style>
+  :root{
+    --page:#eceef1; --panel:#fff; --line:#dfe3e8; --text:#111418; --sub:#5c6672; --faint:#8b939c;
+    --ink:#1D4E63; --ink-l:#22657F; --green:#1B7A4B; --red:#C0392B; --orange:#A86400; --blue:#0A6ED1;
+    --g-bg:#E6F4EC; --r-bg:#FCE9E7; --o-bg:#FDF1DC; --b-bg:#E7F0FC; --n-bg:#ECEEF1;
+    --ios-bg:#F2F2F7; --ios-card:#FFFFFF; --ios-text:#111418; --ios-sub:#6B7280; --ios-line:#E3E5E9;
+    --ios-sep:#E9EBEF; --field:#EFEFF4;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+  }
+  .dark{
+    --ios-bg:#000; --ios-card:#1C1C1E; --ios-text:#F2F2F7; --ios-sub:#98989F; --ios-line:#2C2C2E;
+    --ios-sep:#2C2C2E; --field:#2C2C2E;
+    --ink:#7FB3C6; --ink-l:#7FB3C6; --green:#4CC38A; --red:#FF6961; --orange:#FFB340; --blue:#5AA9FF;
+    --g-bg:#12321F; --r-bg:#3A1D1A; --o-bg:#3A2A12; --b-bg:#152C44; --n-bg:#2A2A2C;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5}
+  header.doc{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+  header.doc h1{font-size:17px;margin:0;letter-spacing:.2px}
+  header.doc .meta{color:var(--sub);font-size:12px}
+  header.doc nav{margin-left:auto;display:flex;gap:6px}
+  header.doc nav a{font-size:12px;color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:5px 10px;border-radius:999px}
+  header.doc nav a:hover{background:#f5f7f9}
+  section{padding:26px 24px 6px;max-width:1680px;margin:0 auto}
+  section > h2{font-size:15px;margin:0 0 4px;letter-spacing:.2px}
+  section > p.lead{margin:0 0 18px;color:var(--sub);font-size:12.5px}
+  .grid{display:flex;flex-wrap:wrap;gap:34px 30px;align-items:flex-start}
+  .board{width:402px}
+  .board .cap{margin-top:10px;font-size:12px;color:var(--sub);line-height:1.55}
+  .board .cap b{display:block;color:var(--text);font-size:12.5px;margin-bottom:3px;letter-spacing:.2px}
+  .board .cap code{font-family:var(--mono);font-size:11px;background:#e6e9ed;padding:1px 4px;border-radius:3px}
+
+  /* ---------- iPhone 画板 ---------- */
+  .phone{width:402px;height:874px;border-radius:42px;overflow:hidden;position:relative;
+    background:var(--ios-bg);color:var(--ios-text);display:flex;flex-direction:column;
+    box-shadow:0 0 0 8px #1b1f24,0 18px 40px rgba(16,22,28,.28);font-size:15px}
+  .statusbar{height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:600;letter-spacing:.2px}
+  .statusbar .dots{display:flex;gap:4px;align-items:center;opacity:.9}
+  .statusbar .dots i{display:block;background:currentColor;border-radius:2px}
+  .navbar{flex:0 0 auto;padding:0 16px 8px;display:flex;align-items:center;gap:10px;min-height:38px}
+  .navbar .back{color:var(--ink);font-size:15px;display:flex;align-items:center;gap:3px}
+  .navbar .title{font-size:17px;font-weight:600}
+  .navbar .right{margin-left:auto;color:var(--ink);font-size:15px;font-weight:500}
+  .navbar .right.mute{color:var(--ios-sub);font-weight:400}
+  .large-title{padding:2px 16px 8px;font-size:32px;font-weight:700;letter-spacing:-.4px}
+  .large-title.sm{font-size:26px}
+  .searchbar{margin:0 16px 10px;height:36px;border-radius:10px;background:var(--field);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--ios-sub);font-size:14px}
+  .filters{display:flex;gap:8px;padding:0 16px 10px;overflow:hidden}
+  .pill{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--ios-line);background:var(--ios-card);display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ios-text);white-space:nowrap}
+  .pill.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .dark .pill.on{color:#08181f}
+  .pill .x{opacity:.75;font-size:12px}
+  .content{flex:1 1 auto;overflow:hidden;position:relative}
+  .scroll{overflow:hidden;height:100%}
+  .list{background:var(--ios-card);border-radius:12px;margin:0 16px;overflow:hidden}
+  .list.plain{background:transparent;margin:0}
+  .row{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--ios-sep);align-items:flex-start}
+  .row:last-child{border-bottom:none}
+  .row.tap:after{content:"›";margin-left:auto;color:var(--faint);font-size:18px;line-height:1}
+  .row .main{min-width:0;flex:1 1 auto}
+  .r1{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:-.1px}
+  .r1 .id{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink)}
+  .r2{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:var(--ios-sub);flex-wrap:wrap}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex:0 0 auto;margin-top:6px}
+  .dot.gray{background:var(--faint)} .dot.blue{background:var(--blue)} .dot.red{background:var(--red)} .dot.orange{background:var(--orange)}
+  .badge{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;font-size:11.5px;font-weight:600;letter-spacing:.2px}
+  .b-green{background:var(--g-bg);color:var(--green)} .b-red{background:var(--r-bg);color:var(--red)}
+  .b-orange{background:var(--o-bg);color:var(--orange)} .b-blue{background:var(--b-bg);color:var(--blue)}
+  .b-gray{background:var(--n-bg);color:var(--ios-sub)}
+  .tag{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;font-size:11.5px;background:var(--n-bg);color:var(--ios-sub)}
+  .tag.p0{background:#20323a;color:#fff}
+  .dark .tag.p0{background:#cfe7ef;color:#0b222b}
+  .tag.tool{font-family:var(--mono);font-size:11px;background:var(--b-bg);color:var(--blue)}
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .sep{height:1px;background:var(--ios-sep);margin:0 16px}
+  .group-title{padding:16px 26px 6px;font-size:12px;color:var(--ios-sub);text-transform:none;letter-spacing:.2px}
+  .group{background:var(--ios-card);border-radius:12px;margin:0 16px;overflow:hidden}
+  .kv{display:flex;gap:14px;padding:11px 14px;border-bottom:1px solid var(--ios-sep);font-size:14.5px}
+  .kv:last-child{border-bottom:none}
+  .kv .k{color:var(--ios-sub);flex:0 0 88px}
+  .kv .v{flex:1 1 auto;text-align:right;word-break:break-word}
+  .kv .v.left{text-align:left}
+  .multiline{padding:11px 14px;font-size:14.5px;line-height:1.6;border-bottom:1px solid var(--ios-sep)}
+  .multiline:last-child{border-bottom:none}
+  .multiline .muted{color:var(--ios-sub);font-size:12px;margin-top:4px}
+  .bottombar{flex:0 0 auto;padding:8px 16px 26px;background:var(--ios-bg);border-top:1px solid var(--ios-sep)}
+  .btn{display:flex;align-items:center;justify-content:center;height:50px;border-radius:12px;font-size:16px;font-weight:600;letter-spacing:.2px}
+  .btn.primary{background:var(--ink);color:#fff}
+  .dark .btn.primary{color:#08181f}
+  .btn.ghost{background:var(--field);color:var(--ios-text);font-weight:500}
+  .btn.disabled{background:var(--field);color:var(--faint)}
+  .btn.sm{height:36px;font-size:14px;border-radius:9px;padding:0 14px;display:inline-flex}
+  .btn.wide{width:100%}
+  .tabbar{flex:0 0 auto;height:70px;border-top:1px solid var(--ios-sep);background:var(--ios-card);display:flex;padding-bottom:14px}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--faint)}
+  .tab.on{color:var(--ink)}
+  .tab .ic{width:22px;height:22px;border-radius:6px;border:2px solid currentColor;opacity:.85}
+  .tab .ic.filled{background:currentColor;border-color:currentColor}
+  .hint{display:flex;gap:8px;align-items:flex-start;margin:0 16px 12px;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.5}
+  .hint.info{background:var(--b-bg);color:var(--blue)}
+  .hint.warn{background:var(--o-bg);color:var(--orange)}
+  .hint.err{background:var(--r-bg);color:var(--red)}
+  .hint b{font-weight:600}
+  .banner{margin:0;padding:11px 16px;font-size:12.5px;line-height:1.5;background:var(--r-bg);color:var(--red);display:flex;gap:8px;align-items:flex-start}
+  .progress-wrap{margin:6px 16px 12px;padding:14px;border-radius:12px;background:var(--ios-card)}
+  .progress-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ios-sub)}
+  .progress-top b{color:var(--ios-text);font-size:15px}
+  .track{height:8px;border-radius:999px;background:var(--field);margin:10px 0 8px;overflow:hidden}
+  .track > i{display:block;height:100%;border-radius:999px;background:var(--ink);width:27%}
+  .current{font-size:12.5px;color:var(--ios-sub)}
+  .current b{color:var(--ios-text);font-weight:600}
+  .metric{display:flex;margin:0 16px 12px;background:var(--ios-card);border-radius:12px;overflow:hidden}
+  .metric .cell{flex:1;padding:12px 10px;border-right:1px solid var(--ios-sep);text-align:center}
+  .metric .cell:last-child{border-right:none}
+  .metric .k{font-size:11px;color:var(--ios-sub);margin-bottom:4px}
+  .metric .v{font-size:17px;font-weight:700;letter-spacing:-.2px}
+  .metric .cell.alert{background:var(--red);color:#fff}
+  .metric .cell.alert .k{color:rgba(255,255,255,.8)}
+  .metric-note{margin:-4px 16px 12px;font-size:11.5px;color:var(--red)}
+  .section-label{display:flex;justify-content:space-between;align-items:baseline;padding:14px 20px 6px;font-size:12px;color:var(--ios-sub)}
+  .section-label b{color:var(--ios-text);font-size:13px;font-weight:600;letter-spacing:.1px}
+  .diff{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--ios-sep);font-size:13px}
+  .diff:last-child{border-bottom:none}
+  .diff .k{width:64px;flex:0 0 64px}
+  .suggest{margin:0 16px 12px;padding:11px 12px;border-radius:10px;background:var(--o-bg);color:var(--orange);font-size:12.5px;line-height:1.55}
+  .suggest b{display:block;margin-bottom:2px}
+  .codebox{margin:0 16px 12px;padding:11px 12px;border-radius:10px;background:var(--field);font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--ios-text);overflow-x:auto;white-space:pre}
+  .disclose{display:flex;align-items:center;gap:6px;padding:12px 14px;font-size:14px;border-bottom:1px solid var(--ios-sep)}
+  .disclose .chev{margin-left:auto;color:var(--faint)}
+  .field{margin:0 16px;background:var(--ios-card);border-radius:12px;overflow:hidden}
+  .field .line{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ios-sep)}
+  .field .line:last-child{border-bottom:none}
+  .field .line .k{color:var(--ios-sub);flex:0 0 76px;font-size:14px}
+  .field .line .v{flex:1;font-family:var(--mono);font-size:13px;color:var(--ios-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .statline{display:flex;align-items:center;gap:8px;padding:11px 14px;font-size:13.5px;border-bottom:1px solid var(--ios-sep)}
+  .statline:last-child{border-bottom:none}
+  .statline .val{margin-left:auto;color:var(--ios-sub);font-size:13px}
+  .selectbar{position:absolute;left:0;right:0;bottom:0;padding:10px 16px 26px;background:var(--ios-card);border-top:1px solid var(--ios-sep);display:flex;gap:10px;align-items:center}
+  .selectbar .count{font-size:12.5px;color:var(--ios-sub)}
+  .selectbar .btn{flex:1}
+  .check{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ios-line);flex:0 0 22px;margin-top:2px;display:flex;align-items:center;justify-content:center}
+  .check.on{background:var(--ink);border-color:var(--ink);color:#fff;font-size:12px}
+  .sheet{position:absolute;left:0;right:0;bottom:0;border-radius:18px 18px 0 0;background:var(--ios-card);padding:8px 16px 26px;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+  .sheet .grab{width:38px;height:5px;border-radius:999px;background:var(--ios-line);margin:0 auto 12px}
+  .sheet h4{margin:2px 0 4px;font-size:17px}
+  .sheet p{margin:0 0 14px;font-size:13px;color:var(--ios-sub);line-height:1.55}
+  .sheet .actions{display:flex;flex-direction:column;gap:8px}
+  .dim{position:absolute;inset:0;background:rgba(0,0,0,.34)}
+  .opt{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--ios-sep);font-size:15px}
+  .opt:last-child{border-bottom:none}
+  .opt .tick{margin-left:auto;color:var(--ink);font-weight:700}
+  .skeleton{background:linear-gradient(90deg,#e9ebef 25%,#f3f5f7 37%,#e9ebef 63%);background-size:400% 100%;animation:sk 1.4s ease infinite;border-radius:6px}
+  .dark .skeleton{background:linear-gradient(90deg,#2a2a2c 25%,#333 37%,#2a2a2c 63%);background-size:400% 100%}
+  @keyframes sk{0%{background-position:100% 0}100%{background-position:0 0}}
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:0 44px;text-align:center;gap:8px}
+  .empty .t{font-size:16px;font-weight:600}
+  .empty .d{font-size:12.5px;color:var(--ios-sub);line-height:1.6}
+  .empty .btn{margin-top:10px;height:44px;padding:0 20px;font-size:15px;border-radius:11px}
+  .spin{width:12px;height:12px;border:2px solid rgba(10,110,209,.25);border-top-color:var(--blue);border-radius:50%;display:inline-block}
+  .refreshing{display:flex;align-items:center;gap:6px;padding:8px 20px;font-size:11.5px;color:var(--ios-sub)}
+
+  /* ---------- 组件库 / 标注页 ---------- */
+  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:24px}
+  .panel h3{margin:0 0 14px;font-size:14px;letter-spacing:.2px}
+  .panel h4{margin:22px 0 10px;font-size:12.5px;color:var(--sub);font-weight:600}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px}
+  .swatch{width:132px}
+  .swatch .box{height:52px;border-radius:10px;border:1px solid rgba(0,0,0,.06)}
+  .swatch .nm{font-size:11.5px;margin-top:6px;color:var(--sub);font-family:var(--mono)}
+  .swatch .use{font-size:11px;color:var(--faint)}
+  .comprow{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  table.spec{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.spec th,table.spec td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.spec th{color:var(--sub);font-weight:600;background:#f7f9fb}
+  table.spec code{font-family:var(--mono);font-size:11.5px;background:#eef1f4;padding:1px 4px;border-radius:3px}
+  .flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;margin:8px 0}
+  .flow .n{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  .flow .a{color:var(--ink);font-weight:600}
+  .flow .r{color:var(--faint)}
+  footer{padding:26px 24px 60px;color:var(--faint);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <h1>flomo-MCP 测试平台 · iOS 客户端 UI 初稿</h1>
+  <span class="meta">依据 PRD-ios-client v1.1 · 画板 402×874 · 浅/深色</span>
+  <nav>
+    <a href="#boards">页面</a>
+    <a href="#matrix">状态矩阵</a>
+    <a href="#kit">组件库</a>
+    <a href="#flows">流程与标注</a>
+  </nav>
+</header>
+
+<!-- ============================================================ 页面 -->
+<section id="boards">
+  <h2>页面设计稿</h2>
+  <p class="lead">6 屏 + 系统面板。浅色为主，深色仅出关键 3 屏用于校验对比度。</p>
+  <div class="grid">
+
+    <!-- ---------- P1 用例列表 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="large-title">用例</div>
+        <div class="navbar" style="padding-top:0;min-height:0"><span class="right" style="margin-left:auto">选择</span></div>
+        <div class="searchbar">🔍 搜索名称或指令</div>
+        <div class="filters">
+          <span class="pill">类别 <span style="opacity:.5">▾</span></span>
+          <span class="pill on">级别 P0 <span class="x">×</span></span>
+          <span class="pill">全部 12 条</span>
+        </div>
+        <div class="content">
+          <div class="list">
+            <div class="row"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-01</span> 搜索命中</div>
+              <div class="r2"><span class="tag">核心功能</span><span class="tag p0">P0</span><span class="tag tool">搜索笔记</span><span>12-22</span></div>
+            </div></div>
+            <div class="row"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-03</span> 写入带标签笔记</div>
+              <div class="r2"><span class="tag">核心功能</span><span class="tag p0">P0</span><span class="tag tool">写入笔记</span><span>12-22</span></div>
+            </div></div>
+            <div class="row"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-08</span> 无结果不编造</div>
+              <div class="r2"><span class="tag">边界场景</span><span class="tag p0">P0</span><span class="tag tool">搜索笔记</span><span>12-21</span></div>
+            </div></div>
+            <div class="row"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-11</span> 超长内容截断</div>
+              <div class="r2"><span class="tag">边界场景</span><span class="tag p0">P0</span><span class="tag tool">写入笔记</span><span>12-21</span></div>
+            </div></div>
+            <div class="row"><span class="dot gray"></span><div class="main">
+              <div class="r1"><span class="id">DE-12</span> 已停用示例 <span class="tag" style="font-weight:400">已停用</span></div>
+              <div class="r2"><span class="tag">异常处理</span><span class="tag p0">P0</span><span class="tag tool">搜索笔记</span><span>12-20</span></div>
+            </div></div>
+          </div>
+          <div class="refreshing" style="justify-content:center">下拉可刷新 · 共 12 条</div>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><span class="ic filled"></span>用例</div>
+          <div class="tab"><span class="ic"></span>执行记录</div>
+          <div class="tab"><span class="ic"></span>设置</div>
+        </div>
+      </div>
+      <div class="cap"><b>P1 用例列表（有数据）</b>
+        双行 72pt 行高：行1 状态点 + 编号（等宽）+ 名称；行2 类别 / 级别 / 期望工具 / 日期。
+        已选筛选用主色胶囊并带 <code>×</code>；停用行状态点为灰并带「已停用」。</div>
+    </div>
+
+    <!-- ---------- P1 空态 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="large-title">用例</div>
+        <div class="searchbar">🔍 搜索名称或指令</div>
+        <div class="content">
+          <div class="empty">
+            <div class="t">还没有用例</div>
+            <div class="d">用例维护在 Web 端完成。请先在电脑上创建用例，再回到这里刷新。</div>
+            <div class="btn primary">重新加载</div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><span class="ic filled"></span>用例</div>
+          <div class="tab"><span class="ic"></span>执行记录</div>
+          <div class="tab"><span class="ic"></span>设置</div>
+        </div>
+      </div>
+      <div class="cap"><b>P1 空态</b>
+        一句话说明原因 + 一个可执行动作。不配图、不放插画，避免"看起来像坏了"。</div>
+    </div>
+
+    <!-- ---------- P1 搜索无结果 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="large-title">用例</div>
+        <div class="searchbar"><span style="color:var(--ios-text)">量子计算</span><span style="margin-left:auto;color:var(--faint)">×</span></div>
+        <div class="filters"><span class="pill on">级别 P1 <span class="x">×</span></span></div>
+        <div class="content">
+          <div class="empty">
+            <div class="t">没有匹配的用例</div>
+            <div class="d">当前关键词「量子计算」+ 级别 P1 没有结果。<br>可以换个关键词，或清除筛选条件。</div>
+            <div class="btn ghost" style="border:1px solid var(--ios-line)">清除筛选</div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><span class="ic filled"></span>用例</div>
+          <div class="tab"><span class="ic"></span>执行记录</div>
+          <div class="tab"><span class="ic"></span>设置</div>
+        </div>
+      </div>
+      <div class="cap"><b>P1 搜索无结果</b>
+        必须回显"当前生效的条件"（关键词 + 筛选），否则用户不知道是搜不到还是筛选筛掉了。</div>
+    </div>
+
+    <!-- ---------- P1 加载骨架 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="large-title">用例</div>
+        <div class="searchbar">🔍 搜索名称或指令</div>
+        <div class="content">
+          <div class="list">
+            <div class="row" style="height:72px"><span class="skeleton" style="width:8px;height:8px;border-radius:50%;margin-top:8px"></span>
+              <div class="main"><div class="skeleton" style="height:13px;width:62%"></div><div class="skeleton" style="height:10px;width:78%;margin-top:8px"></div></div></div>
+            <div class="row" style="height:72px"><span class="skeleton" style="width:8px;height:8px;border-radius:50%;margin-top:8px"></span>
+              <div class="main"><div class="skeleton" style="height:13px;width:54%"></div><div class="skeleton" style="height:10px;width:70%;margin-top:8px"></div></div></div>
+            <div class="row" style="height:72px"><span class="skeleton" style="width:8px;height:8px;border-radius:50%;margin-top:8px"></span>
+              <div class="main"><div class="skeleton" style="height:13px;width:66%"></div><div class="skeleton" style="height:10px;width:74%;margin-top:8px"></div></div></div>
+            <div class="row" style="height:72px"><span class="skeleton" style="width:8px;height:8px;border-radius:50%;margin-top:8px"></span>
+              <div class="main"><div class="skeleton" style="height:13px;width:48%"></div><div class="skeleton" style="height:10px;width:66%;margin-top:8px"></div></div></div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><span class="ic filled"></span>用例</div>
+          <div class="tab"><span class="ic"></span>执行记录</div>
+          <div class="tab"><span class="ic"></span>设置</div>
+        </div>
+      </div>
+      <div class="cap"><b>P1 加载中</b>
+        骨架屏保持行高与真实行一致（72pt），加载完成后不跳动；不用全屏转圈遮罩。</div>
+    </div>
+
+    <!-- ---------- P1 多选态 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="navbar"><span class="title">已选 3 条</span><span class="right">全选</span></div>
+        <div class="content">
+          <div class="list">
+            <div class="row"><span class="check on">✓</span><div class="main">
+              <div class="r1"><span class="id">DE-01</span> 搜索命中</div>
+              <div class="r2"><span class="tag p0">P0</span><span class="tag tool">搜索笔记</span></div></div></div>
+            <div class="row"><span class="check on">✓</span><div class="main">
+              <div class="r1"><span class="id">DE-03</span> 写入带标签笔记</div>
+              <div class="r2"><span class="tag p0">P0</span><span class="tag tool">写入笔记</span></div></div></div>
+            <div class="row"><span class="check on">✓</span><div class="main">
+              <div class="r1"><span class="id">DE-08</span> 无结果不编造</div>
+              <div class="r2"><span class="tag p0">P0</span><span class="tag tool">搜索笔记</span></div></div></div>
+            <div class="row"><span class="check"></span><div class="main">
+              <div class="r1"><span class="id">DE-11</span> 超长内容截断</div>
+              <div class="r2"><span class="tag p0">P0</span><span class="tag tool">写入笔记</span></div></div></div>
+            <div class="row"><span class="check"></span><div class="main">
+              <div class="r1"><span class="id">DE-12</span> 已停用示例</div>
+              <div class="r2"><span class="tag tool">搜索笔记</span><span class="tag">已停用 · 不可选</span></div></div></div>
+          </div>
+        </div>
+        <div class="selectbar">
+          <span class="count">已选 <b class="num">3</b> / 12</span>
+          <div class="btn primary sm" style="height:42px;flex:0 0 168px">执行选中 (3)</div>
+        </div>
+      </div>
+      <div class="cap"><b>P1 多选态</b>
+        进入选择态后标题变为计数、右上角「全选」；底部工具栏常驻。停用用例不可勾选并给出原因。
+        0 选中时主按钮置灰，文案「请先选择用例」。</div>
+    </div>
+
+    <!-- ---------- P2 用例详情 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="navbar"><span class="back">‹ 用例</span><span class="title" style="font-family:var(--mono);font-size:16px">DE-03</span><span class="right">执行</span></div>
+        <div class="content">
+          <div class="group-title">基本信息</div>
+          <div class="group">
+            <div class="kv"><span class="k">场景名称</span><span class="v">写入带标签笔记</span></div>
+            <div class="kv"><span class="k">类别</span><span class="v">核心功能</span></div>
+            <div class="kv"><span class="k">级别</span><span class="v"><span class="tag p0">P0</span></span></div>
+            <div class="kv"><span class="k">状态</span><span class="v" style="color:var(--green)">已启用</span></div>
+          </div>
+          <div class="group-title">输入指令</div>
+          <div class="group">
+            <div class="multiline">帮我写一条关于「今天完成了 iOS 客户端骨架」的笔记，加上标签「开发」
+              <div class="muted">长按可复制</div></div>
+          </div>
+          <div class="group-title">期望结果</div>
+          <div class="group">
+            <div class="multiline">笔记已成功写入，回答中说明写了什么，并包含标签「开发」
+              <div class="muted">长按可复制</div></div>
+          </div>
+          <div class="group-title">期望工具（按调用顺序）</div>
+          <div class="group">
+            <div class="multiline" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <span class="tag tool">写入笔记</span>
+            </div>
+          </div>
+        </div>
+        <div class="bottombar"><div class="btn primary">执行这条用例</div></div>
+      </div>
+      <div class="cap"><b>P2 用例详情（只读）</b>
+        分组列表 4 组；底部主按钮固定于安全区上方。无任何编辑入口——不放置灰按钮，
+        避免暗示"本可编辑"。</div>
+    </div>
+
+    <!-- ---------- P2 停用态 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="navbar"><span class="back">‹ 用例</span><span class="title" style="font-family:var(--mono);font-size:16px">DE-12</span><span class="right mute">执行</span></div>
+        <div class="hint warn" style="margin-top:4px"><span>⚠️</span><div><b>该用例已停用，执行会被跳过。</b><br>如需执行，请到 Web 端启用后再试。</div></div>
+        <div class="content">
+          <div class="group-title">基本信息</div>
+          <div class="group">
+            <div class="kv"><span class="k">场景名称</span><span class="v">已停用示例</span></div>
+            <div class="kv"><span class="k">类别</span><span class="v">异常处理</span></div>
+            <div class="kv"><span class="k">级别</span><span class="v"><span class="tag p0">P0</span></span></div>
+            <div class="kv"><span class="k">状态</span><span class="v" style="color:var(--ios-sub)">已停用</span></div>
+          </div>
+          <div class="group-title">输入指令</div>
+          <div class="group"><div class="multiline">搜索「不存在的关键词」</div></div>
+        </div>
+        <div class="bottombar">
+          <div class="btn disabled">执行这条用例</div>
+          <div style="text-align:center;font-size:11.5px;color:var(--ios-sub);margin-top:8px">已停用的用例不参与执行</div>
+        </div>
+      </div>
+      <div class="cap"><b>P2 停用态</b>
+        顶部黄色提示条说明"为什么不能执行 + 怎么解决"；主按钮置灰并在下方复述原因。</div>
+    </div>
+
+    <!-- ---------- P3 执行记录 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="large-title">执行记录</div>
+        <div class="navbar" style="padding-top:0;min-height:0"><span class="right" style="margin-left:auto">新建执行</span></div>
+        <div class="refreshing"><span class="spin"></span> 正在刷新 · 2 秒</div>
+        <div class="content">
+          <div class="list">
+            <div class="row tap"><div class="main">
+              <div class="r1"><span class="id">#28</span> 执行中 <span class="badge b-blue">执行中</span></div>
+              <div class="r2"><span class="num">12-22 15:42</span><span>3/12</span><span>离线</span></div>
+            </div></div>
+            <div class="row tap"><div class="main">
+              <div class="r1"><span class="id">#27</span> <span class="badge b-red">未通过</span></div>
+              <div class="r2"><span class="num">12-22 15:20</span><span>11/12</span><span>真实</span></div>
+            </div></div>
+            <div class="row tap"><div class="main">
+              <div class="r1"><span class="id">#26</span> <span class="badge b-green">通过</span></div>
+              <div class="r2"><span class="num">12-22 14:58</span><span>12/12</span><span>离线</span></div>
+            </div></div>
+            <div class="row tap"><div class="main">
+              <div class="r1"><span class="id">#25</span> <span class="badge b-orange">异常</span></div>
+              <div class="r2"><span class="num">12-22 14:31</span><span>—</span><span>真实</span></div>
+            </div></div>
+            <div class="row tap"><div class="main">
+              <div class="r1"><span class="id">#24</span> <span class="badge b-green">通过</span></div>
+              <div class="r2"><span class="num">12-22 12:03</span><span>12/12</span><span>离线</span></div>
+            </div></div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab"><span class="ic"></span>用例</div>
+          <div class="tab on"><span class="ic filled"></span>执行记录</div>
+          <div class="tab"><span class="ic"></span>设置</div>
+        </div>
+      </div>
+      <div class="cap"><b>P3 执行记录列表</b>
+        行内含状态徽标 + 通过率 + 模式。存在执行中记录时顶部出现「正在刷新 · 2 秒」，
+        小转圈与文字同排，不遮挡列表。</div>
+    </div>
+
+    <!-- ---------- P4-A 执行中 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="navbar"><span class="back">‹ 执行记录</span><span class="title num" style="font-size:16px">#28</span><span class="right" style="display:flex;gap:8px;align-items:center"><span class="badge b-blue"><span class="spin" style="width:9px;height:9px"></span>执行中</span></span></div>
+        <div class="progress-wrap">
+          <div class="progress-top"><span>已完成 <b class="num">3 / 12</b></span><span class="num">已用时 4.2s</span></div>
+          <div class="track"><i></i></div>
+          <div class="current">正在执行：<b>搜索命中</b></div>
+        </div>
+        <div class="section-label"><b>结果</b><span>实时更新</span></div>
+        <div class="content">
+          <div class="list" style="margin-bottom:8px">
+            <div class="row"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-01</span> 搜索命中 <span class="badge b-green" style="margin-left:auto">通过</span></div>
+              <div class="r2"><span class="num">1.4s</span><span>2 步</span></div></div></div>
+            <div class="row"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-03</span> 写入带标签笔记 <span class="badge b-green" style="margin-left:auto">通过</span></div>
+              <div class="r2"><span class="num">1.2s</span><span>2 步</span></div></div></div>
+            <div class="row"><span class="dot blue"></span><div class="main">
+              <div class="r1"><span class="id">DE-05</span> 搜索命中 <span class="badge b-blue" style="margin-left:auto">执行中</span></div>
+              <div class="r2"><span>正在调用工具…</span></div></div></div>
+            <div class="row"><span class="dot gray"></span><div class="main">
+              <div class="r1"><span class="id">DE-07</span> 删除成功 <span class="badge b-gray" style="margin-left:auto">等待中</span></div>
+              <div class="r2"><span>排队中</span></div></div></div>
+            <div class="row"><span class="dot gray"></span><div class="main">
+              <div class="r1"><span class="id">DE-08</span> 无结果不编造 <span class="badge b-gray" style="margin-left:auto">等待中</span></div>
+              <div class="r2"><span>排队中</span></div></div></div>
+          </div>
+        </div>
+        <div class="bottombar" style="border-top:none;padding-top:0">
+          <div style="text-align:center;font-size:11.5px;color:var(--ios-sub);padding-bottom:6px">
+            执行期间无法发起新任务，完成后可在此重跑失败用例
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>P4-A 执行详情 · 执行中</b>
+        <b>刻意没有主操作按钮</b>，只有左上返回，避免误触发起第二次执行。
+        进度每 1 秒刷新；当前用例名单独一行，比只给百分比更能说明"卡在哪"。</div>
+    </div>
+
+    <!-- ---------- P4-B 已完成 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="navbar"><span class="back">‹ 执行记录</span><span class="title num" style="font-size:16px">#27</span><span class="right"><span class="badge b-red">未通过</span></span></div>
+        <div class="metric">
+          <div class="cell"><div class="k">通过率</div><div class="v num">92%</div></div>
+          <div class="cell alert"><div class="k">P0 失败</div><div class="v num">1</div></div>
+          <div class="cell"><div class="k">总耗时</div><div class="v num">11.3s</div></div>
+          <div class="cell"><div class="k">模式</div><div class="v" style="font-size:14px">离线</div></div>
+        </div>
+        <div class="metric-note">P0 未通过，本次判为不通过</div>
+        <div class="section-label"><b>逐条结果</b><span>点行看详情</span></div>
+        <div class="content">
+          <div class="list">
+            <div class="row tap"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-01</span> 搜索命中</div>
+              <div class="r2"><span class="badge b-green">通过</span><span class="num">1.4s</span></div></div></div>
+            <div class="row tap"><span class="dot red"></span><div class="main">
+              <div class="r1"><span class="id">DE-05</span> 搜索命中 · 多关键词</div>
+              <div class="r2"><span class="badge b-red">未通过</span><span class="num">2.6s</span><span>缺少 1 个工具</span></div></div></div>
+            <div class="row tap"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-07</span> 删除成功</div>
+              <div class="r2"><span class="badge b-green">通过</span><span class="num">2.8s</span><span>含只读探索</span></div></div></div>
+            <div class="row tap"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-08</span> 无结果不编造</div>
+              <div class="r2"><span class="badge b-green">通过</span><span class="num">1.1s</span></div></div></div>
+          </div>
+        </div>
+        <div class="bottombar" style="display:flex;gap:10px">
+          <div class="btn ghost" style="flex:1;height:44px;font-size:14px">导出报告</div>
+          <div class="btn primary" style="flex:1;height:44px;font-size:14px">重跑失败 1 条</div>
+        </div>
+      </div>
+      <div class="cap"><b>P4-B 执行详情 · 已完成</b>
+        概览做<b>指标带</b>而非四张卡片；P0 有失败时该格反白变红，并在下方补一句结论。
+        失败行在副标题直接给"缺少 1 个工具"，不用点进去才知道。</div>
+    </div>
+
+    <!-- ---------- P4 异常态 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="navbar"><span class="back">‹ 执行记录</span><span class="title num" style="font-size:16px">#25</span><span class="right"><span class="badge b-orange">异常</span></span></div>
+        <div class="banner"><span>⛔</span><div><b>本次执行未真正跑起来，结果无参考价值。</b><br>模型账户余额不足（402），已在提交前被拦截。</div></div>
+        <div class="metric" style="margin-top:12px">
+          <div class="cell"><div class="k">通过率</div><div class="v">—</div></div>
+          <div class="cell"><div class="k">P0 失败</div><div class="v">—</div></div>
+          <div class="cell"><div class="k">总耗时</div><div class="v num">0.8s</div></div>
+          <div class="cell"><div class="k">模式</div><div class="v" style="font-size:14px">真实</div></div>
+        </div>
+        <div class="section-label"><b>逐条结果</b><span>均为环境异常</span></div>
+        <div class="content">
+          <div class="list">
+            <div class="row tap"><span class="dot orange"></span><div class="main">
+              <div class="r1"><span class="id">DE-01</span> 搜索命中</div>
+              <div class="r2"><span class="badge b-orange">异常</span><span>余额不足</span></div></div></div>
+            <div class="row tap"><span class="dot orange"></span><div class="main">
+              <div class="r1"><span class="id">DE-03</span> 写入带标签笔记</div>
+              <div class="r2"><span class="badge b-orange">异常</span><span>余额不足</span></div></div></div>
+            <div class="row tap"><span class="dot orange"></span><div class="main">
+              <div class="r1"><span class="id">DE-05</span> 搜索命中 · 多关键词</div>
+              <div class="r2"><span class="badge b-orange">异常</span><span>余额不足</span></div></div></div>
+          </div>
+        </div>
+        <div class="bottombar"><div class="btn ghost">重试这次执行</div></div>
+      </div>
+      <div class="cap"><b>P4 环境异常态</b>
+        整批因环境问题未执行时，<b>概览显示「—」而不是 0%</b>。0% 会让人以为"用例全挂了"，
+        实际是根本没跑。顶部横幅给原因，底部给"重试"这一个动作。</div>
+    </div>
+
+    <!-- ---------- P5 用例结果详情 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="navbar"><span class="back">‹ 结果</span><span class="title" style="font-size:16px">DE-05</span><span class="right">分享</span></div>
+        <div style="padding:0 16px 10px"><span class="badge b-red">未通过</span> <span style="font-size:13px;color:var(--ios-sub)">搜索命中 · 多关键词</span></div>
+        <div class="content">
+          <div class="section-label"><b>工具轨迹对比</b><span>按调用顺序</span></div>
+          <div class="group">
+            <div class="multiline" style="border-bottom:1px solid var(--ios-sep)">
+              <div style="font-size:11.5px;color:var(--ios-sub);margin-bottom:6px">期望工具</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <span class="tag tool">搜索笔记</span>
+                <span class="tag tool" style="background:var(--r-bg);color:var(--red);border:1px solid var(--red)">写入笔记</span>
+              </div>
+            </div>
+            <div class="multiline">
+              <div style="font-size:11.5px;color:var(--ios-sub);margin-bottom:6px">实际工具</div>
+              <div style="font-size:13.5px;line-height:1.9">
+                ① 搜索笔记 · 成功<br>
+                ② 搜索笔记 · 成功
+              </div>
+            </div>
+          </div>
+          <div class="list" style="margin-top:12px">
+            <div class="diff"><span class="k"><span class="badge b-red">缺失</span></span><span class="num" style="font-size:12px">写入笔记</span></div>
+            <div class="diff"><span class="k"><span class="badge b-orange">多余</span></span><span style="font-size:12px;color:var(--ios-sub)">无</span></div>
+          </div>
+          <div class="section-label"><b>最终回答</b><span>长按复制</span></div>
+          <div class="codebox" style="font-family:var(--sans);font-size:13.5px;background:var(--ios-card);white-space:pre-wrap">找到 1 条包含「MCP」的笔记。没有执行写入，因为你不曾要求写入。</div>
+          <div class="suggest"><b>可能原因：期望了写入，但指令里没有明确要求写入。</b>
+            下一步：在输入指令中补一句"并把结果写成笔记"，或把该用例的期望工具改为只搜索。</div>
+          <div class="group">
+            <div class="disclose">原始日志<span class="chev">›</span></div>
+            <div class="disclose" style="border-bottom:none;color:var(--ios-sub);font-size:13px">共 42 行 · 已折叠</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>P5 用例结果详情（核心屏）</b>
+        窄屏必须<b>上下排</b>：期望在上、实际在下；缺失项用红色描边 + 差异行「缺失」。
+        失败建议必须给"可能原因 + 下一步"，而不是只复述错误。</div>
+    </div>
+
+    <!-- ---------- P6 设置 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="large-title">设置</div>
+        <div class="content">
+          <div class="group-title">服务器</div>
+          <div class="field">
+            <div class="line"><span class="k">地址</span><span class="v">http://127.0.0.1:8080</span><span style="color:var(--faint)">✎</span></div>
+            <div class="line"><span class="k">连接</span><span class="v" style="font-family:var(--sans);color:var(--green);display:flex;align-items:center;gap:6px"><span class="dot" style="margin:0"></span>已连接 · 12 条用例</span></div>
+          </div>
+          <div style="margin:10px 16px 0"><div class="btn ghost sm wide" style="height:40px">测试连接</div></div>
+
+          <div class="group-title">真实模式</div>
+          <div class="field">
+            <div class="line"><span class="k">余额</span><span class="v" style="font-family:var(--mono);color:var(--ios-text)">¥2.98</span></div>
+            <div class="line"><span class="k">说明</span><span class="v" style="font-family:var(--sans);color:var(--ios-sub);font-size:13px;white-space:normal">调用真实模型会产生 token 消耗，提交前会二次确认</span></div>
+          </div>
+
+          <div class="group-title">关于</div>
+          <div class="field">
+            <div class="line"><span class="k">版本</span><span class="v">1.0.0 (1)</span></div>
+            <div class="line"><span class="k">权限</span><span class="v" style="font-family:var(--sans);color:var(--ios-sub);font-size:13px">手机端只读，用例维护请在 Web 端进行</span></div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab"><span class="ic"></span>用例</div>
+          <div class="tab"><span class="ic"></span>执行记录</div>
+          <div class="tab on"><span class="ic filled"></span>设置</div>
+        </div>
+      </div>
+      <div class="cap"><b>P6 设置</b>
+        地址、连接状态、余额三件事一屏看完。连接失败时「连接」行变红并给建议，
+        例如"服务未启动？在电脑上运行 python -m test_platform"。</div>
+    </div>
+
+    <!-- ---------- 面板：真实模式确认 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="large-title">用例</div>
+        <div class="searchbar">🔍 搜索名称或指令</div>
+        <div class="content">
+          <div class="list" style="opacity:.5">
+            <div class="row"><span class="dot"></span><div class="main"><div class="r1"><span class="id">DE-01</span> 搜索命中</div>
+              <div class="r2"><span class="tag p0">P0</span><span class="tag tool">搜索笔记</span></div></div></div>
+            <div class="row"><span class="dot"></span><div class="main"><div class="r1"><span class="id">DE-03</span> 写入带标签笔记</div>
+              <div class="r2"><span class="tag p0">P0</span><span class="tag tool">写入笔记</span></div></div></div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <h4>使用真实模型执行？</h4>
+          <p>将调用真实模型决策工具调用，<b>产生 token 消耗</b>。当前余额 ¥2.98。<br>离线模式零成本，结论同样可判定。</p>
+          <div class="actions">
+            <div class="btn primary">开始执行 · 2 条</div>
+            <div class="btn ghost" style="height:44px">改用离线模式</div>
+            <div class="btn ghost" style="height:40px;background:transparent;color:var(--ink)">取消</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>面板 1 · 真实模式成本确认</b>
+        只在真实模式出现。三个动作按"继续 / 降级 / 放弃"排列，主按钮给数量，避免"到底跑几条"的疑问。</div>
+    </div>
+
+    <!-- ---------- 面板：筛选 ---------- -->
+    <div class="board">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="large-title">用例</div>
+        <div class="searchbar">🔍 搜索名称或指令</div>
+        <div class="content">
+          <div class="list" style="opacity:.45">
+            <div class="row"><span class="dot"></span><div class="main"><div class="r1"><span class="id">DE-01</span> 搜索命中</div></div></div>
+            <div class="row"><span class="dot"></span><div class="main"><div class="r1"><span class="id">DE-03</span> 写入带标签笔记</div></div></div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <h4>筛选 · 级别</h4>
+          <p>可组合选择，应用后立即生效</p>
+          <div class="opt">全部<span class="tick" style="opacity:0">✓</span></div>
+          <div class="opt">P0（影响整体结论）<span class="tick">✓</span></div>
+          <div class="opt">P1<span class="tick" style="opacity:0">✓</span></div>
+          <div class="actions" style="margin-top:14px">
+            <div class="btn primary" style="height:46px">应用</div>
+            <div class="btn ghost" style="height:40px;background:transparent;color:var(--ink)">重置</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>面板 2 · 筛选（bottom sheet）</b>
+        用底部面板而不是下拉菜单：下拉菜单在 iOS 上命中区域小、选项多时难滚。
+        选项文案带解释（P0 影响整体结论），降低"该选哪个"的成本。</div>
+    </div>
+
+    <!-- ---------- 深色：P1 ---------- -->
+    <div class="board dark">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="large-title">用例</div>
+        <div class="navbar" style="padding-top:0;min-height:0"><span class="right" style="margin-left:auto">选择</span></div>
+        <div class="searchbar">🔍 搜索名称或指令</div>
+        <div class="filters">
+          <span class="pill">类别 ▾</span>
+          <span class="pill on">级别 P0 ×</span>
+        </div>
+        <div class="content">
+          <div class="list">
+            <div class="row"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-01</span> 搜索命中</div>
+              <div class="r2"><span class="tag">核心功能</span><span class="tag p0">P0</span><span class="tag tool">搜索笔记</span><span>12-22</span></div></div></div>
+            <div class="row"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-03</span> 写入带标签笔记</div>
+              <div class="r2"><span class="tag">核心功能</span><span class="tag p0">P0</span><span class="tag tool">写入笔记</span><span>12-22</span></div></div></div>
+            <div class="row"><span class="dot"></span><div class="main">
+              <div class="r1"><span class="id">DE-08</span> 无结果不编造</div>
+              <div class="r2"><span class="tag">边界场景</span><span class="tag p0">P0</span><span class="tag tool">搜索笔记</span><span>12-21</span></div></div></div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><span class="ic filled"></span>用例</div>
+          <div class="tab"><span class="ic"></span>执行记录</div>
+          <div class="tab"><span class="ic"></span>设置</div>
+        </div>
+      </div>
+      <div class="cap"><b>深色 · P1</b>
+        背景纯黑、卡片 <code>#1C1C1E</code>。P0 标签在深色下改为浅底深字，避免"深色块+深色底"看不见。</div>
+    </div>
+
+    <!-- ---------- 深色：P5 ---------- -->
+    <div class="board dark">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="dots"><i style="width:3px;height:9px"></i><i style="width:3px;height:12px"></i><i style="width:3px;height:15px"></i><i style="width:20px;height:10px;margin-left:6px"></i></span></div>
+        <div class="navbar"><span class="back">‹ 结果</span><span class="title" style="font-size:16px">DE-05</span><span class="right">分享</span></div>
+        <div style="padding:0 16px 10px"><span class="badge b-red">未通过</span> <span style="font-size:13px;color:var(--ios-sub)">搜索命中 · 多关键词</span></div>
+        <div class="content">
+          <div class="section-label"><b>工具轨迹对比</b><span>按调用顺序</span></div>
+          <div class="group">
+            <div class="multiline" style="border-bottom:1px solid var(--ios-sep)">
+              <div style="font-size:11.5px;color:var(--ios-sub);margin-bottom:6px">期望工具</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <span class="tag tool">搜索笔记</span>
+                <span class="tag tool" style="background:var(--r-bg);color:var(--red);border:1px solid var(--red)">写入笔记</span>
+              </div>
+            </div>
+            <div class="multiline">
+              <div style="font-size:11.5px;color:var(--ios-sub);margin-bottom:6px">实际工具</div>
+              <div style="font-size:13.5px;line-height:1.9">① 搜索笔记 · 成功<br>② 搜索笔记 · 成功</div>
+            </div>
+          </div>
+          <div class="suggest" style="margin-top:12px"><b>可能原因：期望了写入，但指令里没有明确要求写入。</b>
+            下一步：在输入指令中补一句"并把结果写成笔记"。</div>
+        </div>
+      </div>
+      <div class="cap"><b>深色 · P5</b>
+        检查点：红色"缺失"在纯黑上仍清晰；浅黄建议块改为深色底 + 亮橙字，不刺眼也不糊。</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================ 状态矩阵 -->
+<section id="matrix">
+  <h2>状态矩阵</h2>
+  <p class="lead">每个数据页必须同时具备这四态，缺一即视为设计未完成。</p>
+  <div class="panel">
+    <table class="spec">
+      <tr><th style="width:88px">页面</th><th>有数据</th><th>空</th><th>加载</th><th>异常</th></tr>
+      <tr><td>P1 用例列表</td><td>双行列表 + 筛选胶囊</td><td>「还没有用例」+ 重新加载</td><td>骨架屏（行高一致）</td><td>连接失败横幅 + 去设置页</td></tr>
+      <tr><td>P3 执行记录</td><td>徽标 + 通过率 + 模式</td><td>「还没有执行记录」+ 新建</td><td>骨架屏</td><td>连接失败横幅</td></tr>
+      <tr><td>P2 用例详情</td><td>四组只读信息</td><td>不适用（必有点击来源）</td><td>骨架屏</td><td>用例已删除 → 提示并返回列表</td></tr>
+      <tr><td>P4 执行详情</td><td>指标带 + 逐条</td><td>不适用</td><td>进度条（形态 A）</td><td>环境异常横幅 + 概览显示「—」</td></tr>
+      <tr><td>P5 用例结果</td><td>差异 + 回答 + 建议 + 日志</td><td>不适用</td><td>骨架屏</td><td>结果被清理 → 提示并返回</td></tr>
+      <tr><td>P6 设置</td><td>已连接 · N 条</td><td>—</td><td>测试连接中点态</td><td>连接失败（红点 + 建议）</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ 组件库 -->
+<section id="kit">
+  <h2>组件库</h2>
+  <p class="lead">共 12 类。任何页面都不得自造"只在这一页出现"的新组件。</p>
+
+  <div class="panel">
+    <h3>状态徽标与标签</h3>
+    <div class="comprow">
+      <span class="badge b-gray">排队中</span>
+      <span class="badge b-blue"><span class="spin" style="width:9px;height:9px"></span>执行中</span>
+      <span class="badge b-green">通过</span>
+      <span class="badge b-red">未通过</span>
+      <span class="badge b-orange">异常</span>
+      <span style="width:16px"></span>
+      <span class="tag p0">P0</span>
+      <span class="tag">P1</span>
+      <span class="tag tool">搜索笔记</span>
+      <span class="tag tool">写入笔记</span>
+      <span class="tag">核心功能</span>
+    </div>
+
+    <h4>差异行</h4>
+    <div class="comprow">
+      <span style="display:flex;align-items:center;gap:6px"><span class="badge b-red">缺失</span><span class="num" style="font-size:12px">写入笔记</span></span>
+      <span style="display:flex;align-items:center;gap:6px"><span class="badge b-orange">多余</span><span class="num" style="font-size:12px">删除笔记</span></span>
+      <span style="display:flex;align-items:center;gap:6px"><span class="badge b-orange" style="background:#FDF6E3;color:#8A6D00">参数不同</span><span class="num" style="font-size:12px">keyword: MCP → mcp</span></span>
+      <span style="display:flex;align-items:center;gap:6px"><span class="badge b-gray">多余·只读</span><span style="font-size:12px;color:var(--sub)">不影响结果</span></span>
+    </div>
+
+    <h4>按钮</h4>
+    <div class="comprow">
+      <span class="btn primary sm" style="min-width:96px">主按钮</span>
+      <span class="btn ghost sm" style="min-width:96px">次按钮</span>
+      <span class="btn sm" style="min-width:96px;background:#FCE9E7;color:#C0392B">危险</span>
+      <span class="btn disabled sm" style="min-width:96px">禁用</span>
+      <span class="btn primary sm" style="min-width:110px;opacity:.7"><span class="spin" style="border-top-color:#fff;margin-right:6px"></span>保存中</span>
+    </div>
+
+    <h4>筛选胶囊</h4>
+    <div class="comprow">
+      <span class="pill">类别 ▾</span>
+      <span class="pill on">级别 P0 ×</span>
+      <span class="pill" style="border-style:dashed;color:var(--faint)">+ 添加筛选</span>
+    </div>
+
+    <h4>提示块</h4>
+    <div class="comprow" style="display:block">
+      <div class="hint info" style="margin:0 0 8px"><span>ℹ️</span><div><b>离线模式不产生费用</b><br>结果由回放规则决定，可复现。</div></div>
+      <div class="hint warn" style="margin:0 0 8px"><span>⚠️</span><div><b>该用例已停用，执行会被跳过。</b></div></div>
+      <div class="hint err" style="margin:0"><span>⛔</span><div><b>执行失败：服务启动超时（15 秒）。</b><br>你可以：① 测试连接 ② 重试一次 ③ 分享日志给开发。</div></div>
+    </div>
+
+    <h4>进度条与指标带</h4>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:6px">
+      <div style="width:340px"><div class="progress-wrap" style="margin:0">
+        <div class="progress-top"><span>已完成 <b class="num">3 / 12</b></span><span class="num">已用时 4.2s</span></div>
+        <div class="track"><i></i></div>
+        <div class="current">正在执行：<b>搜索命中</b></div>
+      </div></div>
+      <div style="width:340px"><div class="metric" style="margin:0">
+        <div class="cell"><div class="k">通过率</div><div class="v num">92%</div></div>
+        <div class="cell alert"><div class="k">P0 失败</div><div class="v num">1</div></div>
+        <div class="cell"><div class="k">总耗时</div><div class="v num">11.3s</div></div>
+        <div class="cell"><div class="k">模式</div><div class="v" style="font-size:14px">离线</div></div>
+      </div></div>
+    </div>
+
+    <h4>列表行三种形态</h4>
+    <div class="comprow" style="display:block">
+      <div class="list" style="margin:0">
+        <div class="row tap"><span class="dot"></span><div class="main"><div class="r1"><span class="id">DE-01</span> 搜索命中</div>
+          <div class="r2"><span class="tag p0">P0</span><span class="tag tool">搜索笔记</span><span>12-22</span></div></div></div>
+        <div class="row"><span class="check on">✓</span><div class="main"><div class="r1"><span class="id">DE-03</span> 写入带标签笔记</div>
+          <div class="r2"><span class="badge b-green">通过</span><span class="num">1.2s</span></div></div></div>
+      </div>
+    </div>
+
+    <h4>空态 / 骨架屏 / 折叠 / 可复制块</h4>
+    <div class="comprow" style="display:block">
+      <div class="list" style="margin:0 0 10px">
+        <div class="row"><span class="skeleton" style="width:8px;height:8px;border-radius:50%;margin-top:8px"></span>
+          <div class="main"><div class="skeleton" style="height:12px;width:56%"></div><div class="skeleton" style="height:10px;width:72%;margin-top:8px"></div></div></div>
+      </div>
+      <div class="group" style="margin:0 0 10px">
+        <div class="disclose">原始日志<span class="chev">›</span></div>
+        <div class="disclose" style="border-bottom:none;color:var(--ios-sub);font-size:13px">共 42 行 · 已折叠</div>
+      </div>
+      <div class="codebox" style="margin:0;font-family:var(--sans);white-space:pre-wrap">最终回答（长按复制）：找到 1 条包含「MCP」的笔记。</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>颜色与字体</h3>
+    <div class="swatches">
+      <div class="swatch"><div class="box" style="background:#1D4E63"></div><div class="nm">brand.ink #1D4E63</div><div class="use">主按钮 / 链接 / 当前 Tab</div></div>
+      <div class="swatch"><div class="box" style="background:#22657F"></div><div class="nm">brand.ink.light #22657F</div><div class="use">浅色模式主色</div></div>
+      <div class="swatch"><div class="box" style="background:#7FB3C6"></div><div class="nm">brand.ink.dark #7FB3C6</div><div class="use">深色模式主色</div></div>
+      <div class="swatch"><div class="box" style="background:#1B7A4B"></div><div class="nm">status.pass #1B7A4B</div><div class="use">通过</div></div>
+      <div class="swatch"><div class="box" style="background:#C0392B"></div><div class="nm">status.fail #C0392B</div><div class="use">未通过 / 缺失</div></div>
+      <div class="swatch"><div class="box" style="background:#A86400"></div><div class="nm">status.warn #A86400</div><div class="use">异常 / 建议 / 停用</div></div>
+      <div class="swatch"><div class="box" style="background:#0A6ED1"></div><div class="nm">status.running #0A6ED1</div><div class="use">执行中 / 工具标签</div></div>
+      <div class="swatch"><div class="box" style="background:#F2F2F7;border:1px solid #ddd"></div><div class="nm">bg.group #F2F2F7</div><div class="use">页面底色（浅）</div></div>
+    </div>
+    <table class="spec" style="margin-top:18px">
+      <tr><th style="width:150px">角色</th><th style="width:120px">字号</th><th>用途</th></tr>
+      <tr><td>Large Title</td><td><code>34/Bold</code></td><td>用例、执行记录、设置</td></tr>
+      <tr><td>Title 3</td><td><code>20/Semibold</code></td><td>面板标题</td></tr>
+      <tr><td>Body</td><td><code>17/Regular</code></td><td>正文、列表主文案</td></tr>
+      <tr><td>Subhead</td><td><code>15/Regular</code></td><td>列表行主标题</td></tr>
+      <tr><td>Caption</td><td><code>12/Regular</code></td><td>元信息、日期、辅助说明</td></tr>
+      <tr><td>数字</td><td><code>13–17/monospacedDigit</code></td><td>编号、耗时、步数、通过率</td></tr>
+    </table>
+    <p style="font-size:12px;color:var(--sub);margin:12px 0 0">
+      全部字号均为 Dynamic Type 语义样式，不使用固定像素；上表为默认（Large）下的呈现尺寸。
+      间距取 4/8/12/16 四档；卡片圆角 12pt、标签 8pt、胶囊 999pt。
+    </p>
+  </div>
+</section>
+
+<!-- ============================================================ 流程 -->
+<section id="flows">
+  <h2>关键路径与标注</h2>
+  <p class="lead">每条路径都能在画板上数出步数，超过 3 步即视为设计缺陷。</p>
+  <div class="panel">
+    <h3>三条主路径</h3>
+    <div class="flow"><span class="n">P1 列表</span><span class="a">左滑「执行」</span><span class="r">→</span><span class="n">P4-A 进度</span><span class="r">→ 自动</span><span class="n">P4-B 结果</span><span style="color:var(--sub)">共 1 步操作</span></div>
+    <div class="flow"><span class="n">P1 列表</span><span class="a">点「选择」</span><span class="r">→</span><span class="n">勾选 3 条</span><span class="a">点「执行选中(3)」</span><span class="r">→</span><span class="n">P4-A</span><span style="color:var(--sub)">共 3 步</span></div>
+    <div class="flow"><span class="n">P4-B 结果</span><span class="a">点失败行</span><span class="r">→</span><span class="n">P5 差异详情</span><span style="color:var(--sub)">共 1 步</span></div>
+
+    <h4>交互标注</h4>
+    <table class="spec">
+      <tr><th style="width:200px">元素</th><th>行为</th></tr>
+      <tr><td>P1 行左滑</td><td>Swipe Action「执行」→ push 进度页；不弹确认（离线模式零成本）</td></tr>
+      <tr><td>P1 行点击</td><td>push 用例详情</td></tr>
+      <tr><td>P3 行点击</td><td>push 执行详情；执行中记录进去是形态 A</td></tr>
+      <tr><td>P4-B 行点击</td><td>push P5 用例结果详情</td></tr>
+      <tr><td>P4 执行中</td><td>禁止返回手势？<b>不禁用</b>，返回后轮询停止，再进来恢复</td></tr>
+      <tr><td>长按文本</td><td>输入指令、最终回答、日志 → 系统复制菜单</td></tr>
+      <tr><td>P5 分享</td><td>系统 Share Sheet，分享文本摘要（编号 + 结论 + 差异）</td></tr>
+      <tr><td>下拉刷新</td><td>P1、P3 支持；执行中页不使用下拉（有自动轮询）</td></tr>
+    </table>
+
+    <h4>文案三段式落位</h4>
+    <table class="spec">
+      <tr><th style="width:170px">场景</th><th style="width:150px">出现位置</th><th>文案</th></tr>
+      <tr><td>① 连不上服务器</td><td>P1/P3 顶部横幅 + P6 连接行</td><td>无法连接服务器。可能原因：地址错误或服务未启动。你可以：① 到设置页测试连接；② 确认电脑上已启动服务。</td></tr>
+      <tr><td>② 用例为空</td><td>P1 空态</td><td>还没有用例。用例维护在 Web 端完成，请先在电脑上创建后回来刷新。</td></tr>
+      <tr><td>③ 余额不足</td><td>提交前的 sheet / 顶部横幅</td><td>余额不足（当前 ¥0.00），真实模式不可用。你可以：① 充值；② 改用离线模式。</td></tr>
+      <tr><td>④ 已有任务在跑</td><td>提交时的 sheet</td><td>已有任务在执行中。你可以：查看当前执行，或等其完成后再发起。</td></tr>
+      <tr><td>⑤ 整批异常</td><td>P4-B 顶部红色横幅</td><td>本次执行未真正跑起来，结果无参考价值。原因：模型账户余额不足（402）。下一步：充值后重试，或改用离线模式。</td></tr>
+      <tr><td>⑥ 搜索无结果</td><td>P1 空态</td><td>没有匹配的用例。当前关键词「X」+ 级别 P1。可以换关键词或清除筛选。</td></tr>
+    </table>
+  </div>
+</section>
+
+<footer>依据 PRD-ios-client v1.1 · 交付物为高保真初稿，深色仅覆盖关键 3 屏 · 2026-12-22</footer>
+
+</body>
+</html>

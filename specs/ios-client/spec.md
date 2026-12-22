@@ -1,0 +1,90 @@
+---
+id: ios-client
+status: draft          # 待用户确认范围与验收后改 ready，再开 T0.1
+owner: zengzini
+updated: 2026-12-22
+sources:
+  - PRD-ios-client.md §1–§12（目标/范围/FR-1~FR-7/接口缺口/交付阶段）
+  - PRD-test-platform.md §15（5 个 JSON 接口契约，唯一事实源）
+  - DEV-PLAN-ios-client.md §3（任务级拆解与实现要点，本文件不复制）
+  - ui-prototype/ios/index.html（P1 列表五态、P2 详情、P3 执行记录、P4-A/B 执行详情、P5 差异详情、P6 设置）
+---
+
+# iOS 客户端（只读查用例 / 触发执行 / 看结果）规格
+
+## 1. 目标
+
+在 iPhone 17 Pro 模拟器上，用 SwiftUI 客户端直连本机 8080 服务，跑通「查用例 → 触发执行 → 看结果」三条主路径；所有数据只走 PRD §15 已冻结的 5 个 JSON 接口，工程零第三方依赖。
+
+## 2. 范围
+
+**做**
+
+- 新增独立工程 `ios-client/`（XcodeGen 生成 `.xcodeproj`），iOS 17.0 部署目标，ATS 仅放行 `NSAllowsLocalNetworking`
+- 消费 PRD §15 的 5 个接口：`GET /api/cases`、`GET /api/cases/{id}`、`POST /api/runs`、`GET /api/runs/{id}`、`GET /api/runs/{id}/results`；另用既有 `GET /healthz` 做连通性检测
+- 三 Tab 导航：用例 / 执行记录 / 设置；用例与结果**只读**
+- 默认离线模式；切真实模式必须二次确认（防误烧 token）
+- 轮询：执行进度 1s、记录列表 2s，进终态立刻停；离开页面/进后台取消
+- 错误一律按 `code` 分支（`insufficient_balance` / `model_key_missing` / `run_in_progress` / `case_not_found` / `empty_selection` / `invalid_mode` / `not_found`），文案用三段式
+- 环境异常态（`status=error`）四格指标显示 `—`，绝不显示 0%
+
+**不做**（不做项必须有，否则范围等于没定）
+
+- 用例增删改、复制、启停——手机端只读（PRD-ios-client §3 不做）
+- 服务端任何改动：接口已冻结，见 `specs/api-json/spec.md`；若必须改，另开 spec
+- 登录/多用户/权限（服务端无鉴权）
+- 真机部署、TestFlight、App Store 上架
+- 「重跑失败用例」子集重跑 → 本轮只提供「重试这次执行」（整批重跑）
+- 深色全量适配与 VoiceOver 全量走查 → 只在 M4 抽查（见 §6 偏差表，若要求提前请驳回本条）
+- 引入任何第三方库（网络/图表/依赖注入均用系统能力）
+
+## 3. 验收
+
+| # | 验收项 | 判定方式（可直接执行） |
+|---|---|---|
+| A1 | 空壳可构建、可启动，三 Tab 可切换无崩溃 | `cd ios-client && xcodegen generate && xcodebuild -project FlomoTest.xcodeproj -scheme FlomoTest -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build \| xcbeautify \| tail -5` → `** BUILD SUCCEEDED **`，再 `./Scripts/run.sh` |
+| A2 | 设置页连通真实后端 | 后端 `.venv/bin/python -m test_platform --port 8080` 运行中，点「测试连接」显示「已连接 · N 条用例」且 N == `/healthz` 的 `cases`；把地址改 `:9999` 显示红色失败并给可行动建议 |
+| A3 | 列表与详情字段正确 | 列表页条目数与 `curl -s 'http://127.0.0.1:8080/api/cases'` 的 `total` 一致；搜索/类别/级别组合筛选后 `total` 与接口一致；进入详情无编辑入口 |
+| A4 | 触发执行成功 | 选 1 条离线执行 → 抓包/日志显示 `POST /api/runs` 返回 **201**，进度页 1s 刷新直到 `finished=true` |
+| A5 | 错误码六分支各有单测 | `xcodebuild test -only-testing:FlomoTestTests/APIClientTests` 全绿（`insufficient_balance`、`model_key_missing`、`run_in_progress`、`case_not_found`、`empty_selection`、`invalid_mode`） |
+| A6 | 结果页口径与原型一致 | 对照 P4-B：`finished=false` 不渲染通过率；`summary.error != nil` 或 `status=error` 时四格全 `—` 且顶部红色横幅；`diffs[].kind=="ok"` 且 `kinds==[]` 时显示一致 |
+| A7 | 轮询会停 | 进终态后 dump 网络日志，确认不再有 `GET /api/runs/{id}`；离开页面同样停止 |
+| A8 | 未污染服务端 | `git status --porcelain` 不含 `test_platform/`、`tests/`、`deepeval_test/` 的修改；`.venv/bin/pytest test_platform/tests -q --cov=test_platform --cov-fail-under=80` 仍 113 passed |
+
+## 4. 任务
+
+> 实现要点、代码骨架、脚本内容见 `DEV-PLAN-ios-client.md` §3/§5/§6；此处只列"改哪个文件、用什么命令验收"。
+
+| T | 任务 | 改动文件（`ios-client/` 下） | 依赖 | 验收命令 |
+|---|---|---|---|---|
+| T0.1 | 生成工程跑通空壳 | `project.yml`、`Sources/App/FlomoTestApp.swift`、`RootTabView.swift`、`Core/Theme.swift` | — | `xcodegen generate` + `xcodebuild build` |
+| T0.2 | 构建/测试/运行脚本 | `Scripts/build.sh`、`test.sh`、`run.sh` | T0.1 | `./Scripts/build.sh && ./Scripts/run.sh` |
+| T0.3 | 网络层 + 设置页打通 `/healthz` | `Core/APIClient.swift`、`APIError.swift`、`AppSettings.swift`、`ServerStatus.swift`、`Features/Settings/SettingsView.swift` | T0.1 | 手工：A2 |
+| T1.1 | 数据模型与列表请求 | `Core/Models.swift`、`Features/Cases/CaseListModel.swift` | T0.3 | `xcodebuild test -only-testing:FlomoTestTests/ModelsTests` |
+| T1.2 | 列表页四态 + 骨架屏 | `CaseListView.swift`、`CaseRowView.swift`、`Components/SkeletonRow.swift`、`EmptyState.swift` | T1.1 | `./Scripts/run.sh` 手工核对 P1 五态 |
+| T1.3 | 筛选面板与多选态 | `Components/FilterPill.swift`、`Sheets/FilterSheet.swift`、`CaseListView.swift` | T1.2 | 筛选参数拼装单测 + 手工 |
+| T1.4 | 用例详情页 | `Features/Cases/CaseDetailView.swift` | T1.1 | 手工比对 P2（含停用态） |
+| T2.1 | 创建执行与错误码映射 | `APIClient.swift`、`APIError.swift`、`CaseListModel.swift` | T1.1 | `xcodebuild test -only-testing:FlomoTestTests/APIClientTests`（A5） |
+| T2.2 | 真实模式确认面板 | `Sheets/ModeConfirmSheet.swift` | T2.1 | 手工：真实模式必弹、离线绝不弹 |
+| T2.3 | 执行进度页与轮询 | `Features/Runs/RunDetailModel.swift`、`RunDetailView.swift`、`Core/Polling.swift` | T2.1 | 手工：A4 + A7 |
+| T2.4 | 执行记录列表 | `Features/Runs/RunListModel.swift`、`RunListView.swift` | T2.3 | 轮询开关单测 + 手工 |
+| T3.1 | 结果接口与指标带 | `Core/Models.swift`、`RunDetailModel.swift`、`Components/MetricBand.swift` | T2.3 | `xcodebuild test -only-testing:FlomoTestTests/ModelsTests` + 对照 P4-B |
+| T3.2 | 环境异常态 | `RunDetailView.swift`、`Components/HintBanner.swift` | T3.1 | 余额为 0 或 fixture 复现（A6） |
+| T3.3 | 用例结果详情页 | `Features/Result/CaseResultView.swift`、`Components/DiffSection.swift` | T3.1 | 手工比对 P5；五种 `kind` 各有样例 |
+| T4.1 | 深色与 Dynamic Type 抽查 | `Core/Theme.swift` | T1.2–T3.3 | 模拟器深色 + XXL 字体走查 |
+| T4.2 | 无障碍标签 | 各列表行与徽标 | T4.1 | VoiceOver 走三条主路径 |
+| T4.3 | UI 测试与手工可用性 | `UITests/CoreFlowsUITests.swift`、`Sources/Core/UITestMode.swift` | T4.2 | `./Scripts/test.sh`；5 条 UI 用例稳定通过 |
+
+## 5. 证据
+
+| 日期 | T | 命令 | 结果摘要 | 结论 |
+|---|---|---|---|---|
+|  |  |  |  |  |
+
+## 6. 偏差与决策
+
+| 日期 | 原规格 | 实际做法 | 原因 |
+|---|---|---|---|
+| 2026-12-22 | PRD Q3 的「重跑失败用例」 | 本轮只做「重试这次执行」（整批） | 子集重跑需服务端支持 `case_ids` 过滤 + 新接口语义，属新功能，另开 spec |
+| 2026-12-22 | 深色/无障碍排在 M4 | 保持 M4，不提前 | 先保证 P0 三条主路径可用；若验收要求「深色必须全覆盖」则需调整，开工前确认 |
+| 2026-12-22 | 规范要求六块含证据 | 本 spec 证据表暂空 | 尚未开工，`status: draft`；G5 禁止空证据标 done |
