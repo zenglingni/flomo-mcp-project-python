@@ -38,6 +38,10 @@ final class CaseListModel {
     private(set) var pages = 1
     /// 静默刷新中：已有数据时的重新加载不清空列表，导航栏按钮据此显示转圈
     private(set) var isRefreshing = false
+    /// 类别筛选；`nil` 表示不限
+    private(set) var category: String?
+    /// 级别筛选；`nil` 表示不限
+    private(set) var level: String?
     /// 当前**已生效**的搜索词（不包含还在防抖中的输入），供视图判断"空态是不是搜索无结果"
     private(set) var appliedQuery = ""
 
@@ -90,6 +94,16 @@ final class CaseListModel {
         }
     }
 
+    /// 应用类别/级别筛选。`nil` 表示不限，两者可任意组合，并与当前关键词叠加。
+    ///
+    /// 走的是"同关键词重载"路径，因此列表不会闪骨架屏：改筛选时旧结果先留在屏上，
+    /// 新结果回来直接替换，观感更接近原生筛选而不是"重新进页面"。
+    func applyFilters(category: String?, level: String?) async {
+        self.category = category
+        self.level = level
+        await fetch(query: appliedQuery)
+    }
+
     /// 离开页面时调用：停掉还没发出去的搜索，避免"人已经走了还在改状态"。
     ///
     /// 已在飞行中的请求不在此处取消——它由 ``generation`` 令牌兜底，
@@ -124,8 +138,11 @@ final class CaseListModel {
             state = .loading
         }
 
-        // 空搜索词也照常发送：服务端把空串等价于"不筛选"，客户端不必自己分支
-        let params = ["q": query, "page": "1", "page_size": String(pageSize)]
+        // 空搜索词也照常发送：服务端把空串等价于"不筛选"，客户端不必自己分支。
+        // 筛选条件不同：为空时**不发送该参数**，避免服务端把空串当成一个真实的筛选值。
+        var params = ["q": query, "page": "1", "page_size": String(pageSize)]
+        if let category, !category.isEmpty { params["category"] = category }
+        if let level, !level.isEmpty { params["level"] = level }
 
         do {
             let page: CasePage = try await client.send("api/cases", query: params)

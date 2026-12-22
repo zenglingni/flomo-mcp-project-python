@@ -48,6 +48,16 @@ final class ModelsTests: XCTestCase {
         func query(at index: Int) -> String {
             all[index].url?.query ?? ""
         }
+
+        /// 取第 `index` 个请求的查询参数。断言里写解码后的中文，
+        /// 而不是百分号编码串——后者一改断言就跟实现绑死，读起来也不知道在验什么。
+        func queryItems(at index: Int) -> [String: String] {
+            guard let url = all[index].url,
+                  let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                  let items = components.queryItems
+            else { return [:] }
+            return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+        }
     }
 
     private func client() -> APIClient {
@@ -311,6 +321,66 @@ final class ModelsTests: XCTestCase {
 
         XCTAssertEqual(log.count, 0, "取消后不应发出请求")
         XCTAssertEqual(model.state, .idle)
+    }
+
+    // MARK: - 筛选参数拼装
+
+    /// 组合筛选必须同时进查询串
+    @MainActor
+    func testFiltersAreSentAsQueryParams() async {
+        let log = RequestLog()
+        StubURLProtocol.handler = { [self] request in
+            log.append(request)
+            return (http(200), pageJSON(items: [item()], total: 1))
+        }
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
+
+        await model.applyFilters(category: "边界场景", level: "P0")
+
+        let items = log.queryItems(at: 0)
+        XCTAssertEqual(items["category"], "边界场景")
+        XCTAssertEqual(items["level"], "P0")
+        XCTAssertEqual(items["q"], "", "未输入关键词时仍显式发送空串")
+        XCTAssertEqual(items["page"], "1")
+        XCTAssertEqual(items["page_size"], "50")
+    }
+
+    /// 未选中的维度不发参数：发空串会被服务端当成一个真实的筛选值
+    @MainActor
+    func testEmptyFiltersAreOmitted() async {
+        let log = RequestLog()
+        StubURLProtocol.handler = { [self] request in
+            log.append(request)
+            return (http(200), pageJSON(items: [item()], total: 1))
+        }
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
+
+        await model.applyFilters(category: nil, level: nil)
+
+        let items = log.queryItems(at: 0)
+        XCTAssertNil(items["category"])
+        XCTAssertNil(items["level"])
+    }
+
+    /// 筛选与搜索是可叠加的（FR-1.3）：改筛选不能把关键词丢掉
+    @MainActor
+    func testFilterCombinesWithSearch() async {
+        let log = RequestLog()
+        StubURLProtocol.handler = { [self] request in
+            log.append(request)
+            return (http(200), pageJSON(items: [item()], total: 1))
+        }
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
+
+        await model.applyFilters(category: "核心功能", level: nil)
+        model.search("删除")
+        try? await Task.sleep(for: .milliseconds(300))
+
+        XCTAssertEqual(log.count, 2)
+        let items = log.queryItems(at: 1)
+        XCTAssertEqual(items["q"], "删除")
+        XCTAssertEqual(items["category"], "核心功能")
+        XCTAssertNil(items["level"])
     }
 
     // MARK: - 真实服务联调

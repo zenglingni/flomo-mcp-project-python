@@ -12,6 +12,8 @@ struct CaseListView: View {
     /// 搜索框文本由视图持有：`CaseListModel` 只接收"已生效"的关键词，
     /// 输入过程中的每个字符不该进模型状态，否则无法区分"正在输入"和"已提交"。
     @State private var searchText = ""
+    /// 当前打开的筛选面板；`nil` 表示无面板
+    @State private var activeFilter: FilterField?
 
     init(settings: AppSettings) {
         _model = State(initialValue: CaseListModel(makeClient: { settings.makeClient() }))
@@ -24,6 +26,10 @@ struct CaseListView: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(Theme.canvas)
+        // 筛选胶囊固定在列表上方：滚动时不跟着走，随时能看到"当前生效了什么条件"
+        .safeAreaInset(edge: .top, spacing: 0) {
+            filterBar
+        }
         .searchable(
             text: $searchText,
             placement: .navigationBarDrawer(displayMode: .always),
@@ -56,6 +62,56 @@ struct CaseListView: View {
             if case .idle = model.state { await model.load() }
         }
         .onDisappear { model.cancelPending() }
+        .sheet(item: $activeFilter) { field in
+            FilterSheet(
+                title: field.title,
+                options: field.options,
+                current: field == .category ? model.category : model.level,
+                onApply: { value in
+                    // 只改当前这一维，另一维保持不变——两个筛选是叠加关系，不是互斥
+                    let category = field == .category ? value : model.category
+                    let level = field == .level ? value : model.level
+                    Task { await model.applyFilters(category: category, level: level) }
+                }
+            )
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    // MARK: - 筛选
+
+    /// 搜索框下方的一排胶囊（原型 P1）
+    private var filterBar: some View {
+        HStack(spacing: 8) {
+            FilterPill(
+                title: model.category ?? "类别",
+                isActive: model.category != nil,
+                onTap: { activeFilter = .category },
+                onClear: {
+                    Task { await model.applyFilters(category: nil, level: model.level) }
+                }
+            )
+
+            FilterPill(
+                title: model.level.map { "级别 \($0)" } ?? "级别",
+                isActive: model.level != nil,
+                onTap: { activeFilter = .level },
+                onClear: {
+                    Task { await model.applyFilters(category: model.category, level: nil) }
+                }
+            )
+
+            // 纯计数胶囊：不可点，让用户知道当前条件下有多少条。
+            // 原型写的是「全部 12 条」，但筛选生效后它显示的是筛选后的条数，
+            // 「全部」和筛选后的数字自相矛盾，因此统一写「共 N 条」。
+            FilterPill(title: "共 \(model.total) 条", showsChevron: false)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(Theme.canvas)
     }
 
     // MARK: - 五态
@@ -98,19 +154,27 @@ struct CaseListView: View {
             .listRowBackground(Color.clear)
     }
 
-    /// 空态分两种：真的没有用例，还是当前关键词没搜到。
-    /// 不区分的话，用户搜错关键词会以为"用例被删光了"。
+    /// 空态分三种：真的没有用例、关键词搜不到、筛选筛掉了。
+    ///
+    /// 必须回显"当前生效的条件"（原型 P1 标注）：否则用户不知道是搜不到、
+    /// 还是被筛选条件挡掉了，下一步动作会完全走错。
     private var emptyRow: some View {
-        let searching = !model.appliedQuery.isEmpty
+        let hasFilters = model.category != nil || model.level != nil
+        let hasKeyword = !model.appliedQuery.isEmpty
+        let searching = hasFilters || hasKeyword
+
         return EmptyState(
             title: searching ? "没有匹配的用例" : "还没有用例",
             message: searching
-                ? "当前关键词「\(model.appliedQuery)」没有结果。可以换个关键词，或清除搜索。"
+                ? "当前 \(conditionText) 没有结果。可以换个条件，或清除后重试。"
                 : "用例维护在 Web 端完成。请先在电脑上创建用例，再回到这里刷新。",
-            actionTitle: searching ? "清除搜索" : "重新加载",
+            actionTitle: hasFilters ? "清除筛选" : (searching ? "清除搜索" : "重新加载"),
             isPrimaryAction: !searching,
             action: {
-                if searching {
+                if hasFilters {
+                    Task { await model.applyFilters(category: nil, level: nil) }
+                } else if hasKeyword {
+                    // 置空会触发 onChange → model.search("")，由模型侧统一发起一次请求
                     searchText = ""
                 } else {
                     Task { await model.load() }
@@ -121,6 +185,15 @@ struct CaseListView: View {
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
+    }
+
+    /// 当前生效条件的可读描述，例如「关键词「量子计算」+ 级别 P1」
+    private var conditionText: String {
+        var parts: [String] = []
+        if !model.appliedQuery.isEmpty { parts.append("关键词「\(model.appliedQuery)」") }
+        if let category = model.category { parts.append("类别 \(category)") }
+        if let level = model.level { parts.append("级别 \(level)") }
+        return parts.joined(separator: " + ")
     }
 
     private func failedRow(message: String, suggestion: String) -> some View {
@@ -134,6 +207,36 @@ struct CaseListView: View {
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
+    }
+}
+
+/// 两个筛选维度。用枚举而不是布尔开关：以后加"期望工具"筛选时，
+/// 面板、标题、选项都在一处扩展，不会散成 `isCategorySheet` / `isLevelSheet` 一堆布尔。
+private enum FilterField: String, Identifiable {
+    case category
+    case level
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .category: return "筛选 · 类别"
+        case .level: return "筛选 · 级别"
+        }
+    }
+
+    var options: [FilterOption] {
+        switch self {
+        case .category:
+            return [FilterOption(value: nil, label: "全部")]
+                + CaseFilterCatalog.categories.map { FilterOption(value: $0, label: $0) }
+        case .level:
+            return [
+                FilterOption(value: nil, label: "全部"),
+                FilterOption(value: "P0", label: "P0", note: "影响整体结论"),
+                FilterOption(value: "P1", label: "P1"),
+            ]
+        }
     }
 }
 
