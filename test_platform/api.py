@@ -36,6 +36,7 @@ class ApiError(Exception):
     """
 
     def __init__(self, status_code: int, code: str, message: str, extra: dict[str, Any] | None = None) -> None:
+        """参数含义见类文档；``extra`` 为 None 时归一成空字典，调用方无需再判空。"""
         super().__init__(message)
         self.status_code = status_code
         self.code = code
