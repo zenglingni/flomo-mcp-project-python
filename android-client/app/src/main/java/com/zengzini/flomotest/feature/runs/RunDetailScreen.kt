@@ -1,33 +1,69 @@
 package com.zengzini.flomotest.feature.runs
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.zengzini.flomotest.core.RunProgressDto
+import com.zengzini.flomotest.ui.components.EmptyState
+import com.zengzini.flomotest.ui.components.SkeletonRow
+import com.zengzini.flomotest.ui.theme.LocalExtendedColors
+import com.zengzini.flomotest.ui.theme.MonoTextStyle
+import com.zengzini.flomotest.ui.theme.Spacing
 
 /**
- * 执行进度页（T2.2 占位，T2.3 接入轮询与逐条进度）。
+ * 执行进度页。
  *
- * 先给一个能编译、能返回的壳：T2.2 的验收是"提交成功能拿到 runId 并跳转"，
- * 页面内容属于 T2.3。
+ * 轮询放在 `repeatOnLifecycle(STARTED)` 里：页面不可见时不再请求。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RunDetailScreen(
     runId: Int,
     onBack: () -> Unit,
+    viewModel: RunDetailViewModel = viewModel(
+        factory = RunDetailViewModel.factory(LocalContext.current, runId),
+    ),
 ) {
+    var state by remember { mutableStateOf<RunDetailUiState>(RunDetailUiState.Loading) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    LaunchedEffect(viewModel) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.progressFlow().collect { state = it }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -43,17 +79,103 @@ fun RunDetailScreen(
             )
         },
     ) { padding ->
-        Box(
+        when (val current = state) {
+            RunDetailUiState.Loading -> Column(Modifier.padding(padding)) {
+                repeat(3) { SkeletonRow() }
+            }
+
+            is RunDetailUiState.Failed -> EmptyState(
+                title = "加载失败",
+                description = current.message,
+                modifier = Modifier.padding(padding),
+            )
+
+            is RunDetailUiState.Progress -> ProgressContent(
+                progress = current.progress,
+                modifier = Modifier.padding(padding),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProgressContent(progress: RunProgressDto, modifier: Modifier = Modifier) {
+    val extended = LocalExtendedColors.current
+    val ratio = if (progress.total <= 0) 0f else progress.done.toFloat() / progress.total
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(Spacing.l),
+        verticalArrangement = Arrangement.spacedBy(Spacing.l),
+    ) {
+        Text(
+            text = runStatusLabel(progress.status),
+            style = MaterialTheme.typography.headlineSmall,
+            color = when (progress.status) {
+                "passed" -> extended.success
+                "failed", "error" -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.onSurface
+            },
+        )
+
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .semantics {
+                    contentDescription =
+                        "已完成 ${progress.done} 条，共 ${progress.total} 条"
+                },
+            verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
+            LinearProgressIndicator(
+                progress = { ratio },
+                modifier = Modifier.fillMaxWidth(),
+            )
             Text(
-                text = "进度将在 T2.3 接入",
+                text = "已完成 ${progress.done}/${progress.total} · 通过 ${progress.passed} · 失败 ${progress.failed}",
                 style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+
+        progress.currentCase?.let { currentCase ->
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = MaterialTheme.shapes.small,
+            ) {
+                Text(
+                    text = "正在执行：$currentCase",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(Spacing.m),
+                )
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+            Metric("通过率", progress.passRate?.let { "$it%" } ?: "—")
+            Metric("P0 失败", progress.p0Failed?.toString() ?: "—")
+            Metric("耗时", progress.elapsedMs?.let { "${it / 1000}s" } ?: "—")
+        }
+
+        if (progress.finished) {
+            Text(
+                text = "执行已结束，结果明细可在「执行记录」中查看",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun Metric(label: String, value: String) {
+    Column {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(text = value, style = MonoTextStyle)
     }
 }

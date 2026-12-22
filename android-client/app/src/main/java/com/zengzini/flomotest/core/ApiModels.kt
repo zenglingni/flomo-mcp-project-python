@@ -72,6 +72,53 @@ data class CreateRunResponse(
 )
 
 /**
+ * `GET /api/runs/{id}` 进度。
+ *
+ * `done` 与 `total` 分开：正序进度条用 `done/total`，
+ * 而通过率要用 `pass_rate`（服务端算好，客户端不重复计算，避免两端口径不一致）。
+ */
+@Serializable
+data class RunProgressDto(
+    val id: Int = 0,
+    val status: String = "",
+    val mode: String = "",
+    val total: Int = 0,
+    val done: Int = 0,
+    val passed: Int = 0,
+    val failed: Int = 0,
+    @SerialName("elapsed_ms") val elapsedMs: Int? = null,
+    val current: String? = null,
+    val error: String? = null,
+    val finished: Boolean = false,
+    @SerialName("pass_rate") val passRate: Int? = null,
+    @SerialName("p0_failed") val p0Failed: Int? = null,
+    @SerialName("current_case") val currentCase: String? = null,
+)
+
+/** `GET /api/runs` 列表项 */
+@Serializable
+data class RunSummaryDto(
+    val id: Int = 0,
+    val status: String = "",
+    val mode: String = "",
+    val total: Int = 0,
+    val passed: Int = 0,
+    val failed: Int = 0,
+    @SerialName("pass_rate") val passRate: Int? = null,
+    @SerialName("elapsed_ms") val elapsedMs: Int? = null,
+    @SerialName("started_at") val startedAt: String? = null,
+    val finished: Boolean = false,
+)
+
+@Serializable
+data class RunListPageDto(
+    val items: List<RunSummaryDto> = emptyList(),
+    val total: Int = 0,
+    val page: Int = 1,
+    val pages: Int = 1,
+)
+
+/**
  * `GET /api/balance`。
  *
  * `total` 用 [JsonElement] 而不是 String：服务端可能给数字也可能给带单位的字符串，

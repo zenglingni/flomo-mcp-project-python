@@ -71,6 +71,14 @@ class ApiClient(
     /** 模型账户余额。服务端查不到时返回 200 + state=unknown，不会抛 */
     override suspend fun getBalance(): BalanceDto = get("/api/balance", BalanceDto.serializer())
 
+    /** 执行进度：轮询这个接口，`finished=true` 后应停止 */
+    override suspend fun getRunProgress(runId: Int): RunProgressDto =
+        get("/api/runs/$runId", RunProgressDto.serializer())
+
+    /** 执行记录列表（最新在前） */
+    override suspend fun listRuns(page: Int): RunListPageDto =
+        get("/api/runs?page=$page", RunListPageDto.serializer())
+
     // ---------------------------------------------------------------- 内部实现
 
     private suspend fun <T> get(

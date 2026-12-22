@@ -32,4 +32,10 @@ interface TestPlatformApi : CasesApi {
 
     suspend fun getBalance(): BalanceDto =
         throw UnsupportedOperationException("该假实现未支持 getBalance")
+
+    suspend fun getRunProgress(runId: Int): RunProgressDto =
+        throw UnsupportedOperationException("该假实现未支持 getRunProgress")
+
+    suspend fun listRuns(page: Int = 1): RunListPageDto =
+        throw UnsupportedOperationException("该假实现未支持 listRuns")
 }
