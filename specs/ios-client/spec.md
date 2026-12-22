@@ -68,6 +68,7 @@ sources:
 | T2.2 | 真实模式确认面板 | `Sheets/ModeConfirmSheet.swift` | T2.1 | 手工：真实模式必弹、离线绝不弹 |
 | T2.3 | 执行进度页与轮询 | `Features/Runs/RunDetailModel.swift`、`RunDetailView.swift`、`Core/Polling.swift` | T2.1 | 手工：A4 + A7 |
 | T2.4 | 执行记录列表（含服务端 `GET /api/runs`） | `test_platform/api.py`、`test_platform/tests/test_api_json.py`、`Features/Runs/RunListModel.swift`、`RunListView.swift` | T2.3 | `.venv/bin/pytest test_platform/tests/test_api_json.py -q` + 轮询开关单测 + 手工 |
+| T4.0 | 设置页补全（FR-1.5：余额 + 关于；含服务端 `GET /api/balance`） | `test_platform/api.py`、`test_platform/tests/test_api_json.py`、`Core/Models.swift`、`Features/Settings/SettingsView.swift` | T2.4 | `.venv/bin/pytest test_platform/tests/test_api_json.py -q` + 余额解码单测 + 手工 |
 | T3.1 | 结果接口与指标带 | `Core/Models.swift`、`RunDetailModel.swift`、`Components/MetricBand.swift` | T2.3 | `xcodebuild test -only-testing:FlomoTestTests/ModelsTests` + 对照 P4-B |
 | T3.2 | 环境异常态 | `RunDetailView.swift`、`Components/HintBanner.swift` | T3.1 | 余额为 0 或 fixture 复现（A6） |
 | T3.3 | 用例结果详情页 | `Features/Result/CaseResultView.swift`、`Components/DiffSection.swift` | T3.1 | 手工比对 P5；五种 `kind` 各有样例 |
@@ -129,6 +130,9 @@ sources:
 | 2026-12-22 | T2.4 | `bash Scripts/test.sh` | Executed 57 tests, 2 skipped, 0 failures（新增 3 条轮询开关用例）；连跑 3 次全绿 | 通过 |
 | 2026-12-22 | T2.4 | 轮询开关（A6/DoD） | 全部终态 → 只发 1 次请求；有执行中 → 第 3 次转终态后立即停；空列表 → 1 次后进空态 | 通过（自动化） |
 | 2026-12-22 | T2.4 | `bash Scripts/run.sh` | 安装启动成功；需重启 8080 服务后新路由才生效 | 通过；**列表视觉未截图**（Tab 可切换但点按不可脚本化） |
+| 2026-12-22 | T4.0 | `.venv/bin/pytest test_platform/tests/test_api_json.py -q` | 23 passed（新增余额契约 1 条：`state/available/total/currency/error/blocks_execution` 六字段）；`ruff` 全绿 | 通过 |
+| 2026-12-22 | T4.0 | `bash Scripts/test.sh` | Executed 58 tests, 2 skipped, 0 failures（新增余额四态解码） | 通过 |
+| 2026-12-22 | T4.0 | `bash Scripts/run.sh` | 安装启动成功，设置页新增「模型账户余额」「关于」两段 | 通过；**视觉未截图**（见偏差表） | **待人工**：需重启 8080 后进设置页看余额 |
 
 ## 6. 偏差与决策
 
@@ -182,3 +186,7 @@ sources:
 | 2026-12-22 | T2.4 计划只改客户端（假定列表接口已存在） | 服务端新增 `GET /api/runs` + 2 条接口测试；spec 任务表与改动文件同步补上 | 服务端原本只有 `POST /api/runs` 与 `GET /api/runs/{id}/results`，没有列表接口，客户端无法凭空造数据。服务层 `run_service.list_runs` 已存在，只需按移动端契约暴露，不重复实现分页 |
 | 2026-12-22 | 列表行想显示"创建时间" | 改用 `started_at`（排队中为 `null`，界面写"排队中"） | `test_runs` 表没有 `created_at` 列，只有 `started_at` / `finished_at`；凭空造时间会让排序与展示对不上 |
 | 2026-12-22 | — | 列表的 `pass_rate` 未结束时也返回 `null` | 与进度接口同口径：客户端只需一套判断。若列表给 0 而详情给 null，同一批数据在两个页面显示不同结论 |
+| 2026-12-22 | DEV-PLAN 无"设置页"任务（M4 原为深色模式/无障碍/UI 测试） | 按 PRD FR-1.5 新增 T4.0：余额 + 关于；服务端补 `GET /api/balance` | 用户明确要求先补设置页。FR-1.5 是 P1 需求且被 T2.2 真实模式依赖（确认面板要显示余额），先做可少一次返工 |
+| 2026-12-22 | — | 余额查询失败返回 200 + `state=unknown`，不返回 5xx | 余额是附加信息，拿不到不代表服务不可用；返回 5xx 会让设置页把"余额查不到"误报成"连接失败" |
+| 2026-12-22 | — | 客户端按 `state` 分支，不解析 `total` 是否为零 | "查不到余额"与"余额为零"是两种处境：前者不该拦用户，后者必须拦；靠数字判断会把未知当成零 |
+| 2026-12-22 | T4.0 验收含手工看余额 | 未截图，仅服务端契约 + 四态解码单测 | 需重启 8080 新路由才生效，且设置页要手动进入；渲染为纯布局 |

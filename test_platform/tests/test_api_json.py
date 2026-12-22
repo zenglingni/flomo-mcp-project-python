@@ -304,6 +304,35 @@ def test_runs_list_marks_finished_and_pass_rate(client):
     assert row["elapsed_ms"] is not None
 
 
+# ---------------------------------------------------------------- 余额
+
+
+def test_balance_contract(client, monkeypatch):
+    """余额字段契约：客户端按 state 分支，不按文案分支。"""
+    from test_platform.services import balance as balance_service
+
+    monkeypatch.setattr(
+        balance_service,
+        "get_balance",
+        lambda force=False: {
+            "state": "insufficient",
+            "available": False,
+            "total": "0.00",
+            "currency": "CNY",
+            "error": None,
+        },
+    )
+
+    resp = client.get("/api/balance")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert set(body) == {"state", "available", "total", "currency", "error", "blocks_execution"}
+    assert body["state"] == "insufficient"
+    assert body["total"] == "0.00"
+    # 余额不足要给出"是否阻断执行"，客户端设置页据此解释影响
+    assert body["blocks_execution"] is True
+
+
 # ---------------------------------------------------------------- 隔离性
 
 

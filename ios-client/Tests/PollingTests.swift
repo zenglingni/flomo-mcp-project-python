@@ -77,6 +77,29 @@ final class PollingTests: XCTestCase {
         """.utf8)
     }
 
+    // MARK: - 余额解码（设置页）
+
+    /// 四种 state 都要能解：界面按 state 分支，解不出来就整块空白
+    func testBalanceDecodesAllStates() throws {
+        let payloads: [(String, String)] = [
+            (#"{"state":"ok","available":true,"total":"12.34","currency":"CNY","error":null,"blocks_execution":false}"#, "ok"),
+            (#"{"state":"insufficient","available":false,"total":"0.00","currency":"CNY","error":null,"blocks_execution":true}"#, "insufficient"),
+            (#"{"state":"nokey","available":false,"total":"","currency":"","error":"未配置 DEEPSEEK_API_KEY","blocks_execution":true}"#, "nokey"),
+            (#"{"state":"unknown","available":false,"total":"","currency":"","error":"ConnectError: timeout","blocks_execution":false}"#, "unknown"),
+        ]
+
+        for (json, expected) in payloads {
+            let balance = try JSONDecoder().decode(Balance.self, from: Data(json.utf8))
+            XCTAssertEqual(balance.state, expected)
+        }
+
+        let blocked = try JSONDecoder().decode(
+            Balance.self,
+            from: Data(#"{"state":"insufficient","available":false,"total":"0.00","currency":"CNY","error":null,"blocks_execution":true}"#.utf8)
+        )
+        XCTAssertTrue(blocked.blocksExecution)
+    }
+
     // MARK: - 执行记录列表的轮询开关（T2.4 DoD）
 
     private func runListJSON(finished: Bool) -> Data {

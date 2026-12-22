@@ -214,6 +214,23 @@ def create_api_router(get_conn: Callable[[Request], Any]) -> APIRouter:
         runner.submit(run_id)
         return {"run_id": run_id, "accepted": accepted, "mode": mode}
 
+    @router.get("/balance")
+    def api_balance(force: bool = False):
+        """模型账户余额（客户端设置页展示，真实模式预检也靠它）。
+
+        **查询失败不返回 5xx**：余额是附加信息，拿不到不代表服务不可用。
+        用 ``state`` 让界面分支：``ok`` / ``insufficient`` / ``nokey`` / ``unknown``。
+        """
+        balance = balance_service.get_balance(force=force)
+        return {
+            "state": balance["state"],
+            "available": balance["available"],
+            "total": balance["total"],
+            "currency": balance["currency"],
+            "error": balance["error"],
+            "blocks_execution": balance_service.blocks_execution(balance),
+        }
+
     @router.get("/runs")
     def api_runs(
         request: Request,

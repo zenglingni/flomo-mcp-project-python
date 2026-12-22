@@ -40,6 +40,27 @@ struct CaseBrief: Decodable, Identifiable, Equatable {
     }
 }
 
+/// 模型账户余额（`GET /api/balance`）。
+///
+/// 按 `state` 分支而不是解析 `total` 是否为零：
+/// "查不到余额"和"余额为零"是两种完全不同的处境，前者不该拦用户，后者必须拦。
+struct Balance: Decodable, Equatable {
+    /// `ok` / `insufficient` / `nokey` / `unknown`
+    let state: String
+    let available: Bool
+    let total: String
+    let currency: String
+    /// 查询失败原因（仅 `unknown` 时有值）
+    let error: String?
+    /// 是否阻断真实模式执行；服务端算，客户端不重复判断
+    let blocksExecution: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case state, available, total, currency, error
+        case blocksExecution = "blocks_execution"
+    }
+}
+
 /// 执行记录列表的一条（`GET /api/runs`）。
 ///
 /// `passRate` 未结束时为 `nil`（服务端口径），`startedAt` 排队中为 `nil`。
