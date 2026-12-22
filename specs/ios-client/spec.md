@@ -1,6 +1,8 @@
 ---
 id: ios-client
-status: doing          # 范围与验收已确认（2026-12-22）；T0.1–T0.3、T1.1 已完成，按 T 顺序施工
+status: doing          # 已交付：T0.1–T0.3、T1.1–T1.3、T2.1–T2.4、T3.1/T3.3、T4.0–T4.3（证据见 §5，66 条）
+                       # 未闭合：T1.4 用例详情页、T3.2 结果页异常态四格降级、VoiceOver 走查与可用性测试（须人工）
+                       # 依据 G5，未闭合即不标 done
 owner: zengzini
 updated: 2026-12-22
 sources:
@@ -147,6 +149,9 @@ sources:
 | 2026-12-22 | T4.3 | `bash Scripts/test.sh all` | 61 单测（2 skipped）+ 6 UI，0 failures | 通过（CI 口径） |
 | 2026-12-22 | T4.2 | `bash Scripts/test.sh all` | 加无障碍标签后全套不回归：61 单测 + 6 UI，0 failures | 通过 |
 | 2026-12-22 | T4.2 | VoiceOver 走查三条主路径 | 未执行 | **待人工**：需要人在模拟器/真机上开 VoiceOver 逐项听，无法脚本化（见偏差表） |
+| 2026-12-22 | 真机联调 | iPhone 16e（iOS 26.6.2）连 Mac 的 `:8090 --allow-public`，`tail` 服务端日志 | 日志出现来自手机的 `GET /healthz`、`GET /api/cases`、`GET /api/balance`、`GET /api/runs`、`GET /api/runs/34`、`GET /api/runs/34/results`、`POST /api/runs → 201`、`GET /api/runs/46` 全 200/201；run 46 `status=passed` | 通过（真机读写链路已通） |
+| 2026-12-22 | 真机 UI 测试 | `xcodebuild test -destination 'id=00008140-…' -only-testing:FlomoTestUITests` | 首轮 `TEST FAILED`：`Signing for "FlomoTestUITests"/"FlomoTestTests" requires a development team` | 失败 → 已修：Team 从单 target 提到工程级 `settings.base`（见偏差表） |
+| 2026-12-22 | 真机 UI 测试 | 加 `-allowProvisioningUpdates -allowProvisioningDeviceRegistration` 重跑 | 仍 `TEST FAILED`：先 `No profiles for 'com.zengzini.flomotest.uitests.xctrunner'`，再 `Unable to log in with account 'zenglingni@163.com' (error -1001)` | **失败并止损**：`xctrunner` 必须在线上向 Apple 申请 profile，而本机 Apple ID 登录超时。真机 UI 测试不再追求；UI 链路已由模拟器 6 条用例覆盖（见上），真机改走人工操作 + 服务端日志核对 |
 
 ## 6. 偏差与决策
 
@@ -171,6 +176,7 @@ sources:
 | 2026-12-22 | 原型未规定工具中文名来源 | 客户端内置 `write/search/read/delete_note` 四个标签，未知工具原样显示 | 移动端接口契约已冻结、只返回原始工具名（`specs/api-json`）；服务端 `config.py::TOOL_LABELS` 的标签同步照抄。不新增接口字段，避免为纯展示改动已冻结契约 |
 | 2026-12-22 | 原型骨架屏为无限循环高光动画 | 改为呼吸式透明度动画，并在系统「减弱动态效果」开启时完全静态 | 高光扫动对前庭敏感用户是负担，且 SwiftUI 无内置 shader，自绘渐变动画收益低于成本；T4.1 深色走查时再评估观感 |
 | 2026-12-22 | T1.2 验收要求手工核对五态 | 有数据/失败两态用模拟器截图核对；空态与搜索无结果暂未截取 | 环境无 UI 自动化（`idb`/`fbsimctl` 均未安装，`simctl` 不支持点击输入）；两态共用失败态已验证的 `EmptyState` 组件，文案分支有单测。正式闭环留 T4.3 `CoreFlowsUITests` |
+| 2026-12-22 | 真机签名只配 App target | `DEVELOPMENT_TEAM`/`CODE_SIGN_STYLE` 从 `FlomoTest` 的 target 设置提到工程级 `settings.base` | 真机跑测试时两个测试 bundle 各自也要签名，逐个 target 配一遍会在新增 target 时再次漏配；提到工程级一次覆盖，模拟器侧仍由 `sdk=iphonesimulator*` 条件关闭签名 |
 | 2026-12-22 | 原型页脚写「下拉可刷新 · 共 12 条」 | 改为只写「共 N 条」 | 实测反馈：用户滚到列表底部看到这行字就往下拖，而在底部下拉只会往回滚，刷新不触发，被判定为"功能坏了"。提示语放在手势失效的位置等于误导 |
 | 2026-12-22 | 原型 P1 导航栏只有「选择」 | 追加右上角刷新按钮（↻），刷新中显示转圈并禁用 | 下拉刷新只在列表顶部生效，用户滚到中段/底部时没有任何刷新手段，而"改了服务地址回来要看新数据"是高频动作。原型不含该控件，属对原型的补充，不是替换 |
 | 2026-12-22 | 刷新时状态切到 `.loading`（清空列表出骨架屏） | 同关键词重载改为静默刷新：保留旧列表，仅更新数据；换关键词才出骨架 | 清空会把滚动位置一起丢掉，刷新后视图跳回顶部，像"页面重新进了一次"；静默刷新也让下拉刷新的控件不会在手指还没抬起时被换掉 |
