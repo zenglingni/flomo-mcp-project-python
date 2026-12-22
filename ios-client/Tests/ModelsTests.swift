@@ -202,6 +202,31 @@ final class ModelsTests: XCTestCase {
         XCTAssertEqual(RequestLog().count, 0)
     }
 
+    /// 同一关键词的第二次加载是"刷新"：数据原地更新，不清空列表。
+    ///
+    /// 这条锁的是"下拉刷新时列表整体闪一下骨架"的回归——用户滚到中间刷新，
+    /// 内容被清空会同时丢掉滚动位置，看起来像页面重新进了一次。
+    @MainActor
+    func testReloadUpdatesDataInPlace() async {
+        let log = RequestLog()
+        StubURLProtocol.handler = { [self] request in
+            log.append(request)
+            let total = log.count == 1 ? 12 : 13
+            return (http(200), pageJSON(items: [item()], total: total))
+        }
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
+
+        await model.load()
+        XCTAssertEqual(model.total, 12)
+
+        await model.load()
+        XCTAssertEqual(model.total, 13, "刷新应拿到最新条数")
+        XCTAssertFalse(model.isRefreshing, "刷新结束必须复位，否则按钮永远转圈")
+        guard case .loaded = model.state else {
+            return XCTFail("刷新后应保持 .loaded，实际 \(model.state)")
+        }
+    }
+
     // MARK: - 请求参数
 
     /// 分页与搜索词必须显式带上：服务端虽然给默认值，但客户端不传就无法保证口径

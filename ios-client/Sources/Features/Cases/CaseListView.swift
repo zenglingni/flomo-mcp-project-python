@@ -34,6 +34,23 @@ struct CaseListView: View {
             model.search(newValue)
         }
         .refreshable { await model.load() }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                // 显式刷新入口：下拉刷新只在列表顶部生效，用户滚到中间或底部时没有手势可用，
+                // 又不能要求他先滑回顶部。按钮在任何滚动位置都能点。
+                Button {
+                    Task { await model.load() }
+                } label: {
+                    if model.isRefreshing {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                }
+                .disabled(model.isRefreshing)
+                .accessibilityLabel("刷新用例列表")
+            }
+        }
         .task {
             // 只在首次进入时自动加载：切 Tab 回来不重拉，否则每次都要闪一遍骨架屏
             if case .idle = model.state { await model.load() }
@@ -68,9 +85,10 @@ struct CaseListView: View {
         }
     }
 
-    /// 列表页脚：既是"共 N 条"的口径展示，也提示下拉刷新（A3 验收就是比对这里的 N）
+    /// 列表页脚：只报条数（A3 验收就比对这里的 N）。
+    /// 不再写"下拉可刷新"——滚到底部时往下拖只会往回滚，用户会以为刷新坏了。
     private var countFooter: some View {
-        Text("下拉可刷新 · 共 \(model.total) 条")
+        Text("共 \(model.total) 条")
             .font(.caption2)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)

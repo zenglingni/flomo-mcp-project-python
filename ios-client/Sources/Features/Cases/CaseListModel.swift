@@ -36,6 +36,8 @@ final class CaseListModel {
     private(set) var total = 0
     /// 总页数；T1.1 只取第一页，保留该值供后续加载更多
     private(set) var pages = 1
+    /// 静默刷新中：已有数据时的重新加载不清空列表，导航栏按钮据此显示转圈
+    private(set) var isRefreshing = false
     /// 当前**已生效**的搜索词（不包含还在防抖中的输入），供视图判断"空态是不是搜索无结果"
     private(set) var appliedQuery = ""
 
@@ -63,7 +65,10 @@ final class CaseListModel {
 
     // MARK: - 对外动作
 
-    /// 立即加载第一页。用于首次进入、下拉刷新、失败后重试。
+    /// 立即加载第一页。用于首次进入、下拉刷新、导航栏刷新按钮、失败后重试。
+    ///
+    /// 同一个关键词的重复加载视为"刷新"：保留当前列表，只更新数据；
+    /// 换了关键词才清空并出骨架屏——否则每次刷新都要闪一遍骨架，观感像卡了一下。
     func load() async {
         pendingSearch?.cancel()
         pendingSearch = nil
@@ -107,7 +112,17 @@ final class CaseListModel {
 
         generation += 1
         let token = generation
-        state = .loading
+
+        // 已有数据 + 同一个关键词 = 刷新：保留旧列表
+        var showingData = false
+        if case .loaded = state { showingData = true }
+        let isRefresh = showingData && query == appliedQuery
+
+        if isRefresh {
+            isRefreshing = true
+        } else {
+            state = .loading
+        }
 
         // 空搜索词也照常发送：服务端把空串等价于"不筛选"，客户端不必自己分支
         let params = ["q": query, "page": "1", "page_size": String(pageSize)]
@@ -115,15 +130,18 @@ final class CaseListModel {
         do {
             let page: CasePage = try await client.send("api/cases", query: params)
             guard token == generation else { return }
+            isRefreshing = false
             appliedQuery = query
             total = page.total
             pages = page.pages
             state = page.items.isEmpty ? .empty : .loaded(page.items)
         } catch let error as APIError {
             guard token == generation else { return }
+            isRefreshing = false
             state = .failed(message: error.userMessage, suggestion: error.suggestion)
         } catch {
             guard token == generation else { return }
+            isRefreshing = false
             state = .failed(
                 message: "加载用例失败：\(error.localizedDescription)",
                 suggestion: "请稍后重试；持续失败请检查服务端日志"
