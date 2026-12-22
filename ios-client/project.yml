@@ -65,6 +65,11 @@ targets:
     platform: iOS
     sources:
       - path: Tests
+      # 契约样本：与 Android、服务端 pytest 读同一份文件（specs/api-json/samples）。
+      # 打进测试 bundle 而不是靠 #filePath 找宿主路径，换机器/换 CI 都不会失效。
+      - path: ../specs/api-json/samples
+        name: ContractSamples
+        buildPhase: resources
     dependencies:
       - target: FlomoTest
     settings:

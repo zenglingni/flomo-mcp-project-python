@@ -1,0 +1,16 @@
+{
+  "id": 58,
+  "status": "passed",
+  "mode": "offline",
+  "total": 2,
+  "done": 2,
+  "passed": 2,
+  "failed": 0,
+  "elapsed_ms": 1000,
+  "current": null,
+  "error": null,
+  "finished": true,
+  "pass_rate": 100,
+  "p0_failed": 0,
+  "current_case": null
+}

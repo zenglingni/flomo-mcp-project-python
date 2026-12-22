@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": "DE-02",
+      "name": "搜索未命中",
+      "category": "边界场景",
+      "severity": "P1",
+      "expected_tools": [
+        "search_note"
+      ],
+      "input_preview": "帮我搜索关键词「量子计算」的笔记",
+      "updated_at": "2026-12-22 12:43:28",
+      "enabled": true
+    },
+    {
+      "id": "DE-07",
+      "name": "删除成功",
+      "category": "核心功能",
+      "severity": "P1",
+      "expected_tools": [
+        "delete_note"
+      ],
+      "input_preview": "删除 ID 为 2 的笔记",
+      "updated_at": "2026-12-22 12:28:16",
+      "enabled": true
+    }
+  ],
+  "total": 12,
+  "page": 1,
+  "pages": 1
+}

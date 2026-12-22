@@ -1,0 +1,19 @@
+{
+  "id": 58,
+  "status": "running",
+  "mode": "offline",
+  "total": 2,
+  "done": 0,
+  "passed": 0,
+  "failed": 0,
+  "elapsed_ms": 784,
+  "current": {
+    "case_id": "DE-02",
+    "name": "搜索未命中"
+  },
+  "error": null,
+  "finished": false,
+  "pass_rate": null,
+  "p0_failed": 0,
+  "current_case": "搜索未命中"
+}

@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": 66,
+      "status": "running",
+      "mode": "offline",
+      "total": 1,
+      "passed": 0,
+      "failed": 0,
+      "pass_rate": null,
+      "elapsed_ms": 137,
+      "started_at": "2026-12-22 22:16:11",
+      "finished": false
+    },
+    {
+      "id": 65,
+      "status": "passed",
+      "mode": "offline",
+      "total": 12,
+      "passed": 12,
+      "failed": 0,
+      "pass_rate": 100,
+      "elapsed_ms": 4000,
+      "started_at": "2026-12-22 22:15:23",
+      "finished": true
+    }
+  ],
+  "total": 66,
+  "page": 1,
+  "pages": 4
+}

@@ -1,0 +1,82 @@
+{
+  "summary": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "p0_failed": 0,
+    "p0_failed_cases": [],
+    "pass_rate": 100,
+    "elapsed_ms": 1000,
+    "mode": "offline",
+    "finished": true,
+    "error": null
+  },
+  "results": [
+    {
+      "case_id": "DE-02",
+      "name": "搜索未命中",
+      "severity": "P1",
+      "status": "passed",
+      "success": true,
+      "latency_ms": 357,
+      "steps": 1,
+      "answer": "未找到相关笔记。",
+      "trace": [
+        {
+          "step": 1,
+          "tool": "search_note",
+          "arguments": "{\"keyword\": \"量子计算\"}",
+          "ok": true,
+          "result": "Found 0 notes: []"
+        }
+      ],
+      "expected_tools": [
+        "search_note"
+      ],
+      "diffs": [
+        {
+          "expected": "search_note",
+          "actual": "search_note",
+          "kind": "ok"
+        }
+      ],
+      "kinds": [],
+      "kind_labels": [],
+      "suggestion": "",
+      "stdout": "🔧 已加载 4 个工具: ['write_note', 'search_note', 'read_note', 'delete_note']\n\n👤 用户提问: …"
+    },
+    {
+      "case_id": "DE-07",
+      "name": "删除成功",
+      "severity": "P1",
+      "status": "passed",
+      "success": true,
+      "latency_ms": 299,
+      "steps": 1,
+      "answer": "笔记 (ID: 2) 已成功删除",
+      "trace": [
+        {
+          "step": 1,
+          "tool": "delete_note",
+          "arguments": "{\"id\": 2}",
+          "ok": true,
+          "result": "笔记 (ID: 2) 已成功删除"
+        }
+      ],
+      "expected_tools": [
+        "delete_note"
+      ],
+      "diffs": [
+        {
+          "expected": "delete_note",
+          "actual": "delete_note",
+          "kind": "ok"
+        }
+      ],
+      "kinds": [],
+      "kind_labels": [],
+      "suggestion": "",
+      "stdout": "🔧 已加载 4 个工具: ['write_note', 'search_note', 'read_note', 'delete_note']\n\n👤 用户提问: …"
+    }
+  ]
+}
