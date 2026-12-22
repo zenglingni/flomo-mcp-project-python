@@ -69,6 +69,7 @@ sources:
 | T2.3 | 执行进度页与轮询 | `Features/Runs/RunDetailModel.swift`、`RunDetailView.swift`、`Core/Polling.swift` | T2.1 | 手工：A4 + A7 |
 | T2.4 | 执行记录列表（含服务端 `GET /api/runs`） | `test_platform/api.py`、`test_platform/tests/test_api_json.py`、`Features/Runs/RunListModel.swift`、`RunListView.swift` | T2.3 | `.venv/bin/pytest test_platform/tests/test_api_json.py -q` + 轮询开关单测 + 手工 |
 | T4.0 | 设置页补全（FR-1.5：余额 + 关于；含服务端 `GET /api/balance`） | `test_platform/api.py`、`test_platform/tests/test_api_json.py`、`Core/Models.swift`、`Features/Settings/SettingsView.swift` | T2.4 | `.venv/bin/pytest test_platform/tests/test_api_json.py -q` + 余额解码单测 + 手工 |
+| T2.2 | 真实模式确认面板 | `Features/Cases/ModeConfirmSheet.swift`、`CaseListModel.swift`、`CaseListView.swift` | T4.0 | 单测（离线不弹 / 余额拦截 / 模式进请求体）+ 手工 |
 | T3.1 | 结果接口与指标带 | `Core/Models.swift`、`RunDetailModel.swift`、`Components/MetricBand.swift` | T2.3 | `xcodebuild test -only-testing:FlomoTestTests/ModelsTests` + 对照 P4-B |
 | T3.2 | 环境异常态 | `RunDetailView.swift`、`Components/HintBanner.swift` | T3.1 | 余额为 0 或 fixture 复现（A6） |
 | T3.3 | 用例结果详情页 | `Features/Result/CaseResultView.swift`、`Components/DiffSection.swift` | T3.1 | 手工比对 P5；五种 `kind` 各有样例 |
@@ -133,6 +134,8 @@ sources:
 | 2026-12-22 | T4.0 | `.venv/bin/pytest test_platform/tests/test_api_json.py -q` | 23 passed（新增余额契约 1 条：`state/available/total/currency/error/blocks_execution` 六字段）；`ruff` 全绿 | 通过 |
 | 2026-12-22 | T4.0 | `bash Scripts/test.sh` | Executed 58 tests, 2 skipped, 0 failures（新增余额四态解码） | 通过 |
 | 2026-12-22 | T4.0 | `bash Scripts/run.sh` | 安装启动成功，设置页新增「模型账户余额」「关于」两段 | 通过；**视觉未截图**（见偏差表） | **待人工**：需重启 8080 后进设置页看余额 |
+| 2026-12-22 | T2.2 | `bash Scripts/test.sh` | Executed 61 tests, 2 skipped, 0 failures：新增 3 条——离线不弹确认、余额 `blocks_execution` 驱动面板禁用、真实模式请求体 `mode=real` / 切离线后 `mode=offline` | 通过 |
+| 2026-12-22 | T2.2 | 手工：切真实模式 → 点执行 | 预期弹面板「使用真实模型执行？」+ 余额行 + 三个动作 | **待人工**：面板需点按触发，`simctl` 无法点击 |
 
 ## 6. 偏差与决策
 
@@ -190,3 +193,7 @@ sources:
 | 2026-12-22 | — | 余额查询失败返回 200 + `state=unknown`，不返回 5xx | 余额是附加信息，拿不到不代表服务不可用；返回 5xx 会让设置页把"余额查不到"误报成"连接失败" |
 | 2026-12-22 | — | 客户端按 `state` 分支，不解析 `total` 是否为零 | "查不到余额"与"余额为零"是两种处境：前者不该拦用户，后者必须拦；靠数字判断会把未知当成零 |
 | 2026-12-22 | T4.0 验收含手工看余额 | 未截图，仅服务端契约 + 四态解码单测 | 需重启 8080 新路由才生效，且设置页要手动进入；渲染为纯布局 |
+| 2026-12-22 | T2.2 面板放在 `Sheets/ModeConfirmSheet.swift` | 实际放在 `Features/Cases/ModeConfirmSheet.swift` | 仓库没有 `Sheets/` 目录，`FilterSheet` 已在 `Features/Cases/`；多建一层目录只会让同类文件分居两处 |
+| 2026-12-22 | 面板内选模式 | 模式选择器放在多选态工具栏，面板只做确认 | 让用户在点"执行"之前就想清模式，比把决定推迟到面板最后一步更安全；面板里再有模式切换等于给误触留了第二次机会 |
+| 2026-12-22 | 余额不足时只给"知道了" | 弹窗增加「改用离线重试」 | 余额不足的出路不是"重试真实模式"（一定再失败），而是"换不花钱的方式把测试跑完"；一步直达比让用户自己去关弹窗再切模式少三次点击 |
+| 2026-12-22 | 确认面板的余额要"设置页缓存" | 每次打开面板现查 `api/balance?force=true` | 缓存最多滞后 60 秒，而这 60 秒里用户可能刚充完值或刚花完；面板是"花钱前最后一次确认"，数字必须新鲜 |

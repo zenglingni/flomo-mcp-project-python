@@ -20,6 +20,8 @@ struct CaseListView: View {
     @State private var runAlert: RunAlert?
     /// 要跳转的执行进度页；创建成功或 409「查看当前执行」时赋值
     @State private var openedRun: RunRoute?
+    /// 真实模式确认面板
+    @State private var showsModeConfirm = false
 
     private let settings: AppSettings
 
@@ -91,6 +93,30 @@ struct CaseListView: View {
             if case .idle = model.state { await model.load() }
         }
         .onDisappear { model.cancelPending() }
+        .sheet(isPresented: $showsModeConfirm) {
+            ModeConfirmSheet(
+                caseCount: model.selectedIDs.count,
+                balance: model.balance,
+                isLoadingBalance: model.isLoadingBalance,
+                onStart: {
+                    showsModeConfirm = false
+                    Task { await model.submitRun() }
+                },
+                onUseOffline: {
+                    model.setMode(.offline)
+                    showsModeConfirm = false
+                    Task { await model.submitRun() }
+                }
+            )
+            .presentationDetents([.height(300)])
+            .presentationDragIndicator(.visible)
+        }
+        .onChange(of: showsModeConfirm) { _, presented in
+            // 打开面板即取一次余额：数字必须是这一刻的，不能用几秒前的缓存
+            if presented {
+                Task { await model.loadBalance() }
+            }
+        }
         .navigationDestination(item: $openedRun) { route in
             RunDetailView(runID: route.id, settings: settings)
         }
@@ -108,7 +134,8 @@ struct CaseListView: View {
             runAlert = RunAlert(
                 title: "执行创建失败",
                 message: "\(failure.message)\n\(failure.suggestion)",
-                runID: runID
+                runID: runID,
+                canSwitchToOffline: failure.recovery == .switchToOffline
             )
         }
         .alert(
@@ -124,6 +151,16 @@ struct CaseListView: View {
                     runAlert = nil
                     model.dismissRunFailure()
                     openedRun = RunRoute(id: runID)
+                }
+            }
+            if alert.canSwitchToOffline {
+                // 余额不足 / 未配 Key 的出路不是"重试一次真实模式"，
+                // 而是"换一种不花钱的方式把测试跑完"
+                Button("改用离线重试") {
+                    runAlert = nil
+                    model.dismissRunFailure()
+                    model.setMode(.offline)
+                    Task { await model.submitRun() }
                 }
             }
             Button("知道了", role: .cancel) {
@@ -158,16 +195,35 @@ struct CaseListView: View {
     /// 0 选中时按钮置灰并改文案「请先选择用例」——原型明确要求，
     /// 避免用户点了没反应还要猜原因。
     private var selectionBar: some View {
-        HStack(spacing: Theme.Spacing.base) {
-            Text("已选 \(model.selectedIDs.count) / \(model.total)")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+        VStack(spacing: 8) {
+            HStack(spacing: Theme.Spacing.base) {
+                Text("已选 \(model.selectedIDs.count) / \(model.total)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
+
+                // 模式放在工具栏里而不是确认面板里：用户要在点执行之前就想清楚用哪种模式，
+                // 面板里再选一次等于把决定推迟到最后一步，误触成本更高
+                Picker("执行模式", selection: Binding(
+                    get: { model.mode },
+                    set: { model.setMode($0) }
+                )) {
+                    ForEach(CaseListModel.RunMode.allCases, id: \.self) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 132)
+            }
 
             Button {
-                Task { await model.submitRun() }
+                if model.requiresModeConfirmation {
+                    showsModeConfirm = true
+                } else {
+                    Task { await model.submitRun() }
+                }
             } label: {
                 Group {
                     if model.isSubmitting {
@@ -177,7 +233,7 @@ struct CaseListView: View {
                             .font(.subheadline.weight(.semibold))
                     }
                 }
-                .frame(minWidth: 132)
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(Theme.ink)
@@ -347,6 +403,8 @@ private struct RunAlert: Identifiable {
     let message: String
     /// 409 时带上"正在跑的那条"，让弹窗多一个「查看当前执行」出口
     var runID: Int?
+    /// 余额不足 / 未配 Key：弹窗给「改用离线重试」
+    var canSwitchToOffline: Bool = false
 }
 
 /// 导航目标：只带执行编号，进度页自己去拉数据

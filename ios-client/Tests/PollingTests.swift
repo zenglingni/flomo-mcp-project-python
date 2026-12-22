@@ -77,6 +77,116 @@ final class PollingTests: XCTestCase {
         """.utf8)
     }
 
+    // MARK: - 真实模式确认（T2.2 DoD）
+
+    /// 请求记录器：URLProtocol 在别的线程回调，读写都要加锁
+    private final class Recorder: @unchecked Sendable {
+        private let lock = NSLock()
+        private var paths: [String] = []
+        private var bodies: [[String: Any]?] = []
+
+        func record(path: String, body: [String: Any]?) {
+            lock.lock()
+            defer { lock.unlock() }
+            paths.append(path)
+            bodies.append(body)
+        }
+
+        var count: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return paths.count
+        }
+
+        var postPaths: [String] {
+            lock.lock()
+            defer { lock.unlock() }
+            return paths
+        }
+
+        func lastBody() -> [String: Any]? {
+            lock.lock()
+            defer { lock.unlock() }
+            return bodies.last ?? nil
+        }
+    }
+
+    private func readBody(_ request: URLRequest) -> [String: Any]? {
+        guard let stream = request.httpBodyStream else { return nil }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 1024)
+        while stream.hasBytesAvailable {
+            let read = stream.read(&buffer, maxLength: 1024)
+            if read <= 0 { break }
+            data.append(contentsOf: buffer[0..<read])
+        }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    }
+
+    /// DoD：离线模式绝不弹确认；只有真实模式需要
+    @MainActor
+    func testOfflineModeNeedsNoConfirmation() {
+        let model = CaseListModel(makeClient: { nil }, debounceInterval: .zero)
+        XCTAssertFalse(model.requiresModeConfirmation)
+
+        model.setMode(.real)
+        XCTAssertTrue(model.requiresModeConfirmation)
+
+        model.setMode(.offline)
+        XCTAssertFalse(model.requiresModeConfirmation)
+    }
+
+    /// 余额不足时面板主按钮必须禁用（别让用户点了再收 422）
+    @MainActor
+    func testBalanceBlockingDrivesSheetButtonState() async {
+        StubURLProtocol.handler = { [self] request in
+            if request.url?.path.hasSuffix("/api/balance") == true {
+                return (http(200), Data(#"{"state":"insufficient","available":false,"total":"0.00","currency":"CNY","error":null,"blocks_execution":true}"#.utf8))
+            }
+            return (http(200), Data(#"{"items":[],"total":0,"page":1,"pages":1}"#.utf8))
+        }
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
+
+        XCTAssertFalse(model.isBalanceBlocking, "还没查过余额时不应判定为拦截")
+        await model.loadBalance()
+        XCTAssertTrue(model.isBalanceBlocking)
+        XCTAssertEqual(model.balance?.total, "0.00")
+    }
+
+    /// 真实模式提交时请求体必须是 mode=real；改用离线后必须是 offline
+    @MainActor
+    func testSubmitUsesSelectedMode() async {
+        let recorder = Recorder()
+        StubURLProtocol.handler = { [self] request in
+            let path = request.url?.path ?? ""
+            recorder.record(path: path, body: readBody(request))
+            if path.hasSuffix("/api/balance") {
+                return (http(200), Data(#"{"state":"ok","available":true,"total":"9.99","currency":"CNY","error":null,"blocks_execution":false}"#.utf8))
+            }
+            return (http(201), Data(#"{"run_id":41,"accepted":1,"mode":"real"}"#.utf8))
+        }
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
+        model.toggleSelection(CaseBrief(
+            id: "DE-01", name: "搜索命中", category: "核心功能", severity: "P0",
+            expectedTools: ["search_note"], inputPreview: "搜索关键词「AI」", updatedAt: "2026-12-22 10:00:00", enabled: true
+        ))
+
+        model.setMode(.real)
+        await model.submitRun()
+        XCTAssertEqual(recorder.lastBody()?["mode"] as? String, "real")
+        XCTAssertEqual(model.createdRun?.runID, 41)
+
+        model.toggleSelection(CaseBrief(
+            id: "DE-02", name: "搜索未命中", category: "边界场景", severity: "P1",
+            expectedTools: ["search_note"], inputPreview: "搜索「zzz」", updatedAt: "2026-12-22 10:00:00", enabled: true
+        ))
+        model.setMode(.offline)
+        await model.submitRun()
+        XCTAssertEqual(recorder.lastBody()?["mode"] as? String, "offline")
+    }
+
     // MARK: - 余额解码（设置页）
 
     /// 四种 state 都要能解：界面按 state 分支，解不出来就整块空白

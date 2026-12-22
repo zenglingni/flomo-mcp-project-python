@@ -119,8 +119,27 @@ final class CaseListModel {
 
     // MARK: - 多选与创建执行
 
+    /// 执行模式。真实模式有 token 成本，所以必须经过确认面板（T2.2）。
+    enum RunMode: String, CaseIterable {
+        case offline
+        case real
+
+        var title: String {
+            switch self {
+            case .offline: return "离线"
+            case .real: return "真实"
+            }
+        }
+    }
+
     /// 已勾选的用例编号
     private(set) var selectedIDs: Set<String> = []
+    /// 当前模式；默认离线（零成本，且服务端 402 风险最低）
+    private(set) var mode: RunMode = .offline
+    /// 真实模式确认面板要显示的余额
+    private(set) var balance: Balance?
+    /// 余额查询中：面板据此显示"正在查询"而不是"未知"
+    private(set) var isLoadingBalance = false
     /// 提交中：按钮转圈并禁用，避免连点产生多个执行（服务端 409 只是兜底，不该让用户撞上）
     private(set) var isSubmitting = false
     /// 创建成功的执行；T2.3 接入进度页后改为据此跳转
@@ -138,6 +157,27 @@ final class CaseListModel {
 
     /// 0 选中或提交中都不允许提交（原型：0 选中时主按钮置灰）
     var canSubmit: Bool { !selectedIDs.isEmpty && !isSubmitting }
+
+    /// 是否要先弹真实模式确认面板。
+    ///
+    /// **离线模式绝不弹**：零成本的操作不该多一次点击（T2.2 DoD）。
+    var requiresModeConfirmation: Bool { mode == .real }
+
+    /// 余额是否已被服务端判定为"确定性拦截"（不足或未配 Key）。
+    /// 面板据此禁用主按钮——让用户点了再收到 422 是最差的体验。
+    var isBalanceBlocking: Bool { balance?.blocksExecution == true }
+
+    func setMode(_ mode: RunMode) {
+        self.mode = mode
+    }
+
+    /// 查一次余额（设置页看的是同一个接口，这里 force 保证面板数字新鲜）
+    func loadBalance() async {
+        guard let client = makeClient() else { return }
+        isLoadingBalance = true
+        defer { isLoadingBalance = false }
+        balance = try? await client.send("api/balance", query: ["force": "true"])
+    }
 
     /// 勾选/取消。**停用用例不可勾选**：它能被看到，但不能被执行，
     /// 允许勾选等于让用户在提交后才收到"用例已停用"的错误。
@@ -169,10 +209,10 @@ final class CaseListModel {
         runFailure = nil
     }
 
-    /// 提交离线执行。
+    /// 提交执行（模式取当前选择）。
     ///
-    /// 只发离线：真实模式要二次确认并提示 token 成本（T2.2），在面板落地前不让它可达，
-    /// 否则一次误触就产生真实消费。
+    /// 真实模式的确认面板由视图负责弹出，模型不拦——模型只负责"按当前模式发出去"，
+    /// 确认是交互问题，塞进模型会让它同时承担 UI 职责，也不好测。
     func submitRun() async {
         guard !selectedIDs.isEmpty, !isSubmitting else { return }
         guard let client = makeClient() else {
@@ -190,7 +230,7 @@ final class CaseListModel {
         do {
             let response: CreateRunResponse = try await client.post(
                 "api/runs",
-                body: CreateRunRequest(caseIDs: selectedIDs.sorted(), mode: "offline")
+                body: CreateRunRequest(caseIDs: selectedIDs.sorted(), mode: mode.rawValue)
             )
             createdRun = response
             // 成功后清空勾选：执行已提交，继续保留勾选会让用户以为还能再提交一次
