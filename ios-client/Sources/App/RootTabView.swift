@@ -13,12 +13,8 @@ struct RootTabView: View {
     var body: some View {
         TabView {
             NavigationStack {
-                PlaceholderView(
-                    title: "用例",
-                    symbol: "list.bullet.rectangle",
-                    note: "T1.1–T1.4 接入列表、筛选与详情"
-                )
-                .navigationTitle("用例")
+                CaseListView(settings: settings)
+                    .navigationTitle("用例")
             }
             .tabItem { Label("用例", systemImage: "list.bullet.rectangle") }
 

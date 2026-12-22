@@ -127,7 +127,7 @@ final class ModelsTests: XCTestCase {
         StubURLProtocol.handler = { [self] _ in
             (http(200), pageJSON(items: [item()], total: 12, pages: 6))
         }
-        let model = CaseListModel(client: client(), debounceInterval: .zero)
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
 
         await model.load()
 
@@ -146,7 +146,7 @@ final class ModelsTests: XCTestCase {
         StubURLProtocol.handler = { [self] _ in
             (http(200), pageJSON(items: [], total: 0, pages: 0))
         }
-        let model = CaseListModel(client: client(), debounceInterval: .zero)
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
 
         await model.load()
 
@@ -160,7 +160,7 @@ final class ModelsTests: XCTestCase {
         StubURLProtocol.handler = { [self] _ in
             (http(500), Data(#"{"error":"服务端内部错误：查询失败，请稍后重试","code":"internal_error"}"#.utf8))
         }
-        let model = CaseListModel(client: client(), debounceInterval: .zero)
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
 
         await model.load()
 
@@ -177,7 +177,7 @@ final class ModelsTests: XCTestCase {
         StubURLProtocol.handler = { [self] _ in
             (http(200), Data(#"{"items":"not-an-array","total":1,"page":1,"pages":1}"#.utf8))
         }
-        let model = CaseListModel(client: client(), debounceInterval: .zero)
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
 
         await model.load()
 
@@ -190,7 +190,7 @@ final class ModelsTests: XCTestCase {
     /// 地址非法由 `AppSettings` 拦成 `nil` client；模型必须报失败而不是发请求或显示空列表
     @MainActor
     func testMissingClientMapsToFailedState() async {
-        let model = CaseListModel(client: nil, debounceInterval: .zero)
+        let model = CaseListModel(makeClient: { nil }, debounceInterval: .zero)
 
         await model.load()
 
@@ -212,7 +212,7 @@ final class ModelsTests: XCTestCase {
             log.append(request)
             return (http(200), pageJSON(items: [item()], total: 1))
         }
-        let model = CaseListModel(client: client(), debounceInterval: .zero)
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
 
         model.search("删除 笔记")
         try? await Task.sleep(for: .milliseconds(300))
@@ -235,7 +235,7 @@ final class ModelsTests: XCTestCase {
             log.append(request)
             return (http(200), pageJSON(items: [item()], total: 1))
         }
-        let model = CaseListModel(client: client(), debounceInterval: .milliseconds(60))
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .milliseconds(60))
 
         model.search("搜")
         model.search("搜索")
@@ -255,7 +255,7 @@ final class ModelsTests: XCTestCase {
             let id = isSlow ? "DE-SLOW" : "DE-FAST"
             return (http(200), pageJSON(items: [item(id: id)], total: 1))
         }
-        let model = CaseListModel(client: client(), debounceInterval: .zero)
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
 
         model.search("slow")
         // 等旧请求真正发出（进入飞行状态），再发新请求，才能构造出"旧的后到"
@@ -278,7 +278,7 @@ final class ModelsTests: XCTestCase {
             log.append(request)
             return (http(200), pageJSON(items: [item()], total: 1))
         }
-        let model = CaseListModel(client: client(), debounceInterval: .milliseconds(200))
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .milliseconds(200))
 
         model.search("不该发出")
         model.cancelPending()
@@ -304,7 +304,10 @@ final class ModelsTests: XCTestCase {
         else {
             throw XCTSkip("未设置 LIVE_SERVER_URL，跳过真实接口联调")
         }
-        let model = CaseListModel(client: APIClient(baseURL: base), debounceInterval: .zero)
+        let model = CaseListModel(
+            makeClient: { APIClient(baseURL: base) },
+            debounceInterval: .zero
+        )
 
         await model.load()
 

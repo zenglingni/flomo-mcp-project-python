@@ -39,7 +39,7 @@ final class CaseListModel {
     /// 当前**已生效**的搜索词（不包含还在防抖中的输入），供视图判断"空态是不是搜索无结果"
     private(set) var appliedQuery = ""
 
-    private let client: APIClient?
+    private let makeClient: () -> APIClient?
     private let debounceInterval: Duration
     private let pageSize: Int
 
@@ -49,11 +49,14 @@ final class CaseListModel {
     private var generation = 0
 
     /// - Parameters:
-    ///   - client: 地址非法时传 `nil`，此时 ``load()`` 直接进失败态而不是静默空列表
+    ///   - makeClient: **每次请求时**解析客户端，而不是初始化时拿一个快照。
+    ///     用户在设置页改了地址后回到列表，下一次加载会自动用新地址；
+    ///     若持有初始化时的快照，改了地址仍然打旧服务，表现为"设置显示已连接、列表是空的"。
+    ///     地址非法时返回 `nil`，此时 ``load()`` 直接进失败态而不是静默空列表。
     ///   - debounceInterval: 防抖窗口，默认 300ms；单测传 `.zero` 或几毫秒以缩短耗时
     ///   - pageSize: 每页条数，默认与服务端 `PAGE_SIZE` 一致（50）
-    init(client: APIClient?, debounceInterval: Duration = .milliseconds(300), pageSize: Int = 50) {
-        self.client = client
+    init(makeClient: @escaping () -> APIClient?, debounceInterval: Duration = .milliseconds(300), pageSize: Int = 50) {
+        self.makeClient = makeClient
         self.debounceInterval = debounceInterval
         self.pageSize = pageSize
     }
@@ -94,7 +97,7 @@ final class CaseListModel {
     // MARK: - 请求
 
     private func fetch(query: String) async {
-        guard let client else {
+        guard let client = makeClient() else {
             state = .failed(
                 message: "服务地址格式不正确，无法加载用例",
                 suggestion: "请到「设置」填写形如 http://127.0.0.1:8080 的地址"

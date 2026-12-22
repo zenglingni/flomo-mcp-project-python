@@ -93,6 +93,12 @@ sources:
 | 2026-12-22 | T1.1 | `TEST_RUNNER_LIVE_SERVER_URL=http://127.0.0.1:8080 xcodebuild test -only-testing:FlomoTestTests/ModelsTests` | 12 passed / 0 skipped：模拟器真实请求 `/api/cases` → 解码 12 条，`items.count == min(total,50) == 12`，编号无重复 | 通过（DoD「真实接口返回 12 条并正确解码」已自动化） |
 | 2026-12-22 | T1.1 | `bash Scripts/test.sh`（全量） | 28 tests、2 skipped（两条 `LIVE_SERVER_URL` 门控）、0 failures | 通过（T0.x 的 16 条无回归） |
 | 2026-12-22 | T1.1 | `git status --porcelain` | 仅 `?? ios-client/Sources/Core/Models.swift`、`?? ios-client/Sources/Features/Cases/`、`?? ios-client/Tests/ModelsTests.swift`，无已跟踪文件被改 | 通过（G3） |
+| 2026-12-22 | T1.2 | `xcodebuild build` | `** BUILD SUCCEEDED **`，新增 4 个视图文件编译零 warning（仅 AppIntents 无依赖的常规提示） | 通过 |
+| 2026-12-22 | T1.2 | `bash Scripts/test.sh` | Executed 33 tests, 2 skipped, 0 failures：新增 `CaseRowFormattingTests` 5 条（工具中文名映射、空工具显式写"不调用工具"、未知工具原样回退、`MM-dd` 切分、畸形日期原样返回） | 通过 |
+| 2026-12-22 | T1.2 | `bash Scripts/run.sh` + `simctl io screenshot` | 列表页真实数据渲染：绿点 + 等宽编号 + 名称 + 类别/P0 深底/工具蓝字等宽/`12-22`，行高 72pt 与骨架一致；搜索框常驻、提示「搜索名称或指令」 | 通过（有数据态） |
+| 2026-12-22 | T1.2 | 改 App 沙盒 `server.baseURL=http://127.0.0.1:9999` 后重启 + 截图 | 失败态正确渲染：标题「加载失败」+「连接失败：无法连接服务器…请确认服务已启动」+ 主按钮「重试」，无白屏、无错位 | 通过（失败态） |
+| 2026-12-22 | T1.2 | 恢复 `server.baseURL=8080` 后重启 + 截图 | 列表恢复 12 条正常展示，失败态无残留 | 通过 |
+| 2026-12-22 | T1.2 | 空态 / 搜索无结果 | 未截图核对 | **未验证**：两种空态共用同一 `EmptyState` 组件（失败态截图已证组件渲染正常），文案分支由状态机单测覆盖；模拟器内点击输入无自动化工具（`idb` 未安装），留人工或 T4.3 UI 测试补齐（见偏差表） |
 
 ## 6. 偏差与决策
 
@@ -111,3 +117,9 @@ sources:
 | 2026-12-22 | T1.1 实现要点只写"防抖 300ms" | 追加请求令牌 `generation`，过期响应整包丢弃 | 防抖只减少请求数、不保证响应顺序：快速改关键词时旧响应后到会把列表刷回上一次结果，且本地几乎复现不出来；单测 `testStaleResponseDoesNotOverwriteNewerState` 已锁死该行为 |
 | 2026-12-22 | T1.1 验收只列桩测试 | 追加 `LIVE_SERVER_URL` 门控的真实接口用例 | 桩绕过了 ATS 与真实 JSON，只有真连才能证明"服务端字段与模型对得上"；沿用 T0.3 已有的门控模式，不影响默认 `test.sh` 的离线可跑性 |
 | 2026-12-22 | 测试桩各自定义 | `ModelsTests` 直接复用 `APIClientTests.swift` 里的 `StubURLProtocol` | 同一个 target 内重复定义两份 `URLProtocol` 会让 `protocolClasses` 命中哪个变得不确定；复用也避免以后改桩要改两处 |
+| 2026-12-22 | T1.2 改动文件 4 个 | 追加 `RootTabView.swift`（占位页 → `CaseListView`）、`Tests/CaseRowFormattingTests.swift` | 不换掉占位页，列表页在 App 里不可达（无法验收）；日期与工具标签的映射是纯函数，用单测锁住比肉眼比对可靠 |
+| 2026-12-22 | T1.1 的 `CaseListModel(client:)` 持有初始化快照 | 改为 `CaseListModel(makeClient:)`，每次请求解析；连带 `ModelsTests` 9 处构造点改为闭包 | 快照会导致"设置页改了地址、列表仍打旧服务"，现象是设置显示已连接而列表为空，排障方向会被带偏。此项修改属 T1.1 已提交代码，破例原因是它与 T1.2 的可用性直接冲突（G3 按"同一功能内存量调整"记录） |
+| 2026-12-22 | 原型 P1 行 2 是单工具标签 | 多个期望工具合成一个标签（`写入笔记 + 读取笔记`），空数组显示 `不调用工具` | 原型只画了单工具场景；N 个标签在窄屏会挤掉日期。合并后宽度可控且不丢信息，空数组显式写出避免被读成"没限制" |
+| 2026-12-22 | 原型未规定工具中文名来源 | 客户端内置 `write/search/read/delete_note` 四个标签，未知工具原样显示 | 移动端接口契约已冻结、只返回原始工具名（`specs/api-json`）；服务端 `config.py::TOOL_LABELS` 的标签同步照抄。不新增接口字段，避免为纯展示改动已冻结契约 |
+| 2026-12-22 | 原型骨架屏为无限循环高光动画 | 改为呼吸式透明度动画，并在系统「减弱动态效果」开启时完全静态 | 高光扫动对前庭敏感用户是负担，且 SwiftUI 无内置 shader，自绘渐变动画收益低于成本；T4.1 深色走查时再评估观感 |
+| 2026-12-22 | T1.2 验收要求手工核对五态 | 有数据/失败两态用模拟器截图核对；空态与搜索无结果暂未截取 | 环境无 UI 自动化（`idb`/`fbsimctl` 均未安装，`simctl` 不支持点击输入）；两态共用失败态已验证的 `EmptyState` 组件，文案分支有单测。正式闭环留 T4.3 `CoreFlowsUITests` |
