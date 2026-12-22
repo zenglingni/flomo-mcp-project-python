@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import level_tag, tool_chain, pager, empty %}
+{% block title %}用例管理{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>用例管理</h1>
+  <span class="sub">共 {{ stats.total }} 条 · 启用 {{ stats.enabled }} 条 · P0 {{ stats.p0 }} 条</span>
+  <span class="spacer"></span>
+  {# 执行模式：默认离线，切到真实会提示 token 消耗（模式值由 app.js 注入到 /runs 表单） #}
+  <select class="select" id="modeSel" name="mode" style="width:132px" title="真实模式由 DeepSeek 自主决定工具调用">
+    <option value="offline" selected>离线（回放）</option>
+    <option value="real">真实模型</option>
+  </select>
+  <span class="faint" id="modeHint" style="font-size:12px;max-width:190px">结果可复现，不调用模型</span>
+  <button class="btn btn-ghost" id="bulkBtn" type="submit" form="bulkForm" disabled>批量执行（0）</button>
+  <a class="btn btn-primary" href="/cases/new">新建用例</a>
+</div>
+
+<form class="filters card" method="get" action="/cases" style="margin-bottom:16px">
+  <div class="search">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#8f96a3" stroke-width="1.4">
+      <circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+    <input class="input" name="q" value="{{ q }}" placeholder="搜索用例名称或指令" data-debounce="1">
+  </div>
+  <select class="select w160" name="category">
+    <option value="">全部类别</option>
+    {% for item in CATEGORIES %}
+    <option value="{{ item }}" {% if category == item %}selected{% endif %}>{{ item }}</option>
+    {% endfor %}
+  </select>
+  <select class="select w120" name="level">
+    <option value="">全部级别</option>
+    {% for item in SEVERITIES %}
+    <option value="{{ item }}" {% if level == item %}selected{% endif %}>{{ item }}</option>
+    {% endfor %}
+  </select>
+  <span class="spacer"></span>
+  <button class="btn btn-ghost btn-sm" type="submit">筛选</button>
+  <a class="link-btn" href="/cases">清空</a>
+</form>
+
+{# 批量执行表单：复选框通过 form 属性关联，避免与行内操作表单嵌套 #}
+<form id="bulkForm" method="post" action="/runs"></form>
+
+{% if cases %}
+<div class="card">
+  <table class="table">
+    <thead>
+      <tr>
+        <th class="c" style="width:44px"><input type="checkbox" data-check-all></th>
+        <th style="width:96px">编号</th>
+        <th>场景名称</th>
+        <th style="width:104px">类别</th>
+        <th style="width:72px">级别</th>
+        <th style="width:300px">期望工具</th>
+        <th style="width:116px">更新时间</th>
+        <th style="width:210px">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in cases %}
+      <tr class="{{ 'hl' if hl == item.id else '' }}{{ ' faint' if not item.enabled else '' }}">
+        <td class="c"><input type="checkbox" class="ck" name="case_ids" value="{{ item.id }}" form="bulkForm"></td>
+        <td class="mono">{{ item.id }}</td>
+        <td>{{ item.name }}{% if not item.enabled %} <span class="faint">（已停用）</span>{% endif %}</td>
+        <td class="dim">{{ item.category }}</td>
+        <td>{{ level_tag(item.severity) }}</td>
+        <td>{{ tool_chain(item.expected_tools) }}</td>
+        <td class="mono faint">{{ item.updated_at|minute }}</td>
+        <td>
+          <div class="actions">
+            <form method="post" action="/runs">
+              <input type="hidden" name="case_ids" value="{{ item.id }}">
+              <button class="link-btn" type="submit">执行</button>
+            </form>
+            <a class="link-btn" href="/cases/{{ item.id }}/edit">编辑</a>
+            <form method="post" action="/cases/{{ item.id }}/duplicate">
+              <button class="link-btn" type="submit">复制</button>
+            </form>
+            <form method="post" action="/cases/{{ item.id }}/delete"
+                  data-confirm="删除后无法恢复。若只是想暂时不跑，可在编辑页取消「启用」。确定删除？">
+              <button class="link-btn danger" type="submit">删除</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {{ pager(page, pages, total, q, category, level, "/cases") }}
+</div>
+{% else %}
+  {% if q or category or level %}
+  {{ empty("没有匹配的用例", "换个关键词，或清空筛选条件看看全部用例。", "/cases", "清空筛选") }}
+  {% else %}
+  {{ empty("还没有用例", "创建第一条用例，验证 Agent 的工具调用是否符合预期。", "/cases/new", "创建第一条用例") }}
+  {% endif %}
+{% endif %}
+{% endblock %}

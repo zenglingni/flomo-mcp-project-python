@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1280">
+  <title>{% block title %}flomo-MCP 测试平台{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+{% set path = request.url.path %}
+{% set code = request.query_params.get('flash') %}
+{% set texts = {
+  'created': '已保存，用例已加入列表',
+  'updated': '已保存修改',
+  'deleted': '已删除 1 条用例',
+  'blocked': '已有任务执行中，请稍候；当前任务完成后才能发起新的执行',
+  'empty': '请至少选择 1 条启用的用例',
+  'dup': '用例编号已存在，请换一个',
+  'nobalance': '账户余额不足或未配置模型凭据，已取消真实模式执行；请充值后重试（离线模式不受影响）'
+} %}
+<header class="appbar">
+  <div class="brand"><i>FM</i><b>flomo-MCP <em>测试平台</em></b></div>
+  <nav class="tabs">
+    <a class="tab {% if path.startswith('/cases') %}on{% endif %}" href="/cases">用例管理</a>
+    <a class="tab {% if path.startswith('/runs') %}on{% endif %}" href="/runs">执行记录</a>
+    <a class="tab {% if path.startswith('/help') %}on{% endif %}" href="/help">帮助</a>
+  </nav>
+  <div class="right">
+    {%- set bal = request.state.balance if request.state is defined else None %}
+    {%- if bal and bal.state == 'ok' %}
+    <span class="bal" title="模型账户余额，真实模式会消耗">余额 ¥{{ bal.total }}</span>
+    {%- elif bal and bal.state == 'insufficient' %}
+    <span class="bal bad" title="余额不足，真实模式会被拒">余额不足 ¥{{ bal.total }}</span>
+    {%- endif %}
+    <span><span class="dot"></span>服务正常</span><span>v1.0</span>
+  </div>
+</header>
+
+<main class="page">
+  {% if code and texts.get(code) %}
+  <div class="note {{ 'warn' if code in ['blocked', 'dup'] else 'info' }}">
+    <span>{{ texts.get(code) }}</span>
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="foot">离线模式：结果可复现，未调用模型 · 判定口径只含工具轨迹与最终回答</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

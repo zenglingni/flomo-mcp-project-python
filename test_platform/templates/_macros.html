@@ -1,0 +1,38 @@
+{# 复用宏：状态、级别、工具链、分页、空态。所有页面只允许从这里取视觉语义，避免各页自造样式。 #}
+
+{% macro badge(status) -%}
+{%- set map = {'waiting': ('idle', '等待中'), 'queued': ('idle', '排队中'), 'running': ('run', '执行中'),
+               'passed': ('ok', '通过'), 'failed': ('err', '未通过'), 'error': ('warn', '异常')} -%}
+{%- set item = map.get(status, ('idle', status)) -%}
+<span class="badge {{ item[0] }}">{{ item[1] }}</span>
+{%- endmacro %}
+
+{% macro level_tag(sev) -%}
+<span class="tag {{ 'p0' if sev == 'P0' else 'p1' }}">{{ sev }}</span>
+{%- endmacro %}
+
+{% macro tool_chain(tools) -%}
+{%- if tools -%}
+{%- for tool in tools -%}{% if not loop.first %}<span class="chip-arrow">→</span>{% endif %}<span class="chip">{{ tool }}</span>{%- endfor -%}
+{%- else -%}<span class="chip-none">不调用工具</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro pager(page, pages, total, q, category, level, base) -%}
+<div class="pager">
+  <span>共 {{ total }} 条 · 每页 50 条</span>
+  <div class="pages">
+    {% for n in range(1, pages + 1) %}
+    <a class="pg {{ 'on' if n == page else '' }}"
+       href="{{ base }}?page={{ n }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if category %}&category={{ category|urlencode }}{% endif %}{% if level %}&level={{ level }}{% endif %}">{{ n }}</a>
+    {% endfor %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro empty(title, desc, href, label) -%}
+<div class="card empty">
+  <h4>{{ title }}</h4>
+  <p>{{ desc }}</p>
+  <a class="btn btn-primary" href="{{ href }}">{{ label }}</a>
+</div>
+{%- endmacro %}

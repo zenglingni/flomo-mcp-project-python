@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}页面不存在{% endblock %}
+{% block content %}
+<div class="card empty">
+  <h4>页面不存在</h4>
+  <p>{{ message or "地址可能已变更，或这条记录已被删除。" }}</p>
+  <a class="btn btn-primary" href="/cases">回到用例管理</a>
+</div>
+{% endblock %}

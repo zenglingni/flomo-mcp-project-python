@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}服务异常{% endblock %}
+{% block content %}
+<div class="card empty">
+  <h4>服务出现异常</h4>
+  <p>可能原因：数据库文件不可写，或内部逻辑报错。</p>
+  <p class="faint">你可以：① 刷新重试；② 查看启动终端日志；③ 仍失败请联系开发。</p>
+  <a class="btn btn-primary" href="/cases">回到用例管理</a>
+</div>
+{% endblock %}

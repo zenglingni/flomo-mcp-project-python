@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}帮助{% endblock %}
+{% block content %}
+<div class="page-head"><h1>帮助</h1><span class="sub">三步上手，不需要看文档</span></div>
+
+<div class="card">
+  <div class="help-steps">
+    <div class="hstep">
+      <div class="n">01</div><h4>建一条用例</h4>
+      <p>在「用例管理」点右上角「新建用例」，填输入指令和期望结果，保存。</p>
+    </div>
+    <div class="hstep">
+      <div class="n">02</div><h4>执行</h4>
+      <p>行内点「执行」跑单条；勾选多行后点「批量执行」跑一批。</p>
+    </div>
+    <div class="hstep">
+      <div class="n">03</div><h4>看结果</h4>
+      <p>自动跳到结果页，点未通过的行即可看到差异与建议。</p>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-head"><h3>常见问题</h3></div>
+  <div class="faq-wrap">
+    <details class="faq" open>
+      <summary>为什么一次执行要等十几秒？</summary>
+      <div class="ans">每条用例都会启动一个独立的服务进程，单条约 1 秒；11 条顺序执行约 11 秒。
+        页面上有进度条，可以先去别的页面，回来状态不会丢。</div>
+    </details>
+    <details class="faq">
+      <summary>提示「未配置服务地址」是什么意思？</summary>
+      <div class="ans">平台没有读到运行所需的地址配置。请联系管理员检查配置文件里的服务地址后重启平台，
+        不需要你手动改代码。</div>
+    </details>
+    <details class="faq">
+      <summary>用例没通过，是我写错了还是系统坏了？</summary>
+      <div class="ans">先看状态：橙色「异常」是环境问题（进程起不来、超时），与用例写法无关；
+        红色「未通过」是用例判定没过。红色时展开详情，对比「期望工具 / 实际工具」即可定位。</div>
+    </details>
+    <details class="faq">
+      <summary>为什么有的用例不能删除？</summary>
+      <div class="ans">它已经有历史执行记录。删除会让过去的报告失去依据，建议在编辑页取消「启用」，
+        停用后不再参与批量执行。</div>
+    </details>
+    <details class="faq">
+      <summary>P0 和 P1 有什么区别？</summary>
+      <div class="ans">P0 是关键路径用例，只要有一条不通过，整次执行就判为不通过；
+        P1 只影响通过率，不单独拦截。</div>
+    </details>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-head"><h3>这版平台的边界（避免误读结论）</h3></div>
+  <div class="faq-wrap">
+    <details class="faq">
+      <summary>判定只看工具轨迹，不看回答语义</summary>
+      <div class="ans">通过条件是：期望工具按顺序全部出现，且最终回答非空。真实模型多调只读工具
+        （搜索/读取）属于合理探索，不算失败；但多调写/删会判失败。期望留空的用例必须一次工具都不调。
+        回答内容是否准确不参与判定，需要语义质量结论时请走仓库里既有的 DeepEval 评测链路。</div>
+    </details>
+    <details class="faq">
+      <summary>离线模式下，新写法的指令可能被判未通过</summary>
+      <div class="ans">离线模式用固定回放规则识别动作（搜索 / 写入 / 读取 / 删除）与「」关键词、数字 ID。
+        如果你写的指令和示例差异很大，回放可能识别不到动作，从而显示未通过——这不是链路故障。
+        建议先用一条已有用例对照写法。</div>
+    </details>
+    <details class="faq">
+      <summary>执行是串行的</summary>
+      <div class="ans">同一时间只允许一个执行任务；有任务在跑时再点击会被拦下并提示稍候。
+        这样能保证 Mock 数据与协议通道不被并发干扰。</div>
+    </details>
+    <details class="faq">
+      <summary>结果保留多久</summary>
+      <div class="ans">默认全部保留，不做自动清理。需要清理时由管理员处理数据库文件。</div>
+    </details>
+    <details class="faq">
+      <summary>数据存在哪里</summary>
+      <div class="ans">本机 SQLite 文件（默认 test_platform/data/app.db），不上传任何外部服务。</div>
+    </details>
+  </div>
+</div>
+{% endblock %}

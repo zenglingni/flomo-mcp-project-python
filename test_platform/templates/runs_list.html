@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, pager %}
+{% block title %}执行记录{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>执行记录</h1>
+  <span class="sub">共 {{ total }} 次 · 最新在前</span>
+  <span class="spacer"></span>
+  <a class="btn btn-primary" href="/cases">新建执行</a>
+</div>
+
+{% if items %}
+<div class="card">
+  <table class="table">
+    <thead>
+      <tr>
+        <th style="width:96px">执行编号</th>
+        <th style="width:150px">开始时间</th>
+        <th style="width:80px">模式</th>
+        <th style="width:110px">进度</th>
+        <th style="width:130px">通过率</th>
+        <th>状态</th>
+        <th style="width:90px">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td class="mono">#{{ item.id }}</td>
+        <td class="mono faint">{{ item.started_at or '—' }}</td>
+        <td class="dim">{{ '离线' if item.mode == 'offline' else '真实' }}</td>
+        <td class="mono">{{ item.passed + item.failed }}/{{ item.total }}</td>
+        <td class="mono">
+          {% if item.pass_rate is not none %}{{ item.pass_rate }}%{% else %}<span class="faint">—</span>{% endif %}
+        </td>
+        <td>{{ badge(item.status) }}
+          {% if item.error %}<span class="faint" style="font-size:11.5px">{{ item.error }}</span>{% endif %}
+        </td>
+        <td><a class="link-btn" href="/runs/{{ item.id }}">查看</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {{ pager(page, pages, total, "", "", "", "/runs") }}
+</div>
+{% else %}
+{{ empty("还没有执行记录", "回到用例管理，勾选用例后点「批量执行」开始第一次执行。", "/cases", "去选用例") }}
+{% endif %}
+{% endblock %}

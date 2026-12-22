@@ -1,0 +1,7 @@
+# 平台运行期数据（SQLite 与 WAL 边车文件），不随代码分发
+data/
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+.pytest_cache/

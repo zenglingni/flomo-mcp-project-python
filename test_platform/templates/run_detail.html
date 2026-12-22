@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, level_tag, tool_chain %}
+{% block title %}执行 #{{ run.id }}{% endblock %}
+
+{% macro diff_item(item, side, row) -%}
+{%- set kind = row.kind -%}
+{%- set label = {'ok': '一致', 'missing': '缺失', 'extra': '多余', 'changed': '参数不同', 'extra_readonly': '多余·只读'}[kind] -%}
+{%- set cls = {'ok': 'okk', 'missing': 'missing', 'extra': 'extra', 'changed': 'changed', 'extra_readonly': 'readonly'}[kind] -%}
+<div class="d-item {{ cls }}"><span class="m">{{ label }}</span>{{ item }}</div>
+{%- endmacro %}
+
+{% block content %}
+{# 轮询锚点：只有执行中才带 data-run-id，终态页面不轮询 #}
+<div data-run-id="{{ run.id }}" data-status="{{ run.status }}">
+  <div class="run-head">
+    <h1>执行 #{{ run.id }}</h1>
+    {{ badge(run.status) }}
+    <span class="meta">
+      {%- if run.status in ['queued', 'running'] -%}
+        开始于 {{ run.started_at or '排队中' }} · 已用时 {{ (run.elapsed_ms / 1000)|round(1) }} 秒 ·
+        模式 {{ '离线' if run.mode == 'offline' else '真实' }}
+      {%- else -%}
+        完成于 {{ run.finished_at or '—' }} · 用时 {{ (run.elapsed_ms / 1000)|round(1) }} 秒 ·
+        模式 {{ '离线' if run.mode == 'offline' else '真实' }}
+      {%- endif -%}
+    </span>
+    <span class="spacer"></span>
+    {% if run.status not in ['queued', 'running'] %}
+    <a class="btn btn-ghost" href="/runs/{{ run.id }}/export?fmt=md">导出报告</a>
+    {% endif %}
+    <a class="btn btn-ghost" href="/runs">返回列表</a>
+  </div>
+
+  {% if run.status in ['queued', 'running'] %}
+  {# ---------- 形态 A：执行中 ---------- #}
+  <div class="card" style="margin-top:16px">
+    <div style="padding:16px 20px 18px">
+      <div class="prog-label" style="margin-top:0">
+        <span class="mono" data-progress-text>已完成 {{ run.passed + run.failed }} / {{ run.total }}</span>
+        <span class="spacer"></span>
+        <span data-current>
+          {%- set cur = run.results | selectattr('status', 'equalto', 'running') | list -%}
+          {%- if cur -%}正在执行：{{ cur[0].case_id }} {{ cur[0].name }}{%- else -%}正在启动执行进程…{%- endif -%}
+        </span>
+      </div>
+      <div class="progress">
+        <i style="width: {{ ((run.passed + run.failed) * 100 / run.total) | round(0, 'floor') if run.total else 0 }}%"></i>
+      </div>
+    </div>
+    <table class="table">
+      <thead>
+        <tr>
+          <th style="width:100px">状态</th><th style="width:88px">编号</th><th>场景名称</th>
+          <th style="width:96px">耗时</th><th style="width:96px">推理步数</th><th style="width:280px">工具轨迹</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in run.results %}
+        <tr class="{{ 'sel' if item.status == 'running' else '' }}">
+          <td>{{ badge(item.status) }}</td>
+          <td class="mono">{{ item.case_id }}</td>
+          <td class="{{ 'faint' if item.status == 'waiting' else '' }}">{{ item.name }}</td>
+          <td class="mono">{{ (item.latency_ms / 1000)|round(1) ~ 's' if item.latency_ms else '—' }}</td>
+          <td class="mono">{{ item.steps or '—' }}</td>
+          <td>{% if item.trace %}{{ tool_chain(item.trace | map(attribute='tool') | list) }}{% else %}<span class="faint">—</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="pager"><span>结果随执行进度实时刷新，完成后本页自动切换为结果视图</span></div>
+  </div>
+
+  {% else %}
+  {# ---------- 形态 B：已完成 ---------- #}
+  <div class="stats">
+    <div class="stat">
+      <div class="k">通过率</div>
+      <div class="v">{{ run.pass_rate }}<small>%</small></div>
+      <div class="k">{{ run.passed }} / {{ run.total }} 条通过</div>
+    </div>
+    <div class="stat {{ 'alert' if run.p0_failed else '' }}">
+      <div class="k">P0 失败</div>
+      <div class="v">{{ run.p0_failed | length }}</div>
+      {% if run.p0_failed %}
+      <div class="snote">P0 未通过，本次判为不通过（{{ run.p0_failed | join('、') }}）</div>
+      {% else %}<div class="snote" style="color:var(--t2)">P0 全部通过</div>{% endif %}
+    </div>
+    <div class="stat">
+      <div class="k">总耗时</div>
+      <div class="v">{{ (run.elapsed_ms / 1000)|round(1) }}<small>s</small></div>
+      <div class="k">单条均值 {{ (run.avg_ms / 1000)|round(1) }} 秒</div>
+    </div>
+    <div class="stat">
+      <div class="k">执行模式</div>
+      <div class="v" style="font-size:20px;letter-spacing:0">{{ '离线' if run.mode == 'offline' else '真实' }}</div>
+      <div class="k">{{ '结果可复现，未调用模型' if run.mode == 'offline' else '模型自主决策，判定仍为确定性规则' }}</div>
+    </div>
+  </div>
+
+  {% if run.error %}
+  <div class="note err" style="margin-top:16px">
+    <span>✕</span>
+    <span><b>执行中断：{{ run.error }}</b><br>
+      可能原因：服务地址未配置、端口被占用或进程超时。<br>
+      你可以：① 检查配置文件中的服务地址；② 点「返回列表」重新发起执行；③ 仍失败请把下方原始日志发给开发。</span>
+  </div>
+  {% endif %}
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-head"><h3>用例结果</h3><span class="spacer"></span>
+      <span class="faint" style="font-size:12.5px">点击行展开差异与建议</span></div>
+    <table class="table">
+      <thead>
+        <tr>
+          <th style="width:100px">状态</th><th style="width:88px">编号</th><th>场景名称</th>
+          <th style="width:88px">耗时</th><th style="width:88px">推理步数</th>
+          <th style="width:300px">工具轨迹</th><th style="width:36px"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set first_failed = namespace(done=false) %}
+        {% for item in run.results %}
+        {% set expand = item.success == 0 and not first_failed.done %}
+        {% if expand %}{% set first_failed.done = true %}{% endif %}
+        <tr class="clickable {{ 'sel' if expand else '' }}" data-acc="1">
+          <td>{{ badge(item.status) }}</td>
+          <td class="mono">{{ item.case_id }}</td>
+          <td>{{ item.name }}
+            {% if item.severity == 'P0' %}<span class="tag p0" style="margin-left:6px">P0</span>{% endif %}
+          </td>
+          <td class="mono">{{ (item.latency_ms / 1000)|round(1) ~ 's' }}</td>
+          <td class="mono">{{ item.steps }}</td>
+          <td>{{ tool_chain(item.trace | map(attribute='tool') | list) }}</td>
+          <td class="faint">{{ '▾' if expand else '▸' }}</td>
+        </tr>
+        <tr class="detail-row" {% if not expand %}hidden{% endif %}>
+          <td colspan="7">
+            <div class="detail-inner">
+              <div class="detail-h">失败详情 · {{ item.case_id }} {{ item.name }}
+                <span class="legend">
+                  <span><i style="background:#cfe8d8"></i>一致</span>
+                  <span><i style="background:#f5cfcb"></i>缺失</span>
+                  <span><i style="background:#f0ddb2"></i>多余</span>
+                  <span><i style="background:#f1e3ae"></i>参数不同</span>
+                  <span><i style="background:#e4e8eb"></i>多余·只读（不阻断）</span>
+                </span>
+              </div>
+              <div class="diff">
+                <div>
+                  <div class="t">期望工具（用例定义）</div>
+                  {% for row in item.diffs if row.expected %}
+                    {{ diff_item(row.expected, 'left', row) }}
+                  {% else %}
+                    <div class="d-item"><span class="m">空</span>该用例未声明期望工具</div>
+                  {% endfor %}
+                </div>
+                <div>
+                  <div class="t">实际工具（本次执行）</div>
+                  {% for row in item.diffs if row.actual %}
+                    {{ diff_item(row.actual, 'right', row) }}
+                  {% else %}
+                    <div class="d-item"><span class="m">空</span>本次没有调用任何工具</div>
+                  {% endfor %}
+                </div>
+              </div>
+              <div>
+                <div class="detail-h" style="margin-bottom:6px">最终回答</div>
+                <pre class="code">{{ item.answer or '（没有产生最终回答）' }}</pre>
+              </div>
+              {% if item.suggestion %}
+              <div class="note warn" style="margin:0">
+                <span>⚠</span><span><b>为什么不通过</b>：{{ item.kind_labels | join('、') }}（工具轨迹与期望不一致或没有回答）。
+                  <br><b>建议</b>：{{ item.suggestion }}</span>
+              </div>
+              {% else %}
+              <div class="note info" style="margin:0">
+                <span>ℹ</span><span>工具轨迹与期望一致，最终回答非空，判定通过。</span>
+              </div>
+              {% endif %}
+              <details class="raw">
+                <summary>原始执行日志（默认折叠，可复制）</summary>
+                <div class="body"><pre>{{ item.stdout or '（本次执行没有产生日志）' }}</pre></div>
+              </details>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="pager"><span>共 {{ run.total }} 条 · 通过 {{ run.passed }} 条 · 未通过 {{ run.failed }} 条</span></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

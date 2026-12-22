@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ '新建用例' if mode == 'new' else '编辑用例' }}{% endblock %}
+
+{% block content %}
+{% set action = '/cases/new' if mode == 'new' else '/cases/' ~ case_id ~ '/edit' %}
+<div class="page-head">
+  <h1>{{ '新建用例' if mode == 'new' else '编辑用例' }}</h1>
+  <span class="sub">
+    {%- if mode == 'new' -%}保存后立即出现在用例列表，可马上执行
+    {%- else -%}{{ case_id }} · 修改后保存会覆盖原用例
+    {%- endif -%}
+  </span>
+</div>
+
+<form class="card form-card" method="post" action="{{ action }}">
+  <div class="f-row">
+    <div class="f-label"><b>*</b>用例编号</div>
+    <input class="input {{ 'err' if errors.get('id') else '' }}" name="id"
+           value="{{ values.get('id', '') }}" placeholder="例如 DE-12">
+    {% if errors.get('id') %}<div class="f-err">{{ errors.get('id') }}</div>
+    {% else %}<div class="f-hint">唯一，不可与已有用例重复，例如 DE-12</div>{% endif %}
+  </div>
+
+  <div class="f-row">
+    <div class="f-label"><b>*</b>场景名称</div>
+    <input class="input {{ 'err' if errors.get('name') else '' }}" name="name"
+           value="{{ values.get('name', '') }}" placeholder="一句话说明这条用例验证什么">
+    {% if errors.get('name') %}<div class="f-err">{{ errors.get('name') }}</div>{% endif %}
+  </div>
+
+  <div class="f-row">
+    <div class="f-label"><b>*</b>类别</div>
+    <div class="radio-row">
+      {% for item in CATEGORIES %}
+      <label class="radio"><input type="radio" name="category" value="{{ item }}"
+        {% if values.get('category') == item %}checked{% endif %}>{{ item }}</label>
+      {% endfor %}
+    </div>
+    {% if errors.get('category') %}<div class="f-err">{{ errors.get('category') }}</div>{% endif %}
+  </div>
+
+  <div class="f-row">
+    <div class="f-label"><b>*</b>级别</div>
+    <div class="radio-row">
+      {% for item in SEVERITIES %}
+      <label class="radio"><input type="radio" name="severity" value="{{ item }}"
+        {% if values.get('severity', 'P1') == item %}checked{% endif %}>{{ item }}</label>
+      {% endfor %}
+      <span class="faint" style="font-size:12.5px">P0 用例失败会导致整次执行判为不通过</span>
+    </div>
+  </div>
+
+  <div class="f-row">
+    <div class="f-label"><b>*</b>输入指令</div>
+    <textarea class="textarea {{ 'err' if errors.get('input') else '' }}" name="input" rows="4"
+      placeholder="例如：帮我搜索关键词「MCP」的笔记">{{ values.get('input', '') }}</textarea>
+    {% if errors.get('input') %}<div class="f-err">{{ errors.get('input') }}</div>
+    {% else %}<div class="f-hint">
+      引号「」里的内容和数字会被识别为工具参数，一条指令只做一件事。写法示例：
+      搜索「MCP」的笔记 / 写入「今天完成了评测接入」/ 读取 ID 为 1 的笔记 / 删除 ID 为 2 的笔记。
+      写动作没加「」时，Agent 会反问而不是执行，用例就会被判未通过。
+    </div>{% endif %}
+  </div>
+
+  <div class="f-row">
+    <div class="f-label"><b>*</b>期望结果</div>
+    <textarea class="textarea {{ 'err' if errors.get('expected_output') else '' }}" name="expected_output" rows="3"
+      placeholder="写出可判定的期望回答要点">{{ values.get('expected_output', '') }}</textarea>
+    {% if errors.get('expected_output') %}<div class="f-err">{{ errors.get('expected_output') }}</div>{% endif %}
+  </div>
+
+  <div class="f-row">
+    <div class="f-label">期望工具</div>
+    <div class="checks">
+      {% for tool in TOOLS %}
+      <label class="check"><input type="checkbox" name="tools" value="{{ tool }}"
+        {% if tool in values.get('expected_tools', []) %}checked{% endif %}>{{ TOOL_LABELS[tool] }}</label>
+      {% endfor %}
+    </div>
+    {% if errors.get('expected_tools') %}
+    <div class="f-err">{{ errors.get('expected_tools') }}</div>
+    {% else %}<div class="f-hint">留空表示该用例不应调用任何工具；顺序即调用顺序</div>{% endif %}
+  </div>
+
+  <div class="f-row">
+    <div class="f-label">启用</div>
+    <label class="check"><input type="checkbox" name="enabled" value="1"
+      {% if values.get('enabled', 1) %}checked{% endif %}>参与批量执行</label>
+    <div class="f-hint">停用后不再参与批量执行，历史执行记录仍然保留</div>
+  </div>
+
+  <div class="form-foot">
+    <button class="btn btn-primary" type="submit">保存</button>
+    <a class="btn btn-ghost" href="/cases">取消</a>
+    <span class="faint" style="margin-left:auto;font-size:12.5px">带 * 为必填</span>
+  </div>
+</form>
+{% endblock %}
