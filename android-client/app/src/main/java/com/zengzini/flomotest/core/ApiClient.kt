@@ -1,0 +1,127 @@
+package com.zengzini.flomotest.core
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.util.concurrent.TimeUnit
+
+/**
+ * 服务端 JSON 接口的唯一入口。
+ *
+ * 三条红线（见 DEV-PLAN §2）：
+ * 1. 只有这里能创建/持有 OkHttpClient，其它类一律不得直接发请求；
+ * 2. 地址合法性只在这里校验一次，上层不做重复判断；
+ * 3. 所有异常在出口处转成 [ApiError]，不向上泄漏 OkHttp/序列化异常。
+ */
+class ApiClient(
+    baseUrl: String,
+    private val http: OkHttpClient = sharedHttpClient,
+) {
+    /** 去掉尾部斜杠，避免拼出 `//healthz` 这种双斜杠路径 */
+    val baseUrl: String = baseUrl.trim().trimEnd('/')
+
+    init {
+        requireValidBaseUrl(this.baseUrl)
+    }
+
+    /** 存活探针，同时带回用例总数，用于设置页"检测连接" */
+    suspend fun health(): HealthDto = get("/healthz", HealthDto.serializer())
+
+    // ---------------------------------------------------------------- 内部实现
+
+    private suspend fun <T> get(
+        path: String,
+        deserializer: DeserializationStrategy<T>,
+    ): T = execute(
+        request = Request.Builder().url(baseUrl + path).get().build(),
+        deserializer = deserializer,
+    )
+
+    @Suppress("unused")
+    private suspend fun <T> post(
+        path: String,
+        bodyJson: String,
+        deserializer: DeserializationStrategy<T>,
+    ): T = execute(
+        request = Request.Builder()
+            .url(baseUrl + path)
+            .post(bodyJson.toRequestBody(JSON_MEDIA_TYPE))
+            .build(),
+        deserializer = deserializer,
+    )
+
+    private suspend fun <T> execute(
+        request: Request,
+        deserializer: DeserializationStrategy<T>,
+    ): T = withContext(Dispatchers.IO) {
+        try {
+            http.newCall(request).execute().use { response ->
+                val bodyText = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    // 错误体约定为 {"error": "...", "code": "..."}；解析失败也不能再抛，否则真实状态码丢失
+                    val (error, code) = parseErrorBody(bodyText)
+                    throw ApiError.Http(response.code, code, error)
+                }
+                json.decodeFromString(deserializer, bodyText)
+            }
+        } catch (e: ApiError) {
+            // 已是收敛后的异常，原样抛出，避免被下面的 catch 二次包装
+            throw e
+        } catch (e: SocketTimeoutException) {
+            throw ApiError.Timeout(e)
+        } catch (e: IOException) {
+            throw ApiError.Network(e)
+        } catch (e: Exception) {
+            // 字段缺失、类型不匹配、非法 JSON 都落这里
+            throw ApiError.Decoding(e)
+        }
+    }
+
+    private fun parseErrorBody(body: String): Pair<String?, String?> = try {
+        val obj = json.parseToJsonElement(body).jsonObject
+        obj["error"]?.jsonPrimitive?.contentOrNull to obj["code"]?.jsonPrimitive?.contentOrNull
+    } catch (_: Exception) {
+        null to null
+    }
+
+    companion object {
+        private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+
+        private val json = Json {
+            ignoreUnknownKeys = true // 服务端加字段时老客户端不该崩
+            coerceInputValues = true
+        }
+
+        private val sharedHttpClient: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(5, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS) // 创建执行接口会等待执行器，给足时间
+                .writeTimeout(15, TimeUnit.SECONDS)
+                .build()
+        }
+
+        /**
+         * 地址校验只在建客户端时做一次。
+         * 刻意不校验「能否连通」——那是网络层的事，不是字符串的事。
+         */
+        fun requireValidBaseUrl(url: String) {
+            if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                throw ApiError.InvalidUrl("服务地址需以 http:// 或 https:// 开头")
+            }
+            val hostPart = url.removePrefix("http://").removePrefix("https://")
+            if (hostPart.isBlank() || hostPart.startsWith(":")) {
+                throw ApiError.InvalidUrl("服务地址缺少主机名")
+            }
+        }
+    }
+}

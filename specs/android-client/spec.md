@@ -93,6 +93,9 @@ sources:
 | 2026-12-22 | T0.1 | 失败记录：`compileSdk=37` | `Failed to find Platform SDK with path: platforms;android-37`；本机平台目录为 `android-37.0`（预览版命名） | 已改 `compileSdk=36` + `suppressUnsupportedCompileSdk=36`，装 platform 36 后通过；详见 §6 |
 | 2026-12-22 | T0.2 | `cd /tmp && bash …/Scripts/build.sh` | 从任意目录调用成功，脚本自切工程根 | 通过 |
 | 2026-12-22 | T0.2 | `cd /tmp && bash …/Scripts/test.sh unit` | `testDebugUnitTest` BUILD SUCCESSFUL（此时尚无单测用例，仅验证脚本与环境通路） | 通过（用例在 T0.3 起补齐） |
+| 2026-12-22 | T0.3 | `bash Scripts/test.sh unit` | 9 个用例全绿（health 正常/缺字段降级/422 错误码/错误体非 JSON/非法 JSON/缺协议头/尾斜杠/连不上/直接包装 cause） | 通过 |
+| 2026-12-22 | T0.3 | `python3 /tmp/ui_check_t03.py`（模拟器内点「设置」→「检测连接」） | 页面出现「连接正常 · 用例 12 条」 | 通过（A2） |
+| 2026-12-22 | T0.3 | 失败记录：`连不上时抛 Network` 首次断言失败 | 实际 cause 链为 `Network → Network → ConnectException`，断言「直接 cause 是 IOException」不成立 | 已拆分断言：直接构造 `Network(IOException)` 校验包装正确性（通过），调用链改为断言「链中存在 IOException」；双层来自 OkHttp 自身包装，功能与文案不受影响 |
 
 ## 6. 偏差与决策
 

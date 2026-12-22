@@ -27,6 +27,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.zengzini.flomotest.feature.settings.SettingsScreen
 import com.zengzini.flomotest.ui.theme.FlomoTestTheme
 
 /**
@@ -92,7 +93,7 @@ private fun RootScaffold() {
         ) {
             composable(Tab.Cases.route) { PlaceholderScreen("用例", "列表将在 M1 接入") }
             composable(Tab.Runs.route) { PlaceholderScreen("执行记录", "记录列表将在 M2 接入") }
-            composable(Tab.Settings.route) { PlaceholderScreen("设置", "地址与连接检测将在 T0.3 接入") }
+            composable(Tab.Settings.route) { SettingsScreen() }
         }
     }
 }
