@@ -118,10 +118,12 @@ def create_app(
 
     @app.get("/", include_in_schema=False)
     def index():
+        """根路径直接进用例列表：平台只有一个主工作区，不做首页仪表盘。"""
         return RedirectResponse("/cases", status_code=302)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():
+        """存活探针 + 用例总数，供启动冒烟与 CI 快速判断服务是否可用。"""
         with closing(get_conn_local(app)) as conn:
             total = conn.execute("SELECT COUNT(*) AS n FROM test_cases").fetchone()["n"]
         return {"status": "ok", "db": "ok", "cases": total}
@@ -129,6 +131,7 @@ def create_app(
     # ------------------------------------------------------------------ 用例管理
     @app.get("/cases", response_class=HTMLResponse)
     def cases_page(request: Request, q: str = "", category: str = "", level: str = "", page: int = 1):
+        """用例列表：搜索/类别/级别筛选 + 分页；``hl`` 用于保存后高亮刚编辑的那一行。"""
         with closing(get_conn(request)) as conn:
             data = case_service.list_cases(conn, q=q, category=category, level=level, page=page)
             stats = case_service.summary(conn)
@@ -148,6 +151,7 @@ def create_app(
 
     @app.get("/cases/new", response_class=HTMLResponse)
     def case_new(request: Request):
+        """新建表单：只给级别/类别默认值，其余留空，把必填项控制在测试人员能理解的范围内。"""
         return templates.TemplateResponse(
             request,
             "case_form.html",
@@ -188,6 +192,7 @@ def create_app(
 
     @app.get("/cases/{case_id}/edit", response_class=HTMLResponse)
     def case_edit(request: Request, case_id: str):
+        """编辑表单：不存在时走统一 404 页，而不是把异常堆栈抛给用户。"""
         with closing(get_conn(request)) as conn:
             try:
                 case = case_service.get_case(conn, case_id)
@@ -200,6 +205,7 @@ def create_app(
 
     @app.post("/cases/{case_id}/edit")
     async def case_update(request: Request, case_id: str):
+        """更新用例：校验失败保留已填内容（422），编号冲突行内报错，成功 303 回列表。"""
         values = await read_case_form(request)
         case, errors = parse_form(values)
         if case is None:
@@ -228,6 +234,7 @@ def create_app(
 
     @app.post("/cases/{case_id}/delete")
     def case_delete(request: Request, case_id: str):
+        """删除用例定义；历史执行行保留（详情页显示"用例已删除"），不做引用拦截。"""
         with closing(get_conn(request)) as conn:
             try:
                 case_service.delete_case(conn, case_id)
@@ -237,6 +244,7 @@ def create_app(
 
     @app.post("/cases/{case_id}/duplicate")
     def case_duplicate(request: Request, case_id: str):
+        """复制为 ``xxx-COPY`` 并直接跳到编辑页：复制就是为了改，少一次点击。"""
         with closing(get_conn(request)) as conn:
             try:
                 new_id = case_service.duplicate_case(conn, case_id)
@@ -246,6 +254,7 @@ def create_app(
 
     @app.post("/cases/{case_id}/toggle")
     async def case_toggle(request: Request, case_id: str):
+        """启停开关：停用只是不参与执行，不删用例也不影响历史。"""
         form = await request.form()
         enabled = form.get("enabled", "1") == "1"
         with closing(get_conn(request)) as conn:
@@ -287,12 +296,14 @@ def create_app(
 
     @app.get("/runs", response_class=HTMLResponse)
     def runs_page(request: Request, page: int = 1):
+        """执行记录列表：只读库，不触碰执行器状态。"""
         with closing(get_conn(request)) as conn:
             data = run_service.list_runs(conn, page=page)
         return templates.TemplateResponse(request, "runs_list.html", data)
 
     @app.get("/runs/{run_id}", response_class=HTMLResponse)
     def run_detail(request: Request, run_id: int):
+        """执行详情：差异与建议在服务层按当前判定口径实时重算，历史口径调整无需迁移数据。"""
         with closing(get_conn(request)) as conn:
             try:
                 run = run_service.get_run(conn, run_id)
@@ -302,6 +313,7 @@ def create_app(
 
     @app.get("/api/runs/{run_id}", include_in_schema=False)
     def run_progress(request: Request, run_id: int):
+        """轮询接口：执行中页面每秒取一次，终态后前端自动停止；异常保持 JSON 便于前端识别。"""
         with closing(get_conn(request)) as conn:
             try:
                 return run_service.progress(conn, run_id)
@@ -331,6 +343,7 @@ def create_app(
 
     @app.get("/help", response_class=HTMLResponse)
     def help_page(request: Request):
+        """帮助页：三步上手 + FAQ + 判定口径说明，面向不写代码的测试人员。"""
         return templates.TemplateResponse(request, "help.html", {})
 
     return app

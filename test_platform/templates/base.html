@@ -26,6 +26,8 @@
     <a class="tab {% if path.startswith('/help') %}on{% endif %}" href="/help">帮助</a>
   </nav>
   <div class="right">
+    {# 余额徽标三态：ok=绿色金额 / insufficient=红色不足 / nokey=未配置 Key。
+       数据由中间件注入（仅 /cases 页面查询，60s 缓存）；unknown 不渲染，避免网络抖动误伤 #}
     {%- set bal = request.state.balance if request.state is defined else None %}
     {%- if bal and bal.state == 'ok' %}
     <span class="bal" title="模型账户余额，真实模式会消耗">余额 ¥{{ bal.total }}</span>

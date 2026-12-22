@@ -3,6 +3,8 @@
 {% block title %}执行 #{{ run.id }}{% endblock %}
 
 {% macro diff_item(item, side, row) -%}
+{# 差异标签与 judging.diff_tools 的 kind 一一对应；extra_readonly 是"真实模型多调只读工具"，
+   灰色展示但不判失败，避免把合理探索误读成缺陷 #}
 {%- set kind = row.kind -%}
 {%- set label = {'ok': '一致', 'missing': '缺失', 'extra': '多余', 'changed': '参数不同', 'extra_readonly': '多余·只读'}[kind] -%}
 {%- set cls = {'ok': 'okk', 'missing': 'missing', 'extra': 'extra', 'changed': 'changed', 'extra_readonly': 'readonly'}[kind] -%}
