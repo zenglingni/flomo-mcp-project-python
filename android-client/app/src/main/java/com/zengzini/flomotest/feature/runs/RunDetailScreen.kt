@@ -38,6 +38,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zengzini.flomotest.core.RunProgressDto
 import com.zengzini.flomotest.core.RunSummaryBlockDto
 import com.zengzini.flomotest.ui.components.EmptyState
+import com.zengzini.flomotest.ui.components.BannerKind
+import com.zengzini.flomotest.ui.components.HintBanner
 import com.zengzini.flomotest.ui.components.MetricBand
 import com.zengzini.flomotest.ui.components.SkeletonRow
 import com.zengzini.flomotest.ui.theme.LocalExtendedColors
@@ -134,6 +136,18 @@ private fun ProgressContent(
                 else -> MaterialTheme.colorScheme.onSurface
             },
         )
+
+        // A6：整批环境异常时给页面级解释。指标带把误导性数字降级，横幅负责说明"为什么不可信"，
+        // 两者配套——只降级不解释，用户会以为页面坏了。
+        val batchError = summary?.error
+        if (batchError != null || progress.status == "error") {
+            HintBanner(
+                title = "本批执行环境异常",
+                message = batchError
+                    ?: "执行过程中发生异常，通过率与 P0 失败不具参考性，请检查模型配置与余额后重跑",
+                kind = BannerKind.Error,
+            )
+        }
 
         Column(
             modifier = Modifier
