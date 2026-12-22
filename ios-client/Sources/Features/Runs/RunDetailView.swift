@@ -138,16 +138,6 @@ struct RunDetailView: View {
                 row("耗时", value: String(format: "%.1f s", Double(elapsed) / 1000), color: .secondary)
             }
         }
-
-        if progress.finished {
-            // 结果明细在此处渲染（见 resultsSections），这里只留一句说明：
-            // 逐条差异分析要等结果详情页接入，先把预期讲清楚，避免用户以为数据丢了
-            Section {
-                Text("单条用例的差异与建议正在接入，当前可在 Web 端执行记录里查看。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
     }
 
     // MARK: - 结果与指标带
