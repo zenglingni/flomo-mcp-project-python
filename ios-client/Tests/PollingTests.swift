@@ -77,6 +77,80 @@ final class PollingTests: XCTestCase {
         """.utf8)
     }
 
+    // MARK: - 执行记录列表的轮询开关（T2.4 DoD）
+
+    private func runListJSON(finished: Bool) -> Data {
+        let status = finished ? "passed" : "running"
+        let rate = finished ? "100" : "null"
+        let started = #""2026-12-22 14:05:12""#
+        return Data("""
+        {"items":[{"id":27,"status":"\(status)","mode":"offline","total":2,"passed":1,"failed":0,
+         "pass_rate":\(rate),"elapsed_ms":1200,"started_at":\(started),"finished":\(finished)}],
+         "total":1,"page":1,"pages":1}
+        """.utf8)
+    }
+
+    /// 全部终态时只拉一次，之后完全不发请求
+    @MainActor
+    func testRunListDoesNotPollWhenNothingActive() async {
+        let counter = Counter()
+        StubURLProtocol.handler = { [self] _ in
+            _ = counter.increment()
+            return (http(200), runListJSON(finished: true))
+        }
+        let model = RunListModel(
+            makeClient: { [self] in client() },
+            interval: .milliseconds(10)
+        )
+
+        model.start()
+        try? await Task.sleep(for: .milliseconds(200))
+
+        XCTAssertEqual(counter.count, 1, "没有执行中记录时仍在轮询，实际发了 \(counter.count) 次")
+        XCTAssertEqual(model.requestCount, 1)
+        XCTAssertFalse(model.hasActiveRun)
+    }
+
+    /// 有执行中记录时持续轮询，一旦转终态立刻停
+    @MainActor
+    func testRunListPollsUntilTerminalThenStops() async {
+        let counter = Counter()
+        StubURLProtocol.handler = { [self] _ in
+            let n = counter.increment()
+            return (http(200), runListJSON(finished: n >= 3))
+        }
+        let model = RunListModel(
+            makeClient: { [self] in client() },
+            interval: .milliseconds(10)
+        )
+
+        model.start()
+        try? await Task.sleep(for: .milliseconds(300))
+
+        XCTAssertEqual(counter.count, 3, "应在第 3 次拿到终态后停止，实际 \(counter.count) 次")
+        XCTAssertFalse(model.hasActiveRun)
+    }
+
+    /// 空列表进空态，且不轮询
+    @MainActor
+    func testRunListEmptyStateStopsPolling() async {
+        let counter = Counter()
+        StubURLProtocol.handler = { [self] _ in
+            _ = counter.increment()
+            return (http(200), Data(#"{"items":[],"total":0,"page":1,"pages":1}"#.utf8))
+        }
+        let model = RunListModel(
+            makeClient: { [self] in client() },
+            interval: .milliseconds(10)
+        )
+
+        model.start()
+        try? await Task.sleep(for: .milliseconds(150))
+
+        XCTAssertEqual(model.state, .empty)
+        XCTAssertEqual(counter.count, 1)
+    }
+
     // MARK: - 结果解码
 
     /// 真实失败样本（run 27 / DE-07）：期望 delete_note 未调用 + 没有最终回答 + 轨迹为空
@@ -206,6 +280,8 @@ final class PollingTests: XCTestCase {
         model.start()
         try? await Task.sleep(for: .milliseconds(80))
         model.stop()
+        // 先等一拍：取消只能阻止"下一次"，已经在路上的请求仍会落地并被计数
+        try? await Task.sleep(for: .milliseconds(40))
         let countAtStop = counter.count
         try? await Task.sleep(for: .milliseconds(150))
 

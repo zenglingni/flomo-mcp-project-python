@@ -256,6 +256,54 @@ def test_results_not_found_shape(client):
     assert resp.json()["code"] == "run_not_found"
 
 
+# ---------------------------------------------------------------- 执行记录列表
+
+
+def test_runs_list_contract(client):
+    """列表字段：客户端只依赖这些，缺一个就会渲染空白。"""
+    created = client.post("/api/runs", json={"case_ids": ["DE-01", "DE-07"], "mode": "offline"})
+    assert created.status_code == 201
+    run_id = created.json()["run_id"]
+
+    resp = client.get("/api/runs")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert set(body) == {"items", "total", "page", "pages"}
+    assert body["total"] >= 1
+
+    item = body["items"][0]
+    assert set(item) == {
+        "id",
+        "status",
+        "mode",
+        "total",
+        "passed",
+        "failed",
+        "pass_rate",
+        "elapsed_ms",
+        "started_at",
+        "finished",
+    }
+    row = next(i for i in body["items"] if i["id"] == run_id)
+    assert row["mode"] == "offline"
+    assert row["total"] == 2
+    # 未结束：pass_rate 必须是 null，否则客户端会显示 0%
+    assert row["finished"] is False
+    assert row["pass_rate"] is None
+
+
+def test_runs_list_marks_finished_and_pass_rate(client):
+    created = client.post("/api/runs", json={"case_ids": ["DE-01", "DE-07"], "mode": "offline"})
+    run_id = created.json()["run_id"]
+    _finish(client, run_id, success=True)
+
+    body = client.get("/api/runs").json()
+    row = next(i for i in body["items"] if i["id"] == run_id)
+    assert row["finished"] is True
+    assert row["pass_rate"] == 100
+    assert row["elapsed_ms"] is not None
+
+
 # ---------------------------------------------------------------- 隔离性
 
 

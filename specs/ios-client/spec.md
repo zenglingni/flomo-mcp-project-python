@@ -67,7 +67,7 @@ sources:
 | T2.1 | 创建执行与错误码映射 | `APIClient.swift`、`APIError.swift`、`CaseListModel.swift` | T1.1 | `xcodebuild test -only-testing:FlomoTestTests/APIClientTests`（A5） |
 | T2.2 | 真实模式确认面板 | `Sheets/ModeConfirmSheet.swift` | T2.1 | 手工：真实模式必弹、离线绝不弹 |
 | T2.3 | 执行进度页与轮询 | `Features/Runs/RunDetailModel.swift`、`RunDetailView.swift`、`Core/Polling.swift` | T2.1 | 手工：A4 + A7 |
-| T2.4 | 执行记录列表 | `Features/Runs/RunListModel.swift`、`RunListView.swift` | T2.3 | 轮询开关单测 + 手工 |
+| T2.4 | 执行记录列表（含服务端 `GET /api/runs`） | `test_platform/api.py`、`test_platform/tests/test_api_json.py`、`Features/Runs/RunListModel.swift`、`RunListView.swift` | T2.3 | `.venv/bin/pytest test_platform/tests/test_api_json.py -q` + 轮询开关单测 + 手工 |
 | T3.1 | 结果接口与指标带 | `Core/Models.swift`、`RunDetailModel.swift`、`Components/MetricBand.swift` | T2.3 | `xcodebuild test -only-testing:FlomoTestTests/ModelsTests` + 对照 P4-B |
 | T3.2 | 环境异常态 | `RunDetailView.swift`、`Components/HintBanner.swift` | T3.1 | 余额为 0 或 fixture 复现（A6） |
 | T3.3 | 用例结果详情页 | `Features/Result/CaseResultView.swift`、`Components/DiffSection.swift` | T3.1 | 手工比对 P5；五种 `kind` 各有样例 |
@@ -124,6 +124,11 @@ sources:
 | 2026-12-22 | T3.3 | `bash Scripts/test.sh` | Executed 54 tests, 2 skipped, 0 failures：新增真实失败样本解码（`diffs.kind=missing`、`answer=null`、`trace` 单步、`stdout` 行数）与老记录缺字段降级为空数组两条 | 通过 |
 | 2026-12-22 | T3.3 | `curl /api/runs/27/results`（真实失败批次，11 条全失败） | 确认契约：`diffs=[{expected,actual,kind}]`、`trace=[{step,tool,arguments,ok}]`、`kinds/kind_labels` 成对、`stdout` 为多行文本；`kind` 取值与 `judging.KIND_LABELS` 一致（ok/missing/extra/changed/extra_readonly/no_answer） | 通过 |
 | 2026-12-22 | T3.3 | `bash Scripts/run.sh` + 人工对比 P5 | 安装启动成功 | **未截图**：需从「逐条结果」点进，点按不可脚本化（见偏差表） |
+| 2026-12-22 | T2.4 | `.venv/bin/pytest test_platform/tests/test_api_json.py -q` | 22 passed：新增 2 条（列表字段契约、终态标记与 `pass_rate`）；`ruff check test_platform` 全绿 | 通过 |
+| 2026-12-22 | T2.4 | `curl http://127.0.0.1:8081/api/runs?page_size=2`（临时实例，避免干扰 8080） | `total=34`，返回 `{"id":34,"status":"passed","total":1,"pass_rate":100,"started_at":"2026-12-22 16:33:54","finished":true}`，字段与 `RunSummary` 对齐 | 通过 |
+| 2026-12-22 | T2.4 | `bash Scripts/test.sh` | Executed 57 tests, 2 skipped, 0 failures（新增 3 条轮询开关用例）；连跑 3 次全绿 | 通过 |
+| 2026-12-22 | T2.4 | 轮询开关（A6/DoD） | 全部终态 → 只发 1 次请求；有执行中 → 第 3 次转终态后立即停；空列表 → 1 次后进空态 | 通过（自动化） |
+| 2026-12-22 | T2.4 | `bash Scripts/run.sh` | 安装启动成功；需重启 8080 服务后新路由才生效 | 通过；**列表视觉未截图**（Tab 可切换但点按不可脚本化） |
 
 ## 6. 偏差与决策
 
@@ -174,3 +179,6 @@ sources:
 | 2026-12-22 | 服务端新字段（`diffs` / `trace` / `answer` / `stdout`） | 全部用 `decodeIfPresent` 降级（缺省空数组 / `nil` / 0） | 早期执行记录没有这些列，严格解码会让"点开一条老记录"整页崩；历史数据不该成为白屏的理由，已用老记录样本单测锁住 |
 | 2026-12-22 | 原型标注「共 N 行（展开）」 | 原始日志默认 `DisclosureGroup` 折叠，展开后横向可滚、纵向限高 260 | 日志是证据不是内容；一次展开上百行会把手势滚动变成"滑不到底" |
 | 2026-12-22 | T3.3 验收要求对照 P5 人工比对 | 未截图，仅做了契约与解码验证 | 页面要经过「执行 → 终态 → 点逐条结果」三级触发，`simctl` 无法点击；渲染逻辑为纯布局，风险集中在字段映射，已由 2 条解码单测覆盖 |
+| 2026-12-22 | T2.4 计划只改客户端（假定列表接口已存在） | 服务端新增 `GET /api/runs` + 2 条接口测试；spec 任务表与改动文件同步补上 | 服务端原本只有 `POST /api/runs` 与 `GET /api/runs/{id}/results`，没有列表接口，客户端无法凭空造数据。服务层 `run_service.list_runs` 已存在，只需按移动端契约暴露，不重复实现分页 |
+| 2026-12-22 | 列表行想显示"创建时间" | 改用 `started_at`（排队中为 `null`，界面写"排队中"） | `test_runs` 表没有 `created_at` 列，只有 `started_at` / `finished_at`；凭空造时间会让排序与展示对不上 |
+| 2026-12-22 | — | 列表的 `pass_rate` 未结束时也返回 `null` | 与进度接口同口径：客户端只需一套判断。若列表给 0 而详情给 null，同一批数据在两个页面显示不同结论 |

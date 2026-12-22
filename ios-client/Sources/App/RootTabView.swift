@@ -19,12 +19,7 @@ struct RootTabView: View {
             .tabItem { Label("用例", systemImage: "list.bullet.rectangle") }
 
             NavigationStack {
-                PlaceholderView(
-                    title: "执行记录",
-                    symbol: "clock.arrow.circlepath",
-                    note: "T2.4 接入执行记录列表"
-                )
-                .navigationTitle("执行记录")
+                RunListView(settings: settings)
             }
             .tabItem { Label("执行记录", systemImage: "clock.arrow.circlepath") }
 
@@ -35,31 +30,6 @@ struct RootTabView: View {
             .tabItem { Label("设置", systemImage: "gearshape") }
         }
         .tint(Theme.ink)
-    }
-}
-
-/// 占位视图：明确写出"由哪个任务替换"，避免临时页面被误当成已完成。
-private struct PlaceholderView: View {
-    let title: String
-    let symbol: String
-    let note: String
-
-    var body: some View {
-        VStack(spacing: Theme.Spacing.loose) {
-            Image(systemName: symbol)
-                .font(.system(size: 44, weight: .regular))
-                .foregroundStyle(Theme.inkLight)
-            Text(title)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Theme.ink)
-            Text(note)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(Theme.Spacing.loose)
-        .background(Theme.canvas)
     }
 }
 

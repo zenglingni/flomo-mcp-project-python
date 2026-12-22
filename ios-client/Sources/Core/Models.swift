@@ -40,6 +40,40 @@ struct CaseBrief: Decodable, Identifiable, Equatable {
     }
 }
 
+/// 执行记录列表的一条（`GET /api/runs`）。
+///
+/// `passRate` 未结束时为 `nil`（服务端口径），`startedAt` 排队中为 `nil`。
+/// 两者都不做本地兜底计算：列表里的数字必须和详情页、Web 端一致。
+struct RunSummary: Decodable, Identifiable, Equatable {
+    let id: Int
+    let status: String
+    let mode: String
+    let total: Int
+    let passed: Int
+    let failed: Int
+    let passRate: Int?
+    let elapsedMS: Int?
+    /// 开始执行时间；排队中为 `nil`
+    let startedAt: String?
+    /// 是否终态；客户端据此决定要不要继续轮询
+    let finished: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id, status, mode, total, passed, failed, finished
+        case passRate = "pass_rate"
+        case elapsedMS = "elapsed_ms"
+        case startedAt = "started_at"
+    }
+}
+
+/// 执行记录分页
+struct RunPage: Decodable, Equatable {
+    let items: [RunSummary]
+    let total: Int
+    let page: Int
+    let pages: Int
+}
+
 /// 用例列表的一页。
 ///
 /// `total` 是全量条数（不是本页条数），`pages` 是总页数；

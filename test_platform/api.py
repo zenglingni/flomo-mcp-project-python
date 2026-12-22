@@ -57,6 +57,29 @@ def _case_brief(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _run_summary(row) -> dict:
+    """执行记录的列表摘要。
+
+    只给列表要显示的字段：``error`` 与逐条结果这类长内容留给详情接口，
+    列表被几十条日志拖慢没有意义。``pass_rate`` 未结束时给 ``None``，
+    与进度接口同口径，避免客户端把"还在跑"显示成 0%。
+    """
+    finished = row["finished_at"] is not None
+    return {
+        "id": int(row["id"]),
+        "status": row["status"],
+        "mode": row["mode"],
+        "total": int(row["total"] or 0),
+        "passed": int(row["passed"] or 0),
+        "failed": int(row["failed"] or 0),
+        "pass_rate": row["pass_rate"] if finished else None,
+        "elapsed_ms": row["elapsed_ms"],
+        # 表里没有 created_at：排队中 started_at 为空，客户端显示"排队中"而不是假时间
+        "started_at": row["started_at"],
+        "finished": finished,
+    }
+
+
 def _current_run_id(conn) -> int | None:
     """取当前占用执行器的 run，用于 409 时让客户端能直接跳过去看。"""
     row = conn.execute(
@@ -190,6 +213,27 @@ def create_api_router(get_conn: Callable[[Request], Any]) -> APIRouter:
 
         runner.submit(run_id)
         return {"run_id": run_id, "accepted": accepted, "mode": mode}
+
+    @router.get("/runs")
+    def api_runs(
+        request: Request,
+        page: int = 1,
+        page_size: int = run_service.RUN_PAGE_SIZE,
+    ):
+        """执行记录列表（最新在前）。
+
+        客户端靠 ``items`` 里有没有未结束记录来决定要不要轮询，因此这里必须
+        给出 ``finished``：让它自己拿 ``status`` 猜终态，迟早会和执行器的新状态对不上。
+        """
+        size = max(1, min(page_size, MAX_PAGE_SIZE))
+        with closing(get_conn(request)) as conn:
+            data = run_service.list_runs(conn, page=page, size=size)
+        return {
+            "items": [_run_summary(row) for row in data["items"]],
+            "total": data["total"],
+            "page": data["page"],
+            "pages": data["pages"],
+        }
 
     @router.get("/runs/{run_id}/results")
     def api_run_results(request: Request, run_id: int):
