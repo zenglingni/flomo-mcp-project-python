@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,12 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.zengzini.flomotest.core.CaseResultDto
 import com.zengzini.flomotest.core.RunProgressDto
 import com.zengzini.flomotest.core.RunSummaryBlockDto
 import com.zengzini.flomotest.ui.components.EmptyState
@@ -42,6 +45,7 @@ import com.zengzini.flomotest.ui.components.BannerKind
 import com.zengzini.flomotest.ui.components.HintBanner
 import com.zengzini.flomotest.ui.components.MetricBand
 import com.zengzini.flomotest.ui.components.SkeletonRow
+import com.zengzini.flomotest.ui.components.StatusBadge
 import com.zengzini.flomotest.ui.theme.LocalExtendedColors
 import com.zengzini.flomotest.ui.theme.MonoTextStyle
 import com.zengzini.flomotest.ui.theme.Spacing
@@ -56,6 +60,7 @@ import com.zengzini.flomotest.ui.theme.Spacing
 fun RunDetailScreen(
     runId: Int,
     onBack: () -> Unit,
+    onOpenCaseResult: (String) -> Unit = {},
     viewModel: RunDetailViewModel = viewModel(
         factory = RunDetailViewModel.factory(LocalContext.current, runId),
     ),
@@ -105,6 +110,8 @@ fun RunDetailScreen(
             is RunDetailUiState.Progress -> ProgressContent(
                 progress = current.progress,
                 summary = results?.summary,
+                caseResults = results?.results ?: emptyList(),
+                onOpenCaseResult = onOpenCaseResult,
                 modifier = Modifier.padding(padding),
             )
         }
@@ -115,6 +122,8 @@ fun RunDetailScreen(
 private fun ProgressContent(
     progress: RunProgressDto,
     summary: RunSummaryBlockDto?,
+    caseResults: List<CaseResultDto>,
+    onOpenCaseResult: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val extended = LocalExtendedColors.current
@@ -199,11 +208,65 @@ private fun ProgressContent(
 
         if (progress.finished) {
             Text(
-                text = "执行已结束，结果明细可在「执行记录」中查看",
+                text = "执行已结束",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+
+        // 逐条结果：失败的排在前面，排查时不用翻过一屏的"通过"
+        if (caseResults.isNotEmpty()) {
+            Text(
+                text = "逐条结果（${caseResults.size}）",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            caseResults.sortedBy { it.success }.forEach { item ->
+                CaseResultRow(result = item, onClick = { onOpenCaseResult(item.caseId) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun CaseResultRow(result: CaseResultDto, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .semantics {
+                contentDescription = buildString {
+                    append(result.caseId).append(" ").append(result.name)
+                    append("，").append(if (result.success) "通过" else "未通过")
+                    append("，").append(result.latencyMs?.let { "${it / 1000.0} 秒" } ?: "未知耗时")
+                    if (result.kindLabels.isNotEmpty()) {
+                        append("，").append(result.kindLabels.joinToString("、"))
+                    }
+                }
+            }
+            .padding(vertical = Spacing.s),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = result.name,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${result.caseId} · ${result.severity}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (result.kindLabels.isNotEmpty()) {
+                Text(
+                    text = result.kindLabels.joinToString("、"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        StatusBadge(status = result.status)
     }
 }
 

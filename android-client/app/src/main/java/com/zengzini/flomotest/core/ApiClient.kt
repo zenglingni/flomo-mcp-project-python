@@ -146,6 +146,9 @@ class ApiClient(
         private val json = Json {
             ignoreUnknownKeys = true // 服务端加字段时老客户端不该崩
             coerceInputValues = true
+            // 老记录里 trace/diffs 可能显式为 null：按"缺省"处理，走字段默认值，
+            // 否则一条 null 就会让整页结果解析失败
+            explicitNulls = false
         }
 
         private val sharedHttpClient: OkHttpClient by lazy {

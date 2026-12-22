@@ -138,16 +138,55 @@ data class RunSummaryBlockDto(
     val error: String? = null,
 )
 
-/**
- * 结果详情。
- *
- * `results` 暂用 [JsonElement]：逐条结果里的 `steps`/`trace` 结构随执行模式变化，
- * 用强类型解析会让整页在字段变动时失败。T3.3 解析逐条时再收窄。
- */
+/** 结果概览 + 逐条结果 */
 @Serializable
 data class RunResultsDto(
     val summary: RunSummaryBlockDto = RunSummaryBlockDto(),
-    val results: List<JsonElement> = emptyList(),
+    val results: List<CaseResultDto> = emptyList(),
+)
+
+/**
+ * 单条用例结果。
+ *
+ * 字段类型按服务端真实返回收窄（`steps` 是计数不是列表、`trace`/`diffs` 是对象列表）。
+ * 已删除用例的历史记录里 `name` 会是「（用例已删除）」且 `trace` 为空，不能当成解析失败。
+ */
+@Serializable
+data class CaseResultDto(
+    @SerialName("case_id") val caseId: String = "",
+    val name: String = "",
+    val severity: String = "",
+    val status: String = "",
+    val success: Boolean = false,
+    @SerialName("latency_ms") val latencyMs: Int? = null,
+    val steps: Int = 0,
+    val answer: String = "",
+    val trace: List<TraceStepDto> = emptyList(),
+    @SerialName("expected_tools") val expectedTools: List<String> = emptyList(),
+    val diffs: List<ToolDiffDto> = emptyList(),
+    /** 机器可读的判定类型：missing / extra / args_mismatch / no_answer … */
+    val kinds: List<String> = emptyList(),
+    /** 与 kinds 对齐的中文标签，界面直接展示它，不自己翻译 */
+    @SerialName("kind_labels") val kindLabels: List<String> = emptyList(),
+    val suggestion: String = "",
+    val stdout: String = "",
+)
+
+@Serializable
+data class TraceStepDto(
+    val step: Int = 0,
+    val tool: String = "",
+    val arguments: String = "",
+    val ok: Boolean = false,
+    val result: String = "",
+)
+
+/** 期望工具与实际工具的对齐结果；`kind` = ok / missing / extra / args_mismatch */
+@Serializable
+data class ToolDiffDto(
+    val expected: String = "",
+    val actual: String = "",
+    val kind: String = "",
 )
 
 /**

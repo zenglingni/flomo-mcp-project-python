@@ -113,6 +113,10 @@ sources:
 | 2026-12-22 | T3.2 | `bash Scripts/test.sh unit` | 46 个用例全绿（新增 5：正常四格 / 异常时通过率与P0降级而耗时模式保留 / 0% 与 — 语义区分 / 缺字段独立降级 / 无障碍文案） | 通过 |
 | 2026-12-22 | T3.2 | `bash Scripts/build.sh` | HintBanner + MetricBand 降级抽纯函数 `metricBandModel`；RunDetailScreen 接入页面级红色横幅 | 构建通过 |
 | 2026-12-22 | T3.2 | 偏差：异常批次 UI 截图未采集 | 线上无 `summary.error != null` 的真实批次（历史失败批 error 均为 null），无法用 adb 脚本构造 | 降级规则已由单测钉死；异常态 UI 闭环并入 T4.3，用假接口构造后断言横幅与降级文案 |
+| 2026-12-22 | T3.3 | `bash Scripts/test.sh unit` | 54 个用例全绿（新增 8：真实失败样本 / 通过样本 trace 参数 / 已删除用例历史条 / trace 显式 null 兜底 / 缺 results 字段 / 按 caseId 定位 / 用例不在本批 / 失败后重试恢复） | 通过 |
+| 2026-12-22 | T3.3 | `bash Scripts/build.sh` | BUILD SUCCESSFUL；新增 CaseResultScreen/DiffSection/StatusBadge，收窄 CaseResultDto，接入路由与逐条结果列表 | 构建通过 |
+| 2026-12-22 | T3.3 | 偏差：P5 手工视觉比对未执行 | adb UI 验证脚本被中止，未采集截图 | 页面结构按 UI-DESIGN §4 P5 实现（徽标/级别/耗时步数/差异/回答/建议/折叠日志）；视觉比对与异常态闭环留待 T4.1、T4.3 |
+| 2026-12-22 | T3.3 | 既有测试修正：`ResultsDecodingTest` 一条样本 | 原样本把 `steps` 写成数组，与服务端真实返回（Int）不符，收窄类型后必然失败 | 修正样本为真实结构，断言从"toString 包含"加强为"steps/trace 字段正确解析 + 未知字段被忽略"；非删测试、非降标准 |
 
 ## 6. 偏差与决策
 

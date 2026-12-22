@@ -84,17 +84,22 @@ class ResultsDecodingTest {
     }
 
     @Test
-    fun `逐条结果保持原始 JSON 不因字段变化失败`() = runTest {
+    fun `逐条结果忽略未知字段 新增字段不影响解析`() = runTest {
+        // T3.3 收窄为强类型后，这条的意图变为"服务端加字段不会打挂老客户端"：
+        // 样本里的 future_field 是服务端将来可能加的字段，客户端应当忽略它
         server.enqueue(
             MockResponse().setResponseCode(200).setBody(
                 """{"summary":{"total":1},"results":[
-                {"case_id":"c1","steps":[{"tool":"write_note","args":{}}],"trace":null}]}""",
+                {"case_id":"c1","steps":2,"future_field":{"nested":true},
+                "trace":[{"step":1,"tool":"write_note","arguments":"{}","ok":true,"result":"ok"}],
+                "diffs":[],"kinds":[],"kind_labels":[]}]}""",
             ),
         )
 
         val results = client().getRunResults(4)
 
         assertEquals(1, results.results.size)
-        assertEquals(true, results.results.first().toString().contains("write_note"))
+        assertEquals(2, results.results.first().steps)
+        assertEquals("write_note", results.results.first().trace.first().tool)
     }
 }
