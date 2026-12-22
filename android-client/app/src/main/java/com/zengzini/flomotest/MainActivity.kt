@@ -27,6 +27,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.zengzini.flomotest.feature.cases.CaseDetailScreen
 import com.zengzini.flomotest.feature.cases.CaseListScreen
 import com.zengzini.flomotest.feature.settings.SettingsScreen
 import com.zengzini.flomotest.ui.theme.FlomoTestTheme
@@ -70,7 +71,7 @@ private fun RootScaffold() {
             NavigationBar {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
-                        selected = currentRoute == tab.route,
+                        selected = currentRoute?.startsWith(tab.route) == true,
                         onClick = {
                             navController.navigate(tab.route) {
                                 popUpTo(navController.graph.findStartDestination().id) {
@@ -92,7 +93,17 @@ private fun RootScaffold() {
             startDestination = Tab.Cases.route,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable(Tab.Cases.route) { CaseListScreen() }
+            composable(Tab.Cases.route) {
+                CaseListScreen(
+                    onOpenDetail = { id -> navController.navigate("cases/detail/$id") },
+                )
+            }
+            composable("cases/detail/{caseId}") { entry ->
+                CaseDetailScreen(
+                    caseId = entry.arguments?.getString("caseId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                )
+            }
             composable(Tab.Runs.route) { PlaceholderScreen("执行记录", "记录列表将在 M2 接入") }
             composable(Tab.Settings.route) { SettingsScreen() }
         }

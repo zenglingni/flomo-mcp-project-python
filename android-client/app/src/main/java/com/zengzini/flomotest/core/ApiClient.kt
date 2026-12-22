@@ -55,6 +55,9 @@ class ApiClient(
     private fun encode(value: String): String =
         java.net.URLEncoder.encode(value, "UTF-8")
 
+    override suspend fun getCase(id: String): CaseDetailDto =
+        get("/api/cases/${encode(id)}", CaseDetailDto.serializer())
+
     // ---------------------------------------------------------------- 内部实现
 
     private suspend fun <T> get(

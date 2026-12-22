@@ -14,4 +14,6 @@ interface CasesApi {
         level: String = "",
         page: Int = 1,
     ): CaseListPageDto
+
+    suspend fun getCase(id: String): CaseDetailDto
 }

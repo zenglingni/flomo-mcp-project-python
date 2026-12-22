@@ -99,6 +99,8 @@ sources:
 | 2026-12-22 | T1.1 | `bash Scripts/test.sh unit` | 16 个用例全绿（ApiClientTest 9 + CaseListViewModelTest 7）；新增 7 条覆盖：初始化进入 Content / 无数据 Empty / 筛选空态区分 / 网络错误文案 / 防抖 300ms 只发一次 / 切查询取消旧请求 / 清空筛选 | 通过 |
 | 2026-12-22 | T1.2 | `bash Scripts/build.sh` + 模拟器 UI dump | 首屏渲染 38 个节点：搜索框、「共 12 条」、每行为「名称 / 分类 · 级别 · 工具数 / 日期」 | 通过（Content 态；其余四态由 sealed 分支保证，状态机已由 T1.1 单测覆盖） |
 | 2026-12-22 | T1.3 | `python3 /tmp/ui_filter_check.py` | 打开筛选面板 → 选 P0 → 应用，列表剩 6 行且全部为 `· P0 ·` | 通过 |
+| 2026-12-22 | T1.4 | `bash Scripts/test.sh unit` | 19 个用例全绿（新增 3：详情字段完整 / 404 给「不存在」文案 / 失败后重试恢复） | 通过 |
+| 2026-12-22 | T1.4 | `python3 /tmp/ui_detail_check.py` | 点列表首行进入详情，页面出现「用例详情 / 期望工具（1）/ 输入指令 / 期望结果 / 最大步数」 | 通过 |
 
 ## 6. 偏差与决策
 

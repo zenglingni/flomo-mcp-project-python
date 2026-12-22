@@ -45,6 +45,7 @@ import com.zengzini.flomotest.ui.theme.Spacing
  */
 @Composable
 fun CaseListScreen(
+    onOpenDetail: (String) -> Unit = {},
     viewModel: CaseListViewModel = viewModel(
         factory = CaseListViewModel.factory(LocalContext.current),
     ),
@@ -102,7 +103,7 @@ fun CaseListScreen(
                     )
                 }
                 items(current.items, key = { it.id }) { case ->
-                    CaseRow(item = case)
+                    CaseRow(item = case, onClick = { onOpenDetail(case.id) })
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 0.5.dp,

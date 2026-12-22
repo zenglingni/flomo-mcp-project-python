@@ -39,3 +39,18 @@ data class CaseListPageDto(
     val page: Int = 1,
     val pages: Int = 1,
 )
+
+/** `GET /api/cases/{id}`：在列表字段基础上补全 input / expected_output / max_steps */
+@Serializable
+data class CaseDetailDto(
+    val id: String = "",
+    val name: String = "",
+    val category: String = "",
+    val severity: String = "",
+    @SerialName("expected_tools") val expectedTools: List<String> = emptyList(),
+    @SerialName("updated_at") val updatedAt: String = "",
+    val enabled: Boolean = true,
+    val input: String = "",
+    @SerialName("expected_output") val expectedOutput: String = "",
+    @SerialName("max_steps") val maxSteps: Int = 0,
+)

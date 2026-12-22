@@ -52,6 +52,9 @@ class CaseListViewModelTest {
             error?.let { throw it }
             return response
         }
+
+        override suspend fun getCase(id: String): com.zengzini.flomotest.core.CaseDetailDto =
+            com.zengzini.flomotest.core.CaseDetailDto(id = id)
     }
 
     private fun vm(api: CasesApi) = CaseListViewModel(
