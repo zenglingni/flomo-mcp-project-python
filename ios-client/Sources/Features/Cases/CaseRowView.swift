@@ -6,13 +6,23 @@ import SwiftUI
 /// 行内全部只读——手机端不提供编辑入口，避免和 Web 端产生两套写入路径。
 struct CaseRowView: View {
     let item: CaseBrief
+    /// 多选态：左侧状态点换成勾选圈
+    var isSelecting: Bool = false
+    var isSelected: Bool = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Circle()
-                .fill(item.enabled ? Theme.pass : Theme.inkLight.opacity(0.4))
-                .frame(width: 7, height: 7)
-                .padding(.top, 6)
+            if isSelecting {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20, weight: .regular))
+                    .foregroundStyle(isSelected ? Theme.ink : Theme.inkLight.opacity(0.35))
+                    .padding(.top, 1)
+            } else {
+                Circle()
+                    .fill(item.enabled ? Theme.pass : Theme.inkLight.opacity(0.4))
+                    .frame(width: 7, height: 7)
+                    .padding(.top, 6)
+            }
 
             VStack(alignment: .leading, spacing: 3) {
                 // 行 1：编号（等宽字体，便于竖向对齐比对）+ 名称
@@ -26,7 +36,7 @@ struct CaseRowView: View {
                         .lineLimit(1)
 
                     if !item.enabled {
-                        TagChip(text: "已停用")
+                        TagChip(text: isSelecting ? "已停用 · 不可选" : "已停用")
                     }
 
                     Spacer(minLength: 0)

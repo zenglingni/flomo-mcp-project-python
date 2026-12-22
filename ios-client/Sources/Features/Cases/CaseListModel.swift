@@ -82,6 +82,7 @@ final class CaseListModel {
     /// 输入变化：防抖后加载。连续输入期间每次都会取消上一个待发任务，只保留最后一次。
     func search(_ text: String) {
         pendingSearch?.cancel()
+        selectedIDs = []
         pendingSearch = Task { [weak self] in
             guard let self else { return }
             do {
@@ -101,6 +102,9 @@ final class CaseListModel {
     func applyFilters(category: String?, level: String?) async {
         self.category = category
         self.level = level
+        // 条件一变，之前勾的用例可能已经不在列表里；保留勾选会让用户提交出一批
+        // "看不见的用例"，执行记录的条数和屏幕上对不上
+        selectedIDs = []
         await fetch(query: appliedQuery)
     }
 
@@ -111,6 +115,110 @@ final class CaseListModel {
     func cancelPending() {
         pendingSearch?.cancel()
         pendingSearch = nil
+    }
+
+    // MARK: - 多选与创建执行
+
+    /// 已勾选的用例编号
+    private(set) var selectedIDs: Set<String> = []
+    /// 提交中：按钮转圈并禁用，避免连点产生多个执行（服务端 409 只是兜底，不该让用户撞上）
+    private(set) var isSubmitting = false
+    /// 创建成功的执行；T2.3 接入进度页后改为据此跳转
+    private(set) var createdRun: CreateRunResponse?
+    /// 创建失败的提示，含界面该给的出路
+    private(set) var runFailure: RunFailure?
+
+    /// 创建失败的展示结构：文案两段 + 界面动作，三者必须一起给，
+    /// 否则视图又要在页面里按错误码散落字符串比较。
+    struct RunFailure: Equatable {
+        let message: String
+        let suggestion: String
+        let recovery: APIError.RunRecovery
+    }
+
+    /// 0 选中或提交中都不允许提交（原型：0 选中时主按钮置灰）
+    var canSubmit: Bool { !selectedIDs.isEmpty && !isSubmitting }
+
+    /// 勾选/取消。**停用用例不可勾选**：它能被看到，但不能被执行，
+    /// 允许勾选等于让用户在提交后才收到"用例已停用"的错误。
+    func toggleSelection(_ item: CaseBrief) {
+        guard item.enabled else { return }
+        if selectedIDs.contains(item.id) {
+            selectedIDs.remove(item.id)
+        } else {
+            selectedIDs.insert(item.id)
+        }
+    }
+
+    func clearSelection() {
+        selectedIDs = []
+    }
+
+    /// 当前已加载的用例；非 `loaded` 状态返回空数组，供「全选」与行渲染使用
+    var loadedItems: [CaseBrief] {
+        if case .loaded(let items) = state { return items }
+        return []
+    }
+
+    /// 全选当前列表里**已启用**的用例。停用的不进来，理由同 ``toggleSelection(_:)``。
+    func selectAllLoaded() {
+        selectedIDs = Set(loadedItems.filter(\.enabled).map(\.id))
+    }
+
+    func dismissRunFailure() {
+        runFailure = nil
+    }
+
+    /// 提交离线执行。
+    ///
+    /// 只发离线：真实模式要二次确认并提示 token 成本（T2.2），在面板落地前不让它可达，
+    /// 否则一次误触就产生真实消费。
+    func submitRun() async {
+        guard !selectedIDs.isEmpty, !isSubmitting else { return }
+        guard let client = makeClient() else {
+            runFailure = RunFailure(
+                message: "服务地址格式不正确，无法创建执行",
+                suggestion: "请到「设置」填写形如 http://127.0.0.1:8080 的地址",
+                recovery: .retry
+            )
+            return
+        }
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+
+        do {
+            let response: CreateRunResponse = try await client.post(
+                "api/runs",
+                body: CreateRunRequest(caseIDs: selectedIDs.sorted(), mode: "offline")
+            )
+            createdRun = response
+            // 成功后清空勾选：执行已提交，继续保留勾选会让用户以为还能再提交一次
+            selectedIDs = []
+        } catch let error as APIError {
+            var message = error.userMessage
+            // 409 时把"正在跑的那条"编号直接写进文案：T2.3 之前没有跳转入口，
+            // 至少要让用户知道去执行记录里看哪一条
+            if case .showCurrentRun(let runID) = error.runRecovery, let runID {
+                message += "（当前执行 #\(runID)）"
+            }
+            runFailure = RunFailure(
+                message: message,
+                suggestion: error.suggestion,
+                recovery: error.runRecovery
+            )
+        } catch {
+            runFailure = RunFailure(
+                message: "创建执行失败：\(error.localizedDescription)",
+                suggestion: "请稍后重试；持续失败请检查服务端日志",
+                recovery: .retry
+            )
+        }
+    }
+
+    /// 提交成功提示消费掉后调用，避免同一提示重复弹出
+    func acknowledgeCreatedRun() {
+        createdRun = nil
     }
 
     // MARK: - 请求

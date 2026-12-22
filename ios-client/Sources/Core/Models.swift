@@ -50,3 +50,31 @@ struct CasePage: Decodable, Equatable {
     let page: Int
     let pages: Int
 }
+
+/// 创建执行的请求体（`POST /api/runs`）。
+struct CreateRunRequest: Encodable, Equatable {
+    /// 要执行的用例编号。客户端提交前会排序，让同样的选择产生同样的请求体，便于比对日志
+    let caseIDs: [String]
+    /// `offline` / `real`；T2.1 只发离线，真实模式要等 T2.2 的二次确认面板
+    let mode: String
+
+    enum CodingKeys: String, CodingKey {
+        case caseIDs = "case_ids"
+        case mode
+    }
+}
+
+/// 创建执行的响应（201）。
+///
+/// `accepted` 是服务端**实际接收**的条数，可能小于提交条数（例如所选用例恰好都已停用），
+/// 所以成功提示用 `accepted` 而不是本地勾选数，否则用户会以为多跑了几条。
+struct CreateRunResponse: Decodable, Equatable {
+    let runID: Int
+    let accepted: Int
+    let mode: String
+
+    enum CodingKeys: String, CodingKey {
+        case runID = "run_id"
+        case accepted, mode
+    }
+}

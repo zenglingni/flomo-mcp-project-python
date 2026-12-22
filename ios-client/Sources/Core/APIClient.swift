@@ -60,6 +60,21 @@ struct APIClient {
         }
     }
 
+    /// 带 JSON 请求体的 POST。
+    ///
+    /// 单独命名而不复用 ``send``：`Data` 本身也符合 `Encodable`，两个重载会让
+    /// `send(path, body: data)` 产生歧义。编码放在网络层，页面只传一个 `Encodable` 结构体。
+    func post<T: Decodable, Body: Encodable>(_ path: String, body: Body) async throws -> T {
+        let data: Data
+        do {
+            data = try JSONEncoder().encode(body)
+        } catch {
+            // 合成的 Encodable 几乎不会失败；真失败说明模型定义有问题，属开发期错误
+            throw APIError.transport("请求体无法编码：\(error.localizedDescription)")
+        }
+        return try await send(path, method: "POST", body: data)
+    }
+
     /// 拼装请求：路径规范化、查询参数百分号编码由 `URLComponents` 负责，避免中文关键词出错。
     func makeRequest(
         path: String,

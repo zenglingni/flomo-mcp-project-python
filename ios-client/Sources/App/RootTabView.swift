@@ -13,8 +13,8 @@ struct RootTabView: View {
     var body: some View {
         TabView {
             NavigationStack {
+                // 标题由 CaseListView 自己管：多选态下要变成「已选 N 条」
                 CaseListView(settings: settings)
-                    .navigationTitle("用例")
             }
             .tabItem { Label("用例", systemImage: "list.bullet.rectangle") }
 

@@ -49,8 +49,30 @@ final class ModelsTests: XCTestCase {
             all[index].url?.query ?? ""
         }
 
-        /// 取第 `index` 个请求的查询参数。断言里写解码后的中文，
-        /// 而不是百分号编码串——后者一改断言就跟实现绑死，读起来也不知道在验什么。
+        /// 取第 `index` 个请求的 JSON 请求体。
+        ///
+        /// `URLSession` 会把 body 转成 stream，`URLProtocol` 里 `httpBody` 通常是 nil，
+        /// 必须读 `httpBodyStream`，否则断言"提交了什么"永远是空。
+        func bodyJSON(at index: Int) -> [String: Any]? {
+            guard let stream = all[index].httpBodyStream else { return nil }
+            stream.open()
+            defer { stream.close() }
+
+            var data = Data()
+            let bufferSize = 1024
+            var buffer = [UInt8](repeating: 0, count: bufferSize)
+            while stream.hasBytesAvailable {
+                let read = stream.read(&buffer, maxLength: bufferSize)
+                if read <= 0 { break }
+                data.append(contentsOf: buffer[0..<read])
+            }
+            return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        }
+
+
+        /// 取第 `index` 个请求的查询参数。
+        ///
+        /// 断言里写解码后的中文，而不是百分号编码串——后者一改断言就跟实现绑死，读起来也不知道在验什么。
         func queryItems(at index: Int) -> [String: String] {
             guard let url = all[index].url,
                   let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -381,6 +403,117 @@ final class ModelsTests: XCTestCase {
         XCTAssertEqual(items["q"], "删除")
         XCTAssertEqual(items["category"], "核心功能")
         XCTAssertNil(items["level"])
+    }
+
+    // MARK: - 多选与创建执行
+
+    private func makeBrief(id: String = "DE-01", enabled: Bool = true) -> CaseBrief {
+        CaseBrief(
+            id: id,
+            name: "搜索命中",
+            category: "核心功能",
+            severity: "P0",
+            expectedTools: ["search_note"],
+            inputPreview: "搜索关键词「AI」的笔记",
+            updatedAt: "2026-12-22 10:00:00",
+            enabled: enabled
+        )
+    }
+
+    /// 停用用例可以被看到，但不能被勾选：允许勾选等于让用户在提交后才收到"用例已停用"
+    @MainActor
+    func testDisabledCaseCannotBeSelected() {
+        let model = CaseListModel(makeClient: { nil }, debounceInterval: .zero)
+
+        model.toggleSelection(makeBrief(id: "DE-12", enabled: false))
+        XCTAssertTrue(model.selectedIDs.isEmpty)
+        XCTAssertFalse(model.canSubmit, "0 选中时不可提交")
+
+        model.toggleSelection(makeBrief(id: "DE-01"))
+        XCTAssertEqual(model.selectedIDs, ["DE-01"])
+        XCTAssertTrue(model.canSubmit)
+
+        model.toggleSelection(makeBrief(id: "DE-01"))
+        XCTAssertTrue(model.selectedIDs.isEmpty)
+    }
+
+    /// 提交内容必须与服务端契约一致：`case_ids`（排序）+ `mode=offline`
+    @MainActor
+    func testSubmitRunPostsSortedCaseIDsAndClearsSelection() async {
+        let log = RequestLog()
+        StubURLProtocol.handler = { [self] request in
+            log.append(request)
+            return (http(201), Data(#"{"run_id":12,"accepted":2,"mode":"offline"}"#.utf8))
+        }
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
+        model.toggleSelection(makeBrief(id: "DE-03"))
+        model.toggleSelection(makeBrief(id: "DE-01"))
+
+        await model.submitRun()
+
+        XCTAssertEqual(log.count, 1)
+        XCTAssertEqual(log.all[0].httpMethod, "POST")
+        XCTAssertEqual(log.all[0].url?.path, "/api/runs")
+        let body = log.bodyJSON(at: 0)
+        XCTAssertEqual(body?["case_ids"] as? [String], ["DE-01", "DE-03"], "提交前应排序，保证同样的选择产生同样的请求")
+        XCTAssertEqual(body?["mode"] as? String, "offline")
+
+        XCTAssertEqual(model.createdRun, CreateRunResponse(runID: 12, accepted: 2, mode: "offline"))
+        XCTAssertTrue(model.selectedIDs.isEmpty, "提交成功后应清空勾选")
+        XCTAssertFalse(model.isSubmitting)
+    }
+
+    /// 409 要带出"正在跑的那条"编号，并保留勾选让用户改完再来
+    @MainActor
+    func testSubmitRunSurfacesCurrentRunOnConflict() async throws {
+        StubURLProtocol.handler = { [self] _ in
+            (
+                http(409),
+                Data(#"{"error":"已有任务在执行中","code":"run_in_progress","current_run_id":9}"#.utf8)
+            )
+        }
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
+        model.toggleSelection(makeBrief())
+
+        await model.submitRun()
+
+        let failure = try XCTUnwrap(model.runFailure)
+        XCTAssertEqual(failure.recovery, .showCurrentRun(runID: 9))
+        XCTAssertTrue(failure.message.contains("#9"), "实际文案：\(failure.message)")
+        XCTAssertEqual(model.selectedIDs, ["DE-01"], "失败不应清空勾选")
+        XCTAssertNil(model.createdRun)
+        XCTAssertFalse(model.isSubmitting)
+    }
+
+    /// 余额不足要给出"改用离线"的出路，而不是让用户对着通用错误重试
+    @MainActor
+    func testSubmitRunMapsInsufficientBalance() async throws {
+        StubURLProtocol.handler = { [self] _ in
+            (http(422), Data(#"{"error":"模型账户余额不足","code":"insufficient_balance"}"#.utf8))
+        }
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
+        model.toggleSelection(makeBrief())
+
+        await model.submitRun()
+
+        XCTAssertEqual(try XCTUnwrap(model.runFailure).recovery, .switchToOffline)
+    }
+
+    /// 0 选中不应发请求（客户端前置拦截，服务端 400 只是兜底）
+    @MainActor
+    func testSubmitWithoutSelectionSendsNothing() async {
+        let log = RequestLog()
+        StubURLProtocol.handler = { [self] request in
+            log.append(request)
+            return (http(201), Data(#"{"run_id":1,"accepted":0,"mode":"offline"}"#.utf8))
+        }
+        let model = CaseListModel(makeClient: { [self] in client() }, debounceInterval: .zero)
+
+        await model.submitRun()
+
+        XCTAssertEqual(log.count, 0)
+        XCTAssertNil(model.runFailure)
+        XCTAssertNil(model.createdRun)
     }
 
     // MARK: - 真实服务联调

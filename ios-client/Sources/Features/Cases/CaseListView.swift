@@ -14,6 +14,10 @@ struct CaseListView: View {
     @State private var searchText = ""
     /// 当前打开的筛选面板；`nil` 表示无面板
     @State private var activeFilter: FilterField?
+    /// 多选态：导航栏标题变成"已选 N 条"，右侧变成「全选」
+    @State private var isSelecting = false
+    /// 提交结果提示。模型层的 createdRun / runFailure 是数据，这里只负责弹窗
+    @State private var runAlert: RunAlert?
 
     init(settings: AppSettings) {
         _model = State(initialValue: CaseListModel(makeClient: { settings.makeClient() }))
@@ -40,21 +44,41 @@ struct CaseListView: View {
             model.search(newValue)
         }
         .refreshable { await model.load() }
+        // 多选态底部常驻工具栏（原型 P1 多选态）
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isSelecting {
+                selectionBar
+            }
+        }
+        .navigationTitle(isSelecting ? "已选 \(model.selectedIDs.count) 条" : "用例")
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                // 显式刷新入口：下拉刷新只在列表顶部生效，用户滚到中间或底部时没有手势可用，
-                // 又不能要求他先滑回顶部。按钮在任何滚动位置都能点。
-                Button {
-                    Task { await model.load() }
-                } label: {
-                    if model.isRefreshing {
-                        ProgressView()
-                    } else {
-                        Image(systemName: "arrow.clockwise")
-                    }
+            ToolbarItem(placement: .topBarLeading) {
+                Button(isSelecting ? "取消" : "选择") {
+                    isSelecting.toggle()
+                    model.clearSelection()
                 }
-                .disabled(model.isRefreshing)
-                .accessibilityLabel("刷新用例列表")
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                if isSelecting {
+                    Button("全选") { model.selectAllLoaded() }
+                        .disabled(model.loadedItems.allSatisfy { !$0.enabled })
+                } else {
+                    // 显式刷新入口：下拉刷新只在列表顶部生效，用户滚到中间或底部时没有手势可用，
+                    // 又不能要求他先滑回顶部。按钮在任何滚动位置都能点。
+                    Button {
+                        Task { await model.load() }
+                    } label: {
+                        if model.isRefreshing {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                    }
+                    .disabled(model.isRefreshing)
+                    .accessibilityLabel("刷新用例列表")
+                }
             }
         }
         .task {
@@ -62,6 +86,37 @@ struct CaseListView: View {
             if case .idle = model.state { await model.load() }
         }
         .onDisappear { model.cancelPending() }
+        .onChange(of: model.createdRun) { _, response in
+            guard let response else { return }
+            runAlert = RunAlert(
+                title: "已创建执行 #\(response.runID)",
+                message: "共 \(response.accepted) 条用例已提交（离线模式），服务端正在后台执行。"
+            )
+            isSelecting = false
+        }
+        .onChange(of: model.runFailure) { _, failure in
+            guard let failure else { return }
+            runAlert = RunAlert(
+                title: "执行创建失败",
+                message: "\(failure.message)\n\(failure.suggestion)"
+            )
+        }
+        .alert(
+            runAlert?.title ?? "",
+            isPresented: Binding(
+                get: { runAlert != nil },
+                set: { if !$0 { runAlert = nil } }
+            ),
+            presenting: runAlert
+        ) { _ in
+            Button("知道了", role: .cancel) {
+                runAlert = nil
+                model.acknowledgeCreatedRun()
+                model.dismissRunFailure()
+            }
+        } message: { alert in
+            Text(alert.message)
+        }
         .sheet(item: $activeFilter) { field in
             FilterSheet(
                 title: field.title,
@@ -77,6 +132,45 @@ struct CaseListView: View {
             .presentationDetents([.medium])
             .presentationDragIndicator(.visible)
         }
+    }
+
+    // MARK: - 多选工具栏
+
+    /// 底部工具栏：已选计数 + 执行按钮。
+    ///
+    /// 0 选中时按钮置灰并改文案「请先选择用例」——原型明确要求，
+    /// 避免用户点了没反应还要猜原因。
+    private var selectionBar: some View {
+        HStack(spacing: Theme.Spacing.base) {
+            Text("已选 \(model.selectedIDs.count) / \(model.total)")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+
+            Spacer(minLength: 0)
+
+            Button {
+                Task { await model.submitRun() }
+            } label: {
+                Group {
+                    if model.isSubmitting {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Text(model.selectedIDs.isEmpty ? "请先选择用例" : "执行选中 (\(model.selectedIDs.count))")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                }
+                .frame(minWidth: 132)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.ink)
+            .controlSize(.large)
+            .disabled(!model.canSubmit)
+        }
+        .padding(.horizontal, Theme.Spacing.loose)
+        .padding(.vertical, 10)
+        .background(.regularMaterial)
+        .overlay(alignment: .top) { Divider() }
     }
 
     // MARK: - 筛选
@@ -128,8 +222,24 @@ struct CaseListView: View {
 
         case .loaded(let items):
             ForEach(items) { item in
-                CaseRowView(item: item)
+                if isSelecting {
+                    // 不用 `.disabled`：它会把整行文字变灰，而原型要求停用行保持可读、
+                    // 只用「已停用 · 不可选」说明原因。拦截交给模型的 toggleSelection
+                    Button {
+                        model.toggleSelection(item)
+                    } label: {
+                        CaseRowView(
+                            item: item,
+                            isSelecting: true,
+                            isSelected: model.selectedIDs.contains(item.id)
+                        )
+                    }
+                    .buttonStyle(.plain)
                     .listRowInsets(EdgeInsets())
+                } else {
+                    CaseRowView(item: item)
+                        .listRowInsets(EdgeInsets())
+                }
             }
             countFooter
 
@@ -208,6 +318,16 @@ struct CaseListView: View {
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
     }
+}
+
+/// 提交结果的弹窗内容。
+///
+/// 用本地结构而不是直接绑模型状态：弹窗是瞬时的视图事件，
+/// 模型只保存"创建成功了哪个 run / 失败了什么原因"这些可测事实。
+private struct RunAlert: Identifiable {
+    let id = UUID()
+    let title: String
+    let message: String
 }
 
 /// 两个筛选维度。用枚举而不是布尔开关：以后加"期望工具"筛选时，

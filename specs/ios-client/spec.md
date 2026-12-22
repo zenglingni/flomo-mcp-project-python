@@ -107,6 +107,11 @@ sources:
 | 2026-12-22 | T1.3 | `curl '…/api/cases?category=边界场景&level=P1&page=1&page_size=50&q='` | `total=2`，返回 `DE-02`、`DE-08` 均为 `边界场景/P1`，证明客户端参数名与服务端一致 | 通过 |
 | 2026-12-22 | T1.3 | `bash Scripts/run.sh` + 截图 | 搜索框下方出现三个胶囊：`类别 ⌄`、`级别 ⌄`、`共 12 条`，固定在列表上方不随滚动移动 | 通过（面板与改选交互留人工，见偏差表） |
 | 2026-12-22 | T1.3 | 多选态（勾选/全选/底部执行栏/0 选中置灰） | 本轮未实现 | **推迟**：见偏差表首条 |
+| 2026-12-22 | T2.1 | `xcodebuild test -only-testing:FlomoTestTests/APIClientTests` | Executed 10 tests, 0 failures：新增 3 条覆盖 6 个错误码 → `switchToOffline` / `showCurrentRun(runID:)` / `refreshList` / `retry`；409 解出 `current_run_id=7`；transport/decoding 兜底 retry | 通过（A5） |
+| 2026-12-22 | T2.1 | `xcodebuild test -only-testing:FlomoTestTests/ModelsTests` | Executed 21 tests, 1 skipped, 0 failures：停用用例不可勾选、0 选中不发请求、提交体 `case_ids` 排序后为 `["DE-01","DE-03"]` 且 `mode=offline`、成功后清空勾选、409 文案带 `#9` 且保留勾选、余额不足映射 `switchToOffline` | 通过 |
+| 2026-12-22 | T2.1 | `curl -X POST /api/runs -d '{"case_ids":["DE-02"],"mode":"offline"}'` | `http=201`，`{"run_id":34,"accepted":1,"mode":"offline"}`，与 `CreateRunResponse` 解码字段一致 | 通过 |
+| 2026-12-22 | T2.1 | `bash Scripts/test.sh` | Executed 45 tests, 2 skipped, 0 failures（较 T1.3 的 37 条新增 8 条） | 通过 |
+| 2026-12-22 | T2.1 | `bash Scripts/run.sh` + 截图 | 导航栏左上出现「选择」、右上刷新按钮保留；列表与筛选胶囊正常 | 通过（进入多选态后的勾选/全选/执行栏交互留人工，逻辑由单测覆盖） |
 
 ## 6. 偏差与决策
 
@@ -139,3 +144,9 @@ sources:
 | 2026-12-22 | T1.3 改动文件只列 3 个 | 追加 `CaseListModel.swift`（筛选状态与请求参数）、`Tests/ModelsTests.swift`（3 条参数单测） | 筛选参数必须在网络请求里发出，模型不接收筛选就等于没做；参数拼装属核心逻辑，spec 验收命令本就要求"筛选参数拼装单测" |
 | 2026-12-22 | 服务端未提供类别/级别枚举接口 | 客户端写死 `核心功能/边界场景/异常处理` 与 `P0/P1`，与 `test_platform/config.py` 同步 | 移动端契约（`specs/api-json`）已冻结且只返回用例数据；为一个下拉列表新增接口不划算。代价是服务端改枚举时客户端要同步，记在此处备查 |
 | 2026-12-22 | T1.3 验收含"手工点面板" | 参数正确性由单测 + `curl` 双向验证，UI 只截到胶囊渲染 | 环境无 UI 自动化（`idb` 未安装），面板点击无法脚本化；面板逻辑（`draft` → 应用 → 回调）为纯状态转发，风险集中在请求参数上，已由单测锁死 |
+| 2026-12-22 | T1.3 推迟的多选态 | 随 T2.1 一并交付：选择/取消、全选、已选计数、执行按钮、0 选中置灰、停用行标「已停用 · 不可选」 | 执行链路就位后选择态才有意义；本轮补齐即关闭 T1.3 的遗留项 |
+| 2026-12-22 | T2.1 改动文件只列 `APIClient` / `APIError` / `CaseListModel` | 追加 `Models.swift`（`CreateRunRequest` / `CreateRunResponse`）、`CaseListView.swift` / `CaseRowView.swift`（多选态 UI）、`RootTabView.swift`（标题交由列表页托管）、两个测试文件 | 创建执行的请求/响应模型必须落成强类型才能测；多选态是 T1.3 的遗留项；多选态标题要变成「已选 N 条」，外层再钉死 `navigationTitle("用例")` 会覆盖内层 |
+| 2026-12-22 | `APIError.api` 只有 `code/message/status` | 增加 `currentRunID: Int?` 关联值 | 409 的"去看当前执行"要靠服务端给的 `current_run_id`；不解出来就只能对用户说"失败了"。属破坏性改动，已同步修 `APIClientTests` 的相等断言与模式匹配 |
+| 2026-12-22 | DEV-PLAN 要求 409 能「跳到当前执行」、余额不足可「改用离线」 | 本轮只做到"文案里带 `#runID`"与"映射出 `switchToOffline`/`showCurrentRun`"，按钮与跳转未接 | 执行进度页属 T2.3、真实模式确认面板属 T2.2，现在接按钮会得到点了没反应的控件。映射本身已用单测锁死，后续接 UI 时只需读 `recovery` |
+| 2026-12-22 | 创建成功后应跳进度页 | 改为弹窗「已创建执行 #N / 共 N 条已提交（离线模式）」 | 进度页在 T2.3 才有；弹窗是当前能给的最短闭环，且不假装页面已存在 |
+| 2026-12-22 | 提交顺序按勾选顺序 | `case_ids` 排序后提交 | 同样的选择产生同样的请求体，日志与断言可比对；服务端按给定顺序执行，与本轮目标无关 |

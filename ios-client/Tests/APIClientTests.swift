@@ -83,7 +83,7 @@ final class APIClientTests: XCTestCase {
         } catch let error as APIError {
             XCTAssertEqual(
                 error,
-                .api(code: "run_in_progress", message: "已有执行进行中：请等待结束或查看当前执行", status: 409)
+                .api(code: "run_in_progress", message: "已有执行进行中：请等待结束或查看当前执行", status: 409, currentRunID: nil)
             )
             XCTAssertTrue(error.suggestion.contains("查看当前执行"))
         } catch {
@@ -100,7 +100,7 @@ final class APIClientTests: XCTestCase {
             let _: HealthResponse = try await client().send("healthz")
             XCTFail("应当抛出 APIError")
         } catch let error as APIError {
-            guard case .api(let code, _, let status) = error else {
+            guard case .api(let code, _, let status, _) = error else {
                 return XCTFail("应当是 .api，实际 \(error)")
             }
             XCTAssertEqual(code, "http_502")
@@ -163,6 +163,8 @@ final class APIClientTests: XCTestCase {
         XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "application/json")
     }
 
+    // MARK: - 请求拼装
+
     func testRequestBodySetsJSONContentType() throws {
         let request = try client().makeRequest(
             path: "api/runs",
@@ -174,5 +176,44 @@ final class APIClientTests: XCTestCase {
         XCTAssertEqual(request.httpMethod, "POST")
         XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
         XCTAssertNotNil(request.httpBody)
+    }
+
+    // MARK: - 创建执行的错误码映射（A5：六码各有单测）
+
+    private func apiError(code: String, status: Int, extra: String = "") -> APIError {
+        APIError.from(
+            status: status,
+            data: Data(#"{"error":"文案","code":"\#(code)"\#(extra)}"#.utf8)
+        )
+    }
+
+    func testErrorCodesMapToRunRecovery() {
+        // 余额不足 / 未配置 Key → 引导改用离线，不跳进度页
+        XCTAssertEqual(apiError(code: "insufficient_balance", status: 422).runRecovery, .switchToOffline)
+        XCTAssertEqual(apiError(code: "model_key_missing", status: 422).runRecovery, .switchToOffline)
+        // 用例被删 → 回列表刷新
+        XCTAssertEqual(apiError(code: "case_not_found", status: 404).runRecovery, .refreshList)
+        // 客户端前置校验本该拦住的两个码 → 兜底重试
+        XCTAssertEqual(apiError(code: "empty_selection", status: 400).runRecovery, .retry)
+        XCTAssertEqual(apiError(code: "invalid_mode", status: 400).runRecovery, .retry)
+        // 其它未知码（含契约外）→ 兜底重试
+        XCTAssertEqual(apiError(code: "not_found", status: 404).runRecovery, .retry)
+    }
+
+    /// 409 必须把"正在跑的那条"编号解出来，否则用户只知道失败了却不知道去哪儿看
+    func testRunInProgressCarriesCurrentRunID() {
+        let error = apiError(code: "run_in_progress", status: 409, extra: #","current_run_id":7"#)
+
+        XCTAssertEqual(error.runRecovery, .showCurrentRun(runID: 7))
+        guard case .api(_, _, _, let runID) = error else {
+            return XCTFail("应当是 .api，实际 \(error)")
+        }
+        XCTAssertEqual(runID, 7)
+    }
+
+    /// 物理失败（没拿到响应）也走兜底重试，不能因为没错误码就崩
+    func testTransportFailureMapsToRetry() {
+        XCTAssertEqual(APIError.transport("x").runRecovery, .retry)
+        XCTAssertEqual(APIError.decoding("x").runRecovery, .retry)
     }
 }
