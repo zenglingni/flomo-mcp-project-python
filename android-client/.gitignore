@@ -14,3 +14,7 @@ captures/
 
 # 系统
 .DS_Store
+
+# dist 只保留 release 交付包入库；debug 包体积大且随时可重建
+dist/*-debug.apk
+dist/*.idsig

@@ -124,6 +124,9 @@ sources:
 | 2026-12-22 | T2.3 缺陷 | 模拟器在线模式进「执行 #54」即报「加载失败：响应格式异常」 | `curl /api/runs/55`（执行中）实抓：`"current":{"case_id":"DE-02","name":"搜索未命中"}` 是**对象**，而 Android 的 `RunProgressDto.current` 声明为 `String?` → 反序列化失败 → `ApiError.Decoding`。离线批秒级跑完，首轮轮询 `current` 恒为 null 所以从不暴露；真实模式单条几秒，首个轮询必然拿到对象 | 新增 `RunningCaseDto(case_id,name)`，`current` 改该类型；页面取名改走 `runningCaseName`（`current.name` 优先、`current_case` 兜底）。iOS 端 `Models.swift` 原本就是 `Current?`，属 Android 单端漏配 |
 | 2026-12-22 | T2.3 缺陷 | `bash Scripts/test.sh unit` | 57 条全绿（新增 3：执行中 `current` 为对象可解析 / `current_case` 缺失时兜底 / 终态 `current=null` 不抛） | 通过 |
 | 2026-12-22 | T2.3 缺陷 | 其余接口逐字段核对 | `GET /api/runs`、`/api/runs/55/results`、`/api/cases`、`/api/cases/DE-02`、`/api/balance` 字段名与类型均与 Android DTO 一致（`p0_failed_cases` 确认为 `list[str]`） | 无其它错配 |
+| 2026-12-22 | 真机验证 | 荣耀 JDY-AN00（Android 14 / API 34）USB 安装与连通性 | 首次 `install -r` 被手机端拦截（`User rejected permissions`），用户在弹窗允许后安装成功；设置页地址改为 `http://192.168.1.200:8090`，「检测连接」显示「连接正常 · 用例 12 条」 | 通过（A2 真机口径） |
+| 2026-12-22 | 真机适配 | `app/src/main/res/xml/network_security_config.xml` | Mac 局域网 IP 由 192.168.1.199 变为 192.168.1.200；旧配置下真机明文 HTTP 会被系统拦截（`CLEARTEXT not permitted`） | 追加 192.168.1.200 并保留 199 |
+| 2026-12-22 | 打包交付 | `assembleDebug` / `assembleRelease` / `apksigner sign --ks ~/.android/debug.keystore` | 产出 `dist/flomo-test-0.1.0-release.apk`（11MB，签名验证通过）与 `dist/flomo-test-0.1.0-debug.apk`（16MB） | 通过；release 用 debug 密钥库签名仅供自测安装，非正式发布签名 |
 
 ## 6. 偏差与决策
 

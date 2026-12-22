@@ -15,5 +15,6 @@
         <domain includeSubdomains="false">localhost</domain>
         <!-- 真机连 Mac（换网络后需改这里） -->
         <domain includeSubdomains="false">192.168.1.199</domain>
+        <domain includeSubdomains="false">192.168.1.200</domain>
     </domain-config>
 </network-security-config>
