@@ -87,6 +87,20 @@
 | 定时执行 | 与 `.github/workflows/deepeval-nightly.yml` 重复 |
 | 多环境切换 | 当前只有 mock / 真实 flomo 两种，MVP 固定 mock 地址，避免误写生产数据 |
 
+### 3.2 客户端支撑接口（v1.1 新增）
+
+移动端要复用同一套数据与执行能力，但页面是服务端渲染的 HTML，客户端无法解析。
+因此新增一组 JSON 接口作为**支撑能力**（不增加页面模块、不改变 Web 端使用路径），
+详细契约见 §15。
+
+| 接口 | 用途 | 幂等性 |
+|---|---|---|
+| `GET /api/cases` | 用例列表（搜索、筛选、分页） | 只读 |
+| `GET /api/cases/{id}` | 用例详情 | 只读 |
+| `POST /api/runs` | 创建执行，返回 run 编号或明确错误码 | 非幂等（每次创建新 run） |
+| `GET /api/runs/{id}` | 执行进度（现有接口，补充概览字段） | 只读 |
+| `GET /api/runs/{id}/results` | 执行结果详情 | 只读 |
+
 ---
 
 ## 4. 功能需求与验收标准
@@ -383,6 +397,22 @@ test_platform/
 
 ---
 
+### 阶段四：移动端 JSON 接口（v1.1 新增）
+
+**交付物**
+- `GET /api/cases`、`GET /api/cases/{id}`、`POST /api/runs`、`GET /api/runs/{id}/results`
+- 现有 `GET /api/runs/{id}` 补充 `pass_rate`、`p0_failed`、`mode`
+- 统一错误体：`{"error": "<中文三段式文案>", "code": "<机器码>"}`
+- 接口测试（正常 + 错误码各一条），旧套件保持零回归
+
+**验收标准**
+- `curl` 逐条可验证，返回 200/201 与契约字段完全一致
+- 余额不足返回 422、已有任务返回 409、空选择返回 400，均带中文原因
+- 既有 HTML 路由行为不变（Web 端回归通过）
+- `pytest test_platform/tests` 与旧套件全绿
+
+---
+
 ## 11. 验证方案
 
 ### 11.1 自动化门禁（每阶段结束）
@@ -450,12 +480,133 @@ test_platform/
 | Q3 | MVP 是否需要真实 LLM（`real` 模式）？ | 决定是否需要 Key 管理与成本口径 | 假设仅 offline |
 | Q4 | 是否要求与现有 CI 门禁共用同一份用例数据？ | 决定是用 SQLite 还是继续以 `cases.py` 为唯一事实源 | 假设 SQLite 为平台数据源，支持一键导出回 `cases.py` 格式 |
 | Q5 | 历史执行记录保留多久？ | 决定是否要清理策略 | 假设保留全部，后续加"清理 30 天前" |
+| Q6 | 移动端 JSON 接口是否本轮一并交付？ | 决定 iOS 客户端能否开工 | **已决策（v1.1）：前后端同轮交付**，契约见 §15 |
 
 ---
 
-## 15. 附录
+## 15. 移动端 JSON 接口（v1.1 新增）
 
-### 15.1 现状分析依据
+供 iOS 伴生客户端使用（该客户端需求见 [PRD-ios-client.md](./PRD-ios-client.md)）。
+本节是接口的唯一事实源；客户端侧只做引用，不重复定义字段。
+
+### 15.1 设计约定
+
+| 约定 | 内容 |
+|---|---|
+| 响应格式 | 全部 `application/json; charset=utf-8` |
+| 成功语义 | 列表/详情 200；创建 201 |
+| 错误语义 | 4xx 带 `{"error": "<中文三段式文案>", "code": "<机器码>"}`，前端可直接展示 `error` |
+| 分页 | 默认 `page=1&page_size=50`，返回 `total` / `pages` |
+| 兼容 | **不改动任何既有 HTML 路由与其返回行为**，Web 端零回归 |
+| 鉴权 | MVP 不加 token，依赖绑定回环/局域网；对外开放需另开 spec |
+
+### 15.2 接口清单
+
+| # | 方法 路径 | 说明 |
+|---|---|---|
+| 1 | `GET /api/cases` | 列表，参数 `q`（匹配名称/输入指令）、`category`、`level`、`page`、`page_size` |
+| 2 | `GET /api/cases/{id}` | 详情 |
+| 3 | `POST /api/runs` | 创建执行（JSON body） |
+| 4 | `GET /api/runs/{id}` | 进度与概览 |
+| 5 | `GET /api/runs/{id}/results` | 结果详情 |
+
+### 15.3 字段契约
+
+**1) `GET /api/cases` → 200**
+
+```json
+{
+  "items": [{
+    "id": "DE-01", "name": "搜索 MCP 相关笔记", "category": "核心功能",
+    "severity": "P0", "expected_tools": ["search_note"],
+    "input_preview": "帮我搜索包含「MCP」的笔记",
+    "updated_at": "2026-12-22 12:10:04", "enabled": true
+  }],
+  "total": 12, "page": 1, "pages": 1
+}
+```
+
+列表不回传完整 `input`（单条可达 2000 字），仅给 `input_preview`（前 80 字）；
+搜索由服务端完成，客户端不做本地全文检索。
+
+**2) `GET /api/cases/{id}` → 200**
+
+在列表字段基础上补 `input`、`expected_output`、`max_steps`；删除 `input_preview`。
+
+**3) `POST /api/runs` → 201**
+
+```json
+// 请求
+{"case_ids": ["DE-01", "DE-07"], "mode": "offline"}
+// 响应
+{"run_id": 31, "accepted": 2, "mode": "offline"}
+```
+
+错误码：
+
+| HTTP | code | 触发条件 |
+|---|---|---|
+| 400 | `empty_selection` | `case_ids` 为空，或所选用例全部停用 |
+| 400 | `invalid_mode` | mode 非 `offline`/`real` |
+| 400 | `invalid_body` | 请求体不是合法 JSON，或缺少 `case_ids` 字段 |
+| 404 | `case_not_found` | 含不存在或已删除的用例 |
+| 409 | `run_in_progress` | 已有任务在排队/执行（附 `current_run_id`） |
+| 422 | `insufficient_balance` | 真实模式且余额不足 |
+| 422 | `model_key_missing` | 真实模式且未配置 Key |
+
+**4) `GET /api/runs/{id}` → 200**
+
+```json
+{"run_id": 31, "status": "running", "finished": false, "total": 12, "done": 3,
+ "current_case": "搜索命中", "elapsed_ms": 4120, "pass_rate": null,
+ "p0_failed": 0, "mode": "offline", "error": null}
+```
+
+`pass_rate` 在未结束前为 `null`，避免客户端把"进行中"显示成 0%。
+
+**5) `GET /api/runs/{id}/results` → 200**
+
+```json
+{
+  "summary": {"total": 12, "passed": 11, "failed": 1, "p0_failed": 0,
+              "pass_rate": 91.7, "elapsed_ms": 11320, "mode": "offline", "error": null},
+  "results": [{
+    "case_id": "DE-01", "name": "搜索 MCP 相关笔记", "severity": "P0",
+    "status": "passed", "success": true, "latency_ms": 1367, "steps": 2,
+    "answer": "找到 1 条相关笔记……",
+    "trace": [{"tool": "search_note", "args": {"keyword": "MCP"}}],
+    "expected_tools": ["search_note"],
+    "diffs": [{"kind": "ok", "expected": "search_note", "actual": "search_note"}],
+    "kinds": [], "suggestion": null,
+    "stdout": "👤 用户提问: ……"
+  }]
+}
+```
+
+`kinds` 是**问题类型集合**，只装异常项，取值固定为
+`missing` / `extra` / `changed` / `extra_readonly` / `no_answer`；
+**全部一致时为空数组**（不是 `["ok"]`）。逐项对齐结果看 `diffs[].kind`（含 `ok`）。
+
+### 15.4 验收标准
+
+- 逐条可 `curl` 验证，字段与上述契约完全一致
+- 六个错误码各有测试用例，且 `error` 文案满足三段式
+- 既有 HTML 路由与旧测试套件零回归
+- 执行中轮询 `GET /api/runs/{id}` 时 `done` 单调递增，终态后 `finished=true`
+
+```bash
+curl -s localhost:8080/api/cases | python3 -m json.tool | head -20
+curl -s -X POST localhost:8080/api/runs \
+  -H 'Content-Type: application/json' \
+  -d '{"case_ids":["DE-01"],"mode":"offline"}'
+curl -s localhost:8080/api/runs/31/results | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["summary"])'
+```
+
+---
+
+## 16. 附录
+
+### 16.1 现状分析依据
 
 | 结论 | 证据位置 |
 |---|---|
@@ -467,7 +618,7 @@ test_platform/
 | 执行存在全局状态 | `runner.run_case` 替换 `agent_client.llm_client` 单例 |
 | 依赖分层清晰 | `requirements.txt`（运行时）与 `requirements-dev.txt`（deepeval/ruff/coverage） |
 
-### 15.2 术语表
+### 16.2 术语表
 
 | 术语 | 说明 |
 |---|---|
@@ -478,8 +629,9 @@ test_platform/
 | 工具轨迹 | Agent 按顺序调用的工具及参数、结果，即 `tool_trace` |
 | offline / real | 无模型参与的确定性评测 / 调用真实 DeepSeek 判分 |
 
-### 15.3 版本记录
+### 16.3 版本记录
 
 | 版本 | 变更 | 说明 |
 |---|---|---|
 | v1.0 | 初版 | 基于仓库现状分析确定 MVP 范围、三阶段路径与验收口径 |
+| v1.1 | 新增 §3.2、§10 阶段四、§15 | 确定前后端同轮交付：新增移动端 JSON 接口，明确契约、错误码与验收 |
