@@ -30,6 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import com.zengzini.flomotest.feature.cases.CaseDetailScreen
 import com.zengzini.flomotest.feature.cases.CaseListScreen
 import com.zengzini.flomotest.feature.runs.RunDetailScreen
+import com.zengzini.flomotest.feature.runs.RunListScreen
 import com.zengzini.flomotest.feature.settings.SettingsScreen
 import com.zengzini.flomotest.ui.theme.FlomoTestTheme
 
@@ -112,7 +113,9 @@ private fun RootScaffold() {
                     onBack = { navController.popBackStack() },
                 )
             }
-            composable(Tab.Runs.route) { PlaceholderScreen("执行记录", "记录列表将在 M2 接入") }
+            composable(Tab.Runs.route) {
+                RunListScreen(onOpenRun = { id -> navController.navigate("runs/detail/$id") })
+            }
             composable(Tab.Settings.route) { SettingsScreen() }
         }
     }
