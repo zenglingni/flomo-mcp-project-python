@@ -20,6 +20,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from test_platform import db, report
+from test_platform.api import ApiError, create_api_router
 from test_platform.config import (
     CATEGORIES,
     DEFAULT_DB,
@@ -85,6 +86,8 @@ def create_app(
 
     # 执行器挂在 app.state 上：测试可替换为不启线程/假的实现，路由无需感知差异
     app.state.runner = Runner(str(db_path), start=start_executor)
+    # 移动端 JSON 接口：独立模块，避免 HTML 路由与接口契约混在一起（契约见 PRD §15）
+    app.include_router(create_api_router(get_conn))
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
@@ -99,11 +102,25 @@ def create_app(
             response.headers.setdefault("Cache-Control", "max-age=3600")
         return response
 
+    @app.exception_handler(ApiError)
+    async def api_error(request: Request, exc: ApiError):
+        """接口错误的统一形状：``error`` 给用户看，``code`` 给客户端做分支。"""
+        payload = {"error": exc.message, "code": exc.code, **exc.extra}
+        return JSONResponse(payload, status_code=exc.status_code)
+
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException):
         """页面走友好错误页，接口保持 JSON，避免前端轮询拿到 HTML。"""
         if request.url.path.startswith("/api/"):
-            return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
+            # 与 ApiError 同一形状：兜底的 404/405 也带机器码，客户端不用写两套解析
+            code = {404: "not_found", 405: "method_not_allowed"}.get(exc.status_code, "http_error")
+            detail = exc.detail
+            # Starlette 默认文案是英文，接口契约要求中文三段式，这里做一次本地化
+            if detail == "Not Found":
+                detail = "接口不存在：请确认请求路径是否正确、服务版本是否匹配"
+            elif detail == "Method Not Allowed":
+                detail = "该接口不支持当前请求方法：请检查使用的是 GET 还是 POST"
+            return JSONResponse({"error": detail, "code": code}, status_code=exc.status_code)
         return templates.TemplateResponse(
             request, "404.html", {"message": exc.detail}, status_code=exc.status_code
         )
@@ -116,7 +133,7 @@ def create_app(
         真正排障要用的上下文在服务日志与结果页"原始日志"里。
         """
         if request.url.path.startswith("/api/"):
-            return JSONResponse({"error": "服务内部错误"}, status_code=500)
+            return JSONResponse({"error": "服务内部错误", "code": "internal_error"}, status_code=500)
         return templates.TemplateResponse(
             request, "500.html", {"message": str(exc)}, status_code=500
         )

@@ -168,6 +168,15 @@ def progress(conn: sqlite3.Connection, run_id: int) -> dict:
            WHERE r.run_id = ? AND r.status = 'running' ORDER BY r.seq LIMIT 1""",
         (run_id,),
     ).fetchone()
+    # P0 失败数与结果页口径一致：只算"用例仍存在且级别为 P0"的失败行，
+    # 避免已删除用例（severity 兜底为 —）把 P0 门禁算错
+    p0_failed = conn.execute(
+        """SELECT COUNT(*) AS n FROM run_results r
+           JOIN test_cases c ON c.id = r.case_id
+           WHERE r.run_id = ? AND r.success = 0 AND c.severity = 'P0'""",
+        (run_id,),
+    ).fetchone()["n"]
+    finished = run["finished_at"] is not None
     return {
         "id": run["id"],
         "status": run["status"],
@@ -179,6 +188,11 @@ def progress(conn: sqlite3.Connection, run_id: int) -> dict:
         "elapsed_ms": _elapsed_ms(run["started_at"], run["finished_at"]),
         "current": {"case_id": current["case_id"], "name": current["name"]} if current else None,
         "error": run["error"],
+        "finished": finished,
+        # 未结束一律给 None：客户端据此显示"进行中"，而不是一个假的 0%
+        "pass_rate": (round(run["passed"] * 100 / run["total"]) if run["total"] else 0) if finished else None,
+        "p0_failed": p0_failed,
+        "current_case": current["name"] if current else None,
     }
 
 
