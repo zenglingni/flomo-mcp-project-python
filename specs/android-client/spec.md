@@ -98,6 +98,7 @@ sources:
 | 2026-12-22 | T0.3 | 失败记录：`连不上时抛 Network` 首次断言失败 | 实际 cause 链为 `Network → Network → ConnectException`，断言「直接 cause 是 IOException」不成立 | 已拆分断言：直接构造 `Network(IOException)` 校验包装正确性（通过），调用链改为断言「链中存在 IOException」；双层来自 OkHttp 自身包装，功能与文案不受影响 |
 | 2026-12-22 | T1.1 | `bash Scripts/test.sh unit` | 16 个用例全绿（ApiClientTest 9 + CaseListViewModelTest 7）；新增 7 条覆盖：初始化进入 Content / 无数据 Empty / 筛选空态区分 / 网络错误文案 / 防抖 300ms 只发一次 / 切查询取消旧请求 / 清空筛选 | 通过 |
 | 2026-12-22 | T1.2 | `bash Scripts/build.sh` + 模拟器 UI dump | 首屏渲染 38 个节点：搜索框、「共 12 条」、每行为「名称 / 分类 · 级别 · 工具数 / 日期」 | 通过（Content 态；其余四态由 sealed 分支保证，状态机已由 T1.1 单测覆盖） |
+| 2026-12-22 | T1.3 | `python3 /tmp/ui_filter_check.py` | 打开筛选面板 → 选 P0 → 应用，列表剩 6 行且全部为 `· P0 ·` | 通过 |
 
 ## 6. 偏差与决策
 
@@ -105,5 +106,7 @@ sources:
 |---|---|---|---|
 | 2026-12-22 | 立项时拟沿用 iOS「零第三方依赖」 | 采用 Compose BOM + OkHttp + kotlinx.serialization | iOS 能零依赖是因为 `URLSession`/`URLProtocol` 是系统自带；Android 的 UI 与网络库本身即第三方，零依赖不成立。控制方式：只加这三组，其余一律不加 |
 | 2026-12-22 | PRD Q1 建议 `minSdk 26` | 先按 26 落地 | 覆盖绝大多数在用设备，且不引入旧版本兼容包袱；若后续需要覆盖更低版本再评估 |
+| 2026-12-22 | iOS 原型中分类/级别可多选 | 实现为单选（点已选中的 chip 取消） | 服务端 `/api/cases` 的 `category`/`level` 均为单值参数；客户端拼多选会造成「界面可选、结果不符」的假象。多选需服务端改造，不在本次范围 |
+| 2026-12-22 | PRD 写 `compileSdk 37` | 落地 `compileSdk 36` + `android.suppressUnsupportedCompileSdk=36` | 本机平台目录为 `android-37.0`（预览版命名），AGP 只识别 `platforms;android-37`，故改用正式版 36 并补装 platform 36 |
 | 2026-12-22 | iOS 端 T1.4/T3.2 已确定本轮不做 | Android 端仍保留 T1.4/T3.2 | 两端功能边界应对齐；iOS 的缺口是时间原因，不是需求取消。若 Android 端也缺，则两端会同时缺失"用例详情"与"异常态降级" |
 | 2026-12-22 | 自定义图标与启动图 | 本轮不做，M4 后另议 | MVP 阶段先保证功能闭环，图标不影响验收 |
