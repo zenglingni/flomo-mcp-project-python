@@ -17,8 +17,10 @@ serializationJson = "1.6.3"
 coroutines = "1.8.1"
 
 junit = "4.13.2"
-androidxTestJunit = "1.2.1"
-espresso = "3.6.1"
+# espresso 3.6.x 在 API 34+ 上仍反射调用已删除的 InputManager.getInstance，
+# 导致 Compose UI 测试在 onIdle 阶段直接 NoSuchMethodException；3.7.0 起改用 getSystemService。
+androidxTestJunit = "1.3.0"
+espresso = "3.7.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

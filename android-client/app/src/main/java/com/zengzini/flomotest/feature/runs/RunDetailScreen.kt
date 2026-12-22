@@ -177,7 +177,7 @@ private fun ProgressContent(
             )
         }
 
-        progress.currentCase?.let { currentCase ->
+        progress.runningCaseName?.let { currentCase ->
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = MaterialTheme.shapes.small,

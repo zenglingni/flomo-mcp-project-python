@@ -57,6 +57,13 @@ android {
             isIncludeAndroidResources = true
         }
     }
+
+    sourceSets {
+        // 契约样本放在 specs/api-json/samples，Android / iOS / 服务端三处共用同一份。
+        // 打进 test resources 后单测用 classLoader.getResource 读，不手抄 JSON，
+        // 服务端改字段时这里会一起红——这正是 specs/api-contract-snapshot/spec.md 要的效果。
+        getByName("test").resources.srcDir("../../specs/api-json/samples")
+    }
 }
 
 dependencies {

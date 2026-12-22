@@ -80,7 +80,7 @@ sources:
 | T4.0 | 设置页补全（余额 + 关于） | `feature/settings/SettingsScreen.kt`、`core/ApiModels.kt` | T2.4 | 余额四态解码单测 + 手工 |
 | T4.1 | 深色与字体缩放 | `ui/theme/*`、`CaseRow.kt`、`FilterSheet.kt`、`CaseListScreen.kt` | T1.2–T3.3 | `cmd uimode night yes` + `font_scale 1.3` 截图（A9） |
 | T4.2 | 无障碍标签 | 各列表行、`MetricBand.kt`、`RunDetailScreen.kt`、`HintBanner.kt` | T4.1 | TalkBack 三条主路径录屏（A10） |
-| T4.3 | Compose UI 测试 | `src/debug/java/.../UITestMode.kt`、`src/androidTest/java/.../CoreFlowsTest.kt` | T4.2 | `bash Scripts/test.sh all`（单测 + 6 条 UI 用例） |
+| T4.3 | Compose UI 测试 | `core/ApiClient.kt`（测试钩子）、`src/debug/java/.../fixture/FixtureInterceptor.kt`、`Fixtures.kt`、`src/androidTest/java/.../CoreFlowsTest.kt`、`gradle/libs.versions.toml` | T4.2 | `bash Scripts/test.sh all`（单测 54 + UI 7 用例） |
 
 ## 5. 证据
 
@@ -117,6 +117,13 @@ sources:
 | 2026-12-22 | T3.3 | `bash Scripts/build.sh` | BUILD SUCCESSFUL；新增 CaseResultScreen/DiffSection/StatusBadge，收窄 CaseResultDto，接入路由与逐条结果列表 | 构建通过 |
 | 2026-12-22 | T3.3 | 偏差：P5 手工视觉比对未执行 | adb UI 验证脚本被中止，未采集截图 | 页面结构按 UI-DESIGN §4 P5 实现（徽标/级别/耗时步数/差异/回答/建议/折叠日志）；视觉比对与异常态闭环留待 T4.1、T4.3 |
 | 2026-12-22 | T3.3 | 既有测试修正：`ResultsDecodingTest` 一条样本 | 原样本把 `steps` 写成数组，与服务端真实返回（Int）不符，收窄类型后必然失败 | 修正样本为真实结构，断言从"toString 包含"加强为"steps/trace 字段正确解析 + 未知字段被忽略"；非删测试、非降标准 |
+| 2026-12-22 | T4.3 | 失败记录：`bash Scripts/test.sh ui` 首跑 | 7 条 UI 用例全挂在 `Espresso.onIdle` → `NoSuchMethodException: android.hardware.input.InputManager.getInstance []`；espresso-core 3.6.1 在构造事件注入器时反射调用 API 37 已删除的隐藏方法 | 升级 `espresso 3.6.1 → 3.7.0`、`androidx.test.ext:junit 1.2.1 → 1.3.0`（3.7.0 在 SDK≥23 改走 `Context.getSystemService`）；升级后仅剩 3 条真实断言失败 |
+| 2026-12-22 | T4.3 | 失败记录：升级后 3 条用例 10s 超时 | `launch()` 里「先装 fixture 再 `recreate()`」不成立：`recreate()` 复用 ViewModel，`init` 里那次加载不重跑，首屏走 fixture 还是走真实网络取决于 DataStore 读地址与网络超时的赛跑（同轮 4 过 3 挂） | 改为 `RuleChain.outerRule(FixtureRule())` 把 fixture 装在 Activity 启动之前，场景由方法上的 `@WithFixture` 声明；连跑 3 轮 7/7 稳定 |
+| 2026-12-22 | T4.3 | `bash Scripts/test.sh all` | 单测 54 条全绿（0 失败 0 跳过）+ UI 7 条全绿（`connectedDebugAndroidTest` BUILD SUCCESSFUL，连跑 3 轮无 flake） | 通过 |
+| 2026-12-22 | T4.3 | 既有断言修正：`整批环境异常` 里的 `assert(empty)` | Kotlin `assert` 编译后受 `_Assertions.ENABLED` 保护，Android 上默认关闭，该断言等于空跑 | 改用 `org.junit.Assert.assertTrue` 并带上实际节点数，避免假绿 |
+| 2026-12-22 | T2.3 缺陷 | 模拟器在线模式进「执行 #54」即报「加载失败：响应格式异常」 | `curl /api/runs/55`（执行中）实抓：`"current":{"case_id":"DE-02","name":"搜索未命中"}` 是**对象**，而 Android 的 `RunProgressDto.current` 声明为 `String?` → 反序列化失败 → `ApiError.Decoding`。离线批秒级跑完，首轮轮询 `current` 恒为 null 所以从不暴露；真实模式单条几秒，首个轮询必然拿到对象 | 新增 `RunningCaseDto(case_id,name)`，`current` 改该类型；页面取名改走 `runningCaseName`（`current.name` 优先、`current_case` 兜底）。iOS 端 `Models.swift` 原本就是 `Current?`，属 Android 单端漏配 |
+| 2026-12-22 | T2.3 缺陷 | `bash Scripts/test.sh unit` | 57 条全绿（新增 3：执行中 `current` 为对象可解析 / `current_case` 缺失时兜底 / 终态 `current=null` 不抛） | 通过 |
+| 2026-12-22 | T2.3 缺陷 | 其余接口逐字段核对 | `GET /api/runs`、`/api/runs/55/results`、`/api/cases`、`/api/cases/DE-02`、`/api/balance` 字段名与类型均与 Android DTO 一致（`p0_failed_cases` 确认为 `list[str]`） | 无其它错配 |
 
 ## 6. 偏差与决策
 
@@ -128,3 +135,7 @@ sources:
 | 2026-12-22 | PRD 写 `compileSdk 37` | 落地 `compileSdk 36` + `android.suppressUnsupportedCompileSdk=36` | 本机平台目录为 `android-37.0`（预览版命名），AGP 只识别 `platforms;android-37`，故改用正式版 36 并补装 platform 36 |
 | 2026-12-22 | iOS 端 T1.4/T3.2 已确定本轮不做 | Android 端仍保留 T1.4/T3.2 | 两端功能边界应对齐；iOS 的缺口是时间原因，不是需求取消。若 Android 端也缺，则两端会同时缺失"用例详情"与"异常态降级" |
 | 2026-12-22 | 自定义图标与启动图 | 本轮不做，M4 后另议 | MVP 阶段先保证功能闭环，图标不影响验收 |
+| 2026-12-22 | T4.3 计划用 `src/debug/.../UITestMode.kt` 做测试模式开关 | 改为 `fixture/FixtureInterceptor.kt` + `Fixtures.kt`，并在 `ApiClient` 加 `httpClientForTesting` 静态钩子 | 开关式"测试模式"会让 ViewModel 层出现分支，UI 测试跑的是另一套代码；替换最底层 OkHttp 后，解码、错误码映射、状态机、渲染全部与线上同一份。`release` 下钩子恒为 null，零开销 |
+| 2026-12-22 | T4.3 规划 6 条 UI 用例 | 落地 7 条（新增「连接失败_显示可操作文案与重试入口」） | 网络异常是最高频用户场景，且它在传输层抛 `IOException` 的分支与 HTTP 错误分支不同，值得单独钉死 |
+| 2026-12-22 | 测试依赖 espresso 3.6.1 / ext-junit 1.2.1 | 升级到 espresso 3.7.0 / ext-junit 1.3.0 | 3.6.1 在 API 34+ 构造事件注入器时反射 `InputManager.getInstance()` 已不存在，`onIdle` 必崩；属给 T4.3 引入的**测试期依赖**，不进 `release` 包体 |
+| 2026-12-22 | `GET /api/runs/{id}` 的 `current` 在规格里只写了"当前用例"，未标类型 | Android 端补 `RunningCaseDto`（`case_id` + `name`），UI 文案仍用名字 | 规格以 PRD §15.3 为准，但"当前用例"这种描述天然容易被读成字符串；服务端实际给对象。已在 `ApiModels.kt` 注释里写明"只有 running 行存在时非 null"，避免下一个人再按字符串建模 |

@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
  */
 class ApiClient(
     baseUrl: String,
-    private val http: OkHttpClient = sharedHttpClient,
+    private val http: OkHttpClient = httpClientForTesting ?: sharedHttpClient,
 ) : TestPlatformApi {
     /** 去掉尾部斜杠，避免拼出 `//healthz` 这种双斜杠路径 */
     val baseUrl: String = baseUrl.trim().trimEnd('/')
@@ -85,6 +85,7 @@ class ApiClient(
 
     // ---------------------------------------------------------------- 内部实现
 
+    /** 拼路径 → 发请求 → 解码；错误映射统一在 [execute] 里做，这里只管组装 */
     private suspend fun <T> get(
         path: String,
         deserializer: DeserializationStrategy<T>,
@@ -93,7 +94,10 @@ class ApiClient(
         deserializer = deserializer,
     )
 
-    @Suppress("unused")
+    /**
+     * POST 只服务创建执行一个接口，但和 [get] 一样走 [execute]：
+     * 状态码、错误体解析、超时映射只有一份实现，避免两个方法各错一次。
+     */
     private suspend fun <T> post(
         path: String,
         bodyJson: String,
@@ -141,6 +145,15 @@ class ApiClient(
     }
 
     companion object {
+        /**
+         * UI 测试专用钩子：只替换底层 OkHttpClient，ViewModel / 解码 / 错误映射全部走线上路径。
+         *
+         * 这是刻意的最小侵入——若在 ViewModel 层塞假数据，UI 测试跑的就是另一套代码，
+         * 线上解码错误照样漏网。release 下它恒为 null，零开销。
+         */
+        @Volatile
+        var httpClientForTesting: OkHttpClient? = null
+
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
         private val json = Json {

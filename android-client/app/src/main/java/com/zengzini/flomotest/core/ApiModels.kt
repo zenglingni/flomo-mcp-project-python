@@ -76,6 +76,10 @@ data class CreateRunResponse(
  *
  * `done` 与 `total` 分开：正序进度条用 `done/total`，
  * 而通过率要用 `pass_rate`（服务端算好，客户端不重复计算，避免两端口径不一致）。
+ *
+ * 注意 `current` 是**对象**（`{"case_id":..,"name":..}`），只有存在 `running` 行时非 null。
+ * 曾误声明为 `String?`：离线批秒级完成，首轮轮询时 `current` 恒为 null 所以看不出问题；
+ * 真实模式单条要跑几秒，首个轮询必然拿到对象，整页直接解成"响应格式异常"。
  */
 @Serializable
 data class RunProgressDto(
@@ -87,12 +91,23 @@ data class RunProgressDto(
     val passed: Int = 0,
     val failed: Int = 0,
     @SerialName("elapsed_ms") val elapsedMs: Int? = null,
-    val current: String? = null,
+    val current: RunningCaseDto? = null,
     val error: String? = null,
     val finished: Boolean = false,
     @SerialName("pass_rate") val passRate: Int? = null,
     @SerialName("p0_failed") val p0Failed: Int? = null,
     @SerialName("current_case") val currentCase: String? = null,
+) {
+    /** 正在执行的用例名：`current_case` 缺失时退到 `current.name`，两个字段服务端都会给 */
+    val runningCaseName: String?
+        get() = current?.name?.takeIf { it.isNotBlank() } ?: currentCase
+}
+
+/** 执行中的那一条用例；`name` 对已删除用例会是「（用例已删除）」 */
+@Serializable
+data class RunningCaseDto(
+    @SerialName("case_id") val caseId: String = "",
+    val name: String = "",
 )
 
 /** `GET /api/runs` 列表项 */
