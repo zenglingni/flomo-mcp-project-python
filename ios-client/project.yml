@@ -44,6 +44,9 @@ targets:
       path: Sources/App/Info.plist
       properties:
         CFBundleDisplayName: flomo 测试
+        # 真机首次启动的默认服务地址：真机上 127.0.0.1 指向手机自己，必须用 Mac 的局域网 IP。
+        # 换网络环境时改这里并重新 generate，或在 App 设置页直接改地址。
+        DefaultServerURL: http://192.168.232.215:8090
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -51,6 +54,9 @@ targets:
         # 不是 NSAllowsArbitraryLoads（那等于对整个互联网放弃 ATS）
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # iOS 14+ 访问局域网地址必须声明用途，否则系统静默拦截（无弹窗、无报错），
+        # 现象就是"一直连接失败"。真机连 Mac 的 192.168.x.x 属于此类。
+        NSLocalNetworkUsageDescription: 用于连接同一局域网内的测试平台服务，读取用例与执行结果。
 
   FlomoTestTests:
     type: bundle.unit-test

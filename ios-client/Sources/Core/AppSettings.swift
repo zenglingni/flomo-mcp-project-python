@@ -12,7 +12,21 @@ import Observation
 /// 都写一次磁盘既没必要，也会让"没按回车就杀进程"留下半截地址。
 @Observable
 final class AppSettings {
-    static let defaultBaseURL = "http://127.0.0.1:8080"
+    /// 默认服务地址。
+    ///
+    /// 模拟器与 Mac 共享回环，`127.0.0.1` 直连本机；真机上这个地址指向手机自己，
+    /// 首次打开必然"连接失败"，所以真机改读 Info.plist 里配置的局域网地址。
+    static let defaultBaseURL: String = {
+        #if targetEnvironment(simulator)
+        return "http://127.0.0.1:8080"
+        #else
+        let configured = Bundle.main.object(forInfoDictionaryKey: "DefaultServerURL") as? String
+        if let configured, !configured.isEmpty {
+            return configured
+        }
+        return "http://127.0.0.1:8080"
+        #endif
+    }()
     static let baseURLKey = "server.baseURL"
 
     /// 输入框里的原始文本
