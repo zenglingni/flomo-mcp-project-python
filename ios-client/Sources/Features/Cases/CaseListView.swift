@@ -16,10 +16,15 @@ struct CaseListView: View {
     @State private var activeFilter: FilterField?
     /// 多选态：导航栏标题变成"已选 N 条"，右侧变成「全选」
     @State private var isSelecting = false
-    /// 提交结果提示。模型层的 createdRun / runFailure 是数据，这里只负责弹窗
+    /// 提交结果弹窗。模型层的 createdRun / runFailure 是数据，这里只负责弹窗
     @State private var runAlert: RunAlert?
+    /// 要跳转的执行进度页；创建成功或 409「查看当前执行」时赋值
+    @State private var openedRun: RunRoute?
+
+    private let settings: AppSettings
 
     init(settings: AppSettings) {
+        self.settings = settings
         _model = State(initialValue: CaseListModel(makeClient: { settings.makeClient() }))
     }
 
@@ -86,19 +91,24 @@ struct CaseListView: View {
             if case .idle = model.state { await model.load() }
         }
         .onDisappear { model.cancelPending() }
+        .navigationDestination(item: $openedRun) { route in
+            RunDetailView(runID: route.id, settings: settings)
+        }
         .onChange(of: model.createdRun) { _, response in
             guard let response else { return }
-            runAlert = RunAlert(
-                title: "已创建执行 #\(response.runID)",
-                message: "共 \(response.accepted) 条用例已提交（离线模式），服务端正在后台执行。"
-            )
+            // 创建成功直接进进度页：弹窗要求用户再点一次才能看到进展，纯属多余一步
+            openedRun = RunRoute(id: response.runID)
+            model.acknowledgeCreatedRun()
             isSelecting = false
         }
         .onChange(of: model.runFailure) { _, failure in
             guard let failure else { return }
+            var runID: Int?
+            if case .showCurrentRun(let current) = failure.recovery { runID = current }
             runAlert = RunAlert(
                 title: "执行创建失败",
-                message: "\(failure.message)\n\(failure.suggestion)"
+                message: "\(failure.message)\n\(failure.suggestion)",
+                runID: runID
             )
         }
         .alert(
@@ -108,7 +118,14 @@ struct CaseListView: View {
                 set: { if !$0 { runAlert = nil } }
             ),
             presenting: runAlert
-        ) { _ in
+        ) { alert in
+            if let runID = alert.runID {
+                Button("查看当前执行") {
+                    runAlert = nil
+                    model.dismissRunFailure()
+                    openedRun = RunRoute(id: runID)
+                }
+            }
             Button("知道了", role: .cancel) {
                 runAlert = nil
                 model.acknowledgeCreatedRun()
@@ -328,6 +345,13 @@ private struct RunAlert: Identifiable {
     let id = UUID()
     let title: String
     let message: String
+    /// 409 时带上"正在跑的那条"，让弹窗多一个「查看当前执行」出口
+    var runID: Int?
+}
+
+/// 导航目标：只带执行编号，进度页自己去拉数据
+private struct RunRoute: Identifiable, Hashable {
+    let id: Int
 }
 
 /// 两个筛选维度。用枚举而不是布尔开关：以后加"期望工具"筛选时，

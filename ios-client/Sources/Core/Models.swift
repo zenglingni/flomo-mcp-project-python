@@ -78,3 +78,53 @@ struct CreateRunResponse: Decodable, Equatable {
         case accepted, mode
     }
 }
+
+/// 执行进度（`GET /api/runs/{id}`）。
+///
+/// `passRate` 与 `finished` 的配合是这张表的重点：
+/// **未结束时服务端返回 `null`**，客户端据此显示"进行中"而不是一个假的 0%。
+/// 把 `passRate` 当 `Int` 解码会在执行中直接崩在解码层，或被迫写 `0` 造成误读。
+struct RunProgress: Decodable, Equatable {
+    /// 正在执行的那条用例
+    struct Current: Decodable, Equatable {
+        let caseID: String
+        let name: String
+
+        enum CodingKeys: String, CodingKey {
+            case caseID = "case_id"
+            case name
+        }
+    }
+
+    let id: Int
+    /// `queued` / `running` / `passed` / `failed` / `error`
+    let status: String
+    /// `offline` / `real`
+    let mode: String
+    /// 本批总条数
+    let total: Int
+    /// 已完成条数（含通过、失败、异常）
+    let done: Int
+    let passed: Int
+    let failed: Int
+    let elapsedMS: Int?
+    let current: Current?
+    /// 环境异常原因（如余额不足、Key 缺失），正常为 `nil`
+    let error: String?
+    /// 是否为终态；轮询据此停止
+    let finished: Bool
+    /// 通过率百分比；**执行中为 `nil`**
+    let passRate: Int?
+    /// P0 失败条数，用于结果页门禁展示
+    let p0Failed: Int
+    /// 当前用例名（与 `current?.name` 重复，保留服务端原字段便于与 Web 端对齐）
+    let currentCase: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, status, mode, total, done, passed, failed, current, error, finished
+        case elapsedMS = "elapsed_ms"
+        case passRate = "pass_rate"
+        case p0Failed = "p0_failed"
+        case currentCase = "current_case"
+    }
+}
