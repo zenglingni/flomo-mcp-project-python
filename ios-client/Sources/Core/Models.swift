@@ -79,6 +79,68 @@ struct CreateRunResponse: Decodable, Equatable {
     }
 }
 
+/// 执行结果详情（`GET /api/runs/{id}/results`）。
+///
+/// 为什么分成 `summary` + `results` 两层
+/// ----------------------------------
+/// 指标带只依赖 summary，逐条列表依赖 results。分成一个扁平结构会让"只刷新指标"
+/// 也必须带上几十条明细；服务端已经是这个形状，客户端照抄即可。
+struct RunResults: Decodable, Equatable {
+    let summary: Summary
+    let results: [RunResultItem]
+
+    struct Summary: Decodable, Equatable {
+        let total: Int
+        let passed: Int
+        let failed: Int
+        /// P0 失败条数（整数计数，不是列表）
+        let p0Failed: Int
+        /// P0 失败的用例编号，用于"重跑失败用例"等后续功能
+        let p0FailedCases: [String]
+        /// 通过率百分比；环境异常或未结束时为 `nil`
+        let passRate: Int?
+        let elapsedMS: Int?
+        let mode: String
+        let finished: Bool
+        /// 环境异常原因（余额不足、Key 缺失等）
+        let error: String?
+
+        enum CodingKeys: String, CodingKey {
+            case total, passed, failed, mode, finished, error
+            case p0Failed = "p0_failed"
+            case p0FailedCases = "p0_failed_cases"
+            case passRate = "pass_rate"
+            case elapsedMS = "elapsed_ms"
+        }
+    }
+
+    /// 单条用例的执行结果。只解当前页面要显示的字段：
+    /// `trace` / `diffs` / `stdout` 属结果详情页（T3.3），现在解出来也没地方用。
+    struct RunResultItem: Decodable, Identifiable, Equatable {
+        let caseID: String
+        let name: String
+        let severity: String
+        /// `pending` / `running` / `passed` / `failed` / `error`
+        let status: String
+        let success: Bool
+        let latencyMS: Int?
+        let steps: Int
+        /// 机器可读判定类型（如 `missing`）
+        let kinds: [String]
+        /// 判定类型的中文标签（如「缺少 1 个工具」），直接展示，不暴露内部代号
+        let kindLabels: [String]
+
+        var id: String { caseID }
+
+        enum CodingKeys: String, CodingKey {
+            case name, severity, status, success, steps, kinds
+            case caseID = "case_id"
+            case latencyMS = "latency_ms"
+            case kindLabels = "kind_labels"
+        }
+    }
+}
+
 /// 执行进度（`GET /api/runs/{id}`）。
 ///
 /// `passRate` 与 `finished` 的配合是这张表的重点：

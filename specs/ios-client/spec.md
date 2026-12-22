@@ -116,6 +116,10 @@ sources:
 | 2026-12-22 | T2.3 | `bash Scripts/test.sh` | Executed 50 tests, 2 skipped, 0 failures：新增 `PollingTests` 5 条——未结束时 `pass_rate` 解成 `nil`、终态后仅 2 次请求即停、`stop()` 后计数不再增长、终态后 `start()` 不再轮询、失败即停且 `retry()` 可恢复 | 通过（A7 已自动化） |
 | 2026-12-22 | T2.3 | `curl /api/runs/34` | `{"id":34,"status":"passed","done":1,"total":1,"finished":true,"pass_rate":100,"current":null,...}`，字段与 `RunProgress` 完全对齐 | 通过 |
 | 2026-12-22 | T2.3 | `bash Scripts/run.sh` | 安装启动成功；进度页需从列表「执行选中」进入，点击无法脚本化 | **未截图**：页面渲染未见人眼确认，交互逻辑由单测覆盖（见偏差表） |
+| 2026-12-22 | T3.1 | `xcodebuild build` | `** BUILD SUCCEEDED **`，`MetricBand` / `RunResults` 零 warning | 通过 |
+| 2026-12-22 | T3.1 | `bash Scripts/test.sh` | Executed 52 tests, 2 skipped, 0 failures：新增结果解码（P0 失败计数、`p0_failed_cases`、中文 `kind_labels`、`latency_ms`）与「终态只拉一次结果」两条；同时修正 2 条旧断言（`/results` 请求不该算进轮询计数） | 通过 |
+| 2026-12-22 | T3.1 | `curl /api/runs/34/results` | `summary` 10 个字段（`p0_failed/p0_failed_cases/pass_rate/elapsed_ms/error/finished`）与 `results` 15 个字段（含 `kinds/kind_labels/latency_ms`）与 `RunResults` 完全对齐 | 通过 |
+| 2026-12-22 | T3.1 | `bash Scripts/run.sh` | 安装启动成功，列表与筛选正常 | 通过；**指标带视觉未截图**（同 T2.3：进度页不可脚本化进入） |
 
 ## 6. 偏差与决策
 
@@ -158,3 +162,7 @@ sources:
 | 2026-12-22 | T2.1 遗留的「查看当前执行」按钮与"成功后跳进度页" | 本轮一并接上：成功后直接 `navigationDestination` 进进度页；409 弹窗多一个「查看当前执行」按钮 | 进度页就位后这两个出口才有落点，T2.1 的偏差项就此关闭 |
 | 2026-12-22 | 轮询失败后的行为未规定 | 请求失败立即停止轮询，显示失败态 + 「重试」 | 每秒刷一条同样的错误既费流量又盖住真正原因；停在失败态让用户看清一次，比"自动重试到恢复"更可控 |
 | 2026-12-22 | 进度页需人工观察 0/12 → 终态 | 未做截图核对，改用毫秒级间隔的单测验证轮询行为 | 环境无 UI 自动化（`idb` 未安装），进度页只能从列表点进；轮询正确性（含 A7）已由 5 条单测锁死，剩余风险仅限视觉呈现 |
+| 2026-12-22 | T3.1 改动文件只列 `Models` / `RunDetailModel` / `MetricBand` | 追加 `RunDetailView.swift`（指标带与逐条结果渲染）、`Tests/PollingTests.swift`（2 条新用例） | 拉了结果却不展示等于无法验收；"终态只拉一次"属轮询逻辑的自然延伸，放在 `PollingTests` 里与停止条件同处，回归时一眼能看全 |
+| 2026-12-22 | 逐条结果列表未在 T3.1 任务名里出现 | 本轮一并渲染只读行（编号/名称/状态徽标/耗时/失败原因），点行进详情留 T3.3 | 指标带只有四个数字，看不到"哪条挂了、为什么"；失败原因直接写副标题是原型 P4-B 的硬要求。详情页的差异分区属 T3.3 |
+| 2026-12-22 | 结果接口失败的处理未规定 | 独立 `resultsFailure` + 「重试」，不把整页打成失败态 | 进度本身是成功的，缺的只是明细；把整页变成"失败"会让用户误以为执行没跑到 |
+| 2026-12-22 | 原型「P0 失败」格反白变红 | 按原型实现：实心红底 + 白字 + 下方一句「P0 未通过，本次判为不通过」 | 92% 通过率配 1 条 P0 失败，只给数字会被读成"基本没问题"；这层结论必须由界面说出来 |

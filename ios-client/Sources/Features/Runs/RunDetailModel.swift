@@ -22,6 +22,10 @@ final class RunDetailModel {
     private(set) var state: State = .loading
     /// 已发出的进度请求次数。只服务于测试与排障，不参与 UI。
     private(set) var requestCount = 0
+    /// 终态后拉到的结果详情（指标带 + 逐条结果）
+    private(set) var results: RunResults?
+    /// 结果拉取次数，同样只服务于测试：用来证明"终态后只拉一次，不会跟着轮询重复拉"
+    private(set) var resultsRequestCount = 0
 
     let runID: Int
 
@@ -51,8 +55,17 @@ final class RunDetailModel {
     /// 开始（或恢复）轮询。重复调用安全：已在跑时不重复起任务。
     func start() {
         guard pollingTask == nil else { return }
-        // 已经是终态就别再起轮询——从后台切回前台时最容易犯这个错
-        if isFinished { return }
+        // 已经是终态就别再起轮询——从后台切回前台时最容易犯这个错。
+        // 但结果可能还没拉过（例如从执行记录直接进来），补拉一次。
+        if isFinished {
+            guard results == nil else { return }
+            pollingTask = Task { [weak self] in
+                guard let self else { return }
+                await self.loadResultsIfNeeded()
+                self.pollingTask = nil
+            }
+            return
+        }
         pollingTask = Task { [weak self] in
             await self?.poll()
         }
@@ -68,6 +81,7 @@ final class RunDetailModel {
     func retry() {
         stop()
         state = .loading
+        results = nil
         start()
     }
 
@@ -79,12 +93,48 @@ final class RunDetailModel {
             guard !Task.isCancelled else { return }
 
             // 拿到终态就退出：这里 return 而不是 continue，是 A7 的关键
-            if isFinished { return }
+            if isFinished {
+                // 终态才拉结果：执行中拉既拿不到完整指标，也会让服务端白算一遍
+                await loadResultsIfNeeded()
+                return
+            }
             // 请求失败也停：与其每秒刷一条错误，不如让用户看清一次原因再点重试
             if case .failed = state { return }
 
             guard await Polling.sleep(for: interval) else { return }
         }
+    }
+
+    /// 终态后拉一次结果详情。已经有结果或已失败过就不再重复请求——
+    /// 它挂在轮询循环里，防重入的责任在这里，不在视图。
+    private func loadResultsIfNeeded() async {
+        guard results == nil else { return }
+        guard let client = makeClient() else { return }
+
+        resultsRequestCount += 1
+        do {
+            let payload: RunResults = try await client.send("api/runs/\(runID)/results")
+            guard !Task.isCancelled else { return }
+            results = payload
+        } catch let error as APIError {
+            guard !Task.isCancelled else { return }
+            // 结果拉不到不应把进度页打成失败态：进度本身是好的，
+            // 缺的只是明细，给一个可重试的提示即可
+            resultsFailure = error
+        } catch {
+            guard !Task.isCancelled else { return }
+            resultsFailure = .transport(error.localizedDescription)
+        }
+    }
+
+    /// 结果明细的失败原因；视图据此显示"重试加载结果"
+    private(set) var resultsFailure: APIError?
+
+    /// 重新拉结果（不影响进度展示）
+    func reloadResults() async {
+        resultsFailure = nil
+        results = nil
+        await loadResultsIfNeeded()
     }
 
     private func refresh() async {

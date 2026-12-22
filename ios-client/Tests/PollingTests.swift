@@ -67,6 +67,41 @@ final class PollingTests: XCTestCase {
         """.utf8)
     }
 
+    /// 结果详情：1 条通过 + summary（指标带的数据源）
+    private func resultsJSON() -> Data {
+        Data("""
+        {"summary":{"total":1,"passed":1,"failed":0,"p0_failed":0,"p0_failed_cases":[],
+         "pass_rate":100,"elapsed_ms":1000,"mode":"offline","finished":true,"error":null},
+         "results":[{"case_id":"DE-02","name":"搜索未命中","severity":"P1","status":"passed",
+         "success":true,"latency_ms":1400,"steps":2,"kinds":[],"kind_labels":[]}]}
+        """.utf8)
+    }
+
+    // MARK: - 结果解码
+
+    /// 指标带的数据源：P0 失败计数 + 中文标签（不暴露 `missing` 这类内部代号）
+    func testResultsDecodeFailedItemAndKindLabels() throws {
+        let data = Data("""
+        {"summary":{"total":2,"passed":1,"failed":1,"p0_failed":1,"p0_failed_cases":["DE-05"],
+         "pass_rate":92,"elapsed_ms":11300,"mode":"offline","finished":true,"error":null},
+         "results":[{"case_id":"DE-05","name":"搜索命中 · 多关键词","severity":"P0","status":"failed",
+         "success":false,"latency_ms":2600,"steps":3,"kinds":["missing"],
+         "kind_labels":["缺少 1 个工具"]}]}
+        """.utf8)
+
+        let decoded = try JSONDecoder().decode(RunResults.self, from: data)
+
+        XCTAssertEqual(decoded.summary.passRate, 92)
+        XCTAssertEqual(decoded.summary.p0Failed, 1)
+        XCTAssertEqual(decoded.summary.p0FailedCases, ["DE-05"])
+        XCTAssertEqual(decoded.summary.elapsedMS, 11300)
+        let item = try XCTUnwrap(decoded.results.first)
+        XCTAssertEqual(item.caseID, "DE-05")
+        XCTAssertFalse(item.success)
+        XCTAssertEqual(item.latencyMS, 2600)
+        XCTAssertEqual(item.kindLabels, ["缺少 1 个工具"])
+    }
+
     // MARK: - 解码口径
 
     @MainActor
@@ -94,7 +129,11 @@ final class PollingTests: XCTestCase {
     @MainActor
     func testPollingStopsOnceFinished() async throws {
         let counter = Counter()
-        StubURLProtocol.handler = { [self] _ in
+        StubURLProtocol.handler = { [self] request in
+            // 只有进度接口计数：终态后还会拉一次 /results，混在一起就分不清"轮询停没停"
+            if request.url?.path.hasSuffix("/results") == true {
+                return (http(200), resultsJSON())
+            }
             let n = counter.increment()
             return (http(200), progressJSON(done: n >= 2 ? 3 : 1, finished: n >= 2))
         }
@@ -127,31 +166,59 @@ final class PollingTests: XCTestCase {
         XCTAssertEqual(counter.count, countAtStop, "stop() 之后仍在请求")
     }
 
-    /// 已是终态时再次 start()（例如从后台切回前台）不应重新轮询
+    /// 已是终态时再次 start()（例如从后台切回前台）不应重新轮询进度
     @MainActor
     func testStartAfterFinishedDoesNotPoll() async {
-        let counter = Counter()
-        StubURLProtocol.handler = { [self] _ in
-            _ = counter.increment()
+        StubURLProtocol.handler = { [self] request in
+            let path = request.url?.path ?? ""
+            if path.hasSuffix("/results") { return (http(200), resultsJSON()) }
             return (http(200), progressJSON(done: 3, finished: true))
         }
         let model = RunDetailModel(runID: 3, makeClient: { [self] in client() }, interval: .milliseconds(10))
 
         model.start()
-        try? await Task.sleep(for: .milliseconds(60))
-        let countAtFinish = counter.count
+        try? await Task.sleep(for: .milliseconds(80))
+        let progressCount = model.requestCount
         model.stop()
         model.start()
-        try? await Task.sleep(for: .milliseconds(100))
+        try? await Task.sleep(for: .milliseconds(80))
 
-        XCTAssertEqual(counter.count, countAtFinish, "终态后 start() 又发起了请求")
+        XCTAssertEqual(model.requestCount, progressCount, "终态后 start() 又重新轮询了进度")
+        XCTAssertNil(model.resultsFailure, "已拉过结果时 start() 不应重复请求")
+    }
+
+    /// 终态后只拉一次结果；结果和进度是两个接口，不能混着轮询
+    @MainActor
+    func testFinishedTriggersResultsOnce() async {
+        let resultsCounter = Counter()
+        StubURLProtocol.handler = { [self] request in
+            let path = request.url?.path ?? ""
+            if path.hasSuffix("/results") {
+                _ = resultsCounter.increment()
+                return (http(200), resultsJSON())
+            }
+            return (http(200), progressJSON(done: 3, finished: true))
+        }
+        let model = RunDetailModel(runID: 3, makeClient: { [self] in client() }, interval: .milliseconds(10))
+
+        model.start()
+        try? await Task.sleep(for: .milliseconds(250))
+
+        XCTAssertEqual(model.requestCount, 1, "终态后不应继续轮询进度")
+        XCTAssertEqual(model.resultsRequestCount, 1, "结果应只拉一次")
+        XCTAssertEqual(resultsCounter.count, 1)
+        XCTAssertEqual(model.results?.summary.passRate, 100)
+        XCTAssertEqual(model.results?.results.first?.caseID, "DE-02")
     }
 
     /// 请求失败不每秒刷错误：停在失败态，让用户看清原因后手动重试
     @MainActor
     func testFailureStopsPollingAndRetryWorks() async {
         let counter = Counter()
-        StubURLProtocol.handler = { [self] _ in
+        StubURLProtocol.handler = { [self] request in
+            if request.url?.path.hasSuffix("/results") == true {
+                return (http(200), resultsJSON())
+            }
             let n = counter.increment()
             if n == 1 {
                 return (http(404), Data(#"{"error":"执行记录不存在","code":"run_not_found"}"#.utf8))

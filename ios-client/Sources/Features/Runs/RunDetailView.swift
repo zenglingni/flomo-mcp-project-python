@@ -38,6 +38,10 @@ struct RunDetailView: View {
 
             case .loaded(let progress):
                 progressSections(progress)
+                // 只有终态才展示指标带：执行中通过率没有意义（服务端也给 null）
+                if progress.finished {
+                    resultsSections
+                }
 
             case .failed(let message, let suggestion):
                 EmptyState(
@@ -131,12 +135,148 @@ struct RunDetailView: View {
         }
 
         if progress.finished {
+            // 结果明细在此处渲染（见 resultsSections），这里只留一句说明：
+            // 逐条差异分析要等结果详情页接入，先把预期讲清楚，避免用户以为数据丢了
             Section {
-                // 不写内部里程碑代号：这行文案是给用户看的
-                Text("逐条结果与差异分析正在接入，当前可在 Web 端执行记录里查看。")
+                Text("单条用例的差异与建议正在接入，当前可在 Web 端执行记录里查看。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+
+    // MARK: - 结果与指标带
+
+    @ViewBuilder
+    private var resultsSections: some View {
+        if let results = model.results {
+            Section {
+                MetricBand(
+                    metrics: metrics(for: results.summary),
+                    note: note(for: results.summary)
+                )
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            }
+
+            Section("逐条结果") {
+                ForEach(results.results) { item in
+                    resultRow(item)
+                }
+            }
+        } else if model.resultsFailure != nil {
+            Section {
+                HStack(spacing: Theme.Spacing.base) {
+                    Text("结果明细加载失败")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Button("重试") {
+                        Task { await model.reloadResults() }
+                    }
+                    .font(.footnote)
+                }
+            }
+        } else {
+            Section {
+                HStack(spacing: Theme.Spacing.base) {
+                    ProgressView()
+                    Text("正在获取结果…")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func metrics(for summary: RunResults.Summary) -> [MetricBand.Metric] {
+        [
+            MetricBand.Metric(
+                id: "rate",
+                title: "通过率",
+                value: summary.passRate.map { "\($0)%" } ?? "—"
+            ),
+            MetricBand.Metric(
+                id: "p0",
+                title: "P0 失败",
+                value: "\(summary.p0Failed)",
+                isAlert: summary.p0Failed > 0
+            ),
+            MetricBand.Metric(id: "time", title: "总耗时", value: secondsText(summary.elapsedMS)),
+            MetricBand.Metric(
+                id: "mode",
+                title: "模式",
+                value: summary.mode == "real" ? "真实" : "离线"
+            ),
+        ]
+    }
+
+    private func note(for summary: RunResults.Summary) -> String? {
+        // P0 一挂，整批结论就是"不通过"，这层解释必须写出来，
+        // 否则用户看到 92% 的通过率会以为"基本没问题"
+        summary.p0Failed > 0 ? "P0 未通过，本次判为不通过" : nil
+    }
+
+    private func resultRow(_ item: RunResults.RunResultItem) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Circle()
+                .fill(statusColor(item.status))
+                .frame(width: 7, height: 7)
+                .padding(.top, 7)
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(item.caseID)
+                        .font(.system(.footnote, design: .monospaced).weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                    Text(item.name)
+                        .font(.subheadline)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    badge(text: statusText(item.status), color: statusColor(item.status))
+                }
+
+                HStack(spacing: 8) {
+                    if let latency = item.latencyMS {
+                        Text(secondsText(latency))
+                            .monospacedDigit()
+                    }
+                    // 失败原因直接写在副标题，不用点进去才知道（原型 P4-B 的硬要求）
+                    if let reason = item.kindLabels.first {
+                        Text(reason)
+                            .lineLimit(1)
+                    }
+                }
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func secondsText(_ milliseconds: Int?) -> String {
+        guard let milliseconds else { return "—" }
+        return String(format: "%.1fs", Double(milliseconds) / 1000)
+    }
+
+    private func statusText(_ status: String) -> String {
+        switch status {
+        case "passed": return "通过"
+        case "failed": return "未通过"
+        case "error": return "异常"
+        case "running": return "执行中"
+        default: return "等待中"
+        }
+    }
+
+    private func statusColor(_ status: String) -> Color {
+        switch status {
+        case "passed": return Theme.pass
+        case "failed": return Theme.fail
+        case "error": return Theme.warn
+        case "running": return Theme.running
+        default: return Theme.inkLight.opacity(0.35)
         }
     }
 
@@ -170,7 +310,12 @@ struct RunDetailView: View {
             default: return (progress.status, .secondary)
             }
         }()
-        return Text(text)
+        return badge(text: text, color: color)
+    }
+
+    /// 状态徽标：批次级与逐条结果共用，避免两处各写一套配色后越走越偏
+    private func badge(text: String, color: Color) -> some View {
+        Text(text)
             .font(.caption.weight(.semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 8)
