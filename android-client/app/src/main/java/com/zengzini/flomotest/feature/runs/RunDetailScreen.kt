@@ -32,10 +32,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zengzini.flomotest.core.RunProgressDto
+import com.zengzini.flomotest.core.RunSummaryBlockDto
 import com.zengzini.flomotest.ui.components.EmptyState
+import com.zengzini.flomotest.ui.components.MetricBand
 import com.zengzini.flomotest.ui.components.SkeletonRow
 import com.zengzini.flomotest.ui.theme.LocalExtendedColors
 import com.zengzini.flomotest.ui.theme.MonoTextStyle
@@ -56,12 +59,19 @@ fun RunDetailScreen(
     ),
 ) {
     var state by remember { mutableStateOf<RunDetailUiState>(RunDetailUiState.Loading) }
+    val results by viewModel.results.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     LaunchedEffect(viewModel) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.progressFlow().collect { state = it }
         }
+    }
+
+    // 执行结束后拉一次结果概览（指标带用），失败不影响进度展示
+    val finished = (state as? RunDetailUiState.Progress)?.progress?.finished == true
+    LaunchedEffect(finished) {
+        if (finished) viewModel.loadResults()
     }
 
     Scaffold(
@@ -92,6 +102,7 @@ fun RunDetailScreen(
 
             is RunDetailUiState.Progress -> ProgressContent(
                 progress = current.progress,
+                summary = results?.summary,
                 modifier = Modifier.padding(padding),
             )
         }
@@ -99,7 +110,11 @@ fun RunDetailScreen(
 }
 
 @Composable
-private fun ProgressContent(progress: RunProgressDto, modifier: Modifier = Modifier) {
+private fun ProgressContent(
+    progress: RunProgressDto,
+    summary: RunSummaryBlockDto?,
+    modifier: Modifier = Modifier,
+) {
     val extended = LocalExtendedColors.current
     val ratio = if (progress.total <= 0) 0f else progress.done.toFloat() / progress.total
 
@@ -152,10 +167,20 @@ private fun ProgressContent(progress: RunProgressDto, modifier: Modifier = Modif
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-            Metric("通过率", progress.passRate?.let { "$it%" } ?: "—")
-            Metric("P0 失败", progress.p0Failed?.toString() ?: "—")
-            Metric("耗时", progress.elapsedMs?.let { "${it / 1000}s" } ?: "—")
+        // 结果概览到了就用它（含整批异常标记），没到则用进度数据先占位
+        if (progress.finished) {
+            MetricBand(
+                summary = summary ?: RunSummaryBlockDto(
+                    total = progress.total,
+                    passed = progress.passed,
+                    failed = progress.failed,
+                    p0Failed = progress.p0Failed ?: 0,
+                    passRate = progress.passRate,
+                    elapsedMs = progress.elapsedMs,
+                    mode = progress.mode,
+                    finished = true,
+                ),
+            )
         }
 
         if (progress.finished) {

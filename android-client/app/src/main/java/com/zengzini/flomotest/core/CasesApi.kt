@@ -38,4 +38,7 @@ interface TestPlatformApi : CasesApi {
 
     suspend fun listRuns(page: Int = 1): RunListPageDto =
         throw UnsupportedOperationException("该假实现未支持 listRuns")
+
+    suspend fun getRunResults(runId: Int): RunResultsDto =
+        throw UnsupportedOperationException("该假实现未支持 getRunResults")
 }

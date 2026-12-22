@@ -119,6 +119,38 @@ data class RunListPageDto(
 )
 
 /**
+ * `GET /api/runs/{id}/results` 的概览块。
+ *
+ * `error` 非空表示**整批环境异常**（如模型余额不足导致全批失败），
+ * 此时界面必须把四个指标全部降级为 `—`，否则 0% 通过率会被误读成"用例真的失败了"。
+ */
+@Serializable
+data class RunSummaryBlockDto(
+    val total: Int = 0,
+    val passed: Int = 0,
+    val failed: Int = 0,
+    @SerialName("p0_failed") val p0Failed: Int = 0,
+    @SerialName("p0_failed_cases") val p0FailedCases: List<String> = emptyList(),
+    @SerialName("pass_rate") val passRate: Int? = null,
+    @SerialName("elapsed_ms") val elapsedMs: Int? = null,
+    val mode: String = "",
+    val finished: Boolean = false,
+    val error: String? = null,
+)
+
+/**
+ * 结果详情。
+ *
+ * `results` 暂用 [JsonElement]：逐条结果里的 `steps`/`trace` 结构随执行模式变化，
+ * 用强类型解析会让整页在字段变动时失败。T3.3 解析逐条时再收窄。
+ */
+@Serializable
+data class RunResultsDto(
+    val summary: RunSummaryBlockDto = RunSummaryBlockDto(),
+    val results: List<JsonElement> = emptyList(),
+)
+
+/**
  * `GET /api/balance`。
  *
  * `total` 用 [JsonElement] 而不是 String：服务端可能给数字也可能给带单位的字符串，

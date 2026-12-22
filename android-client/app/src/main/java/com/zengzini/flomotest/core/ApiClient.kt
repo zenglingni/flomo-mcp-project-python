@@ -79,6 +79,10 @@ class ApiClient(
     override suspend fun listRuns(page: Int): RunListPageDto =
         get("/api/runs?page=$page", RunListPageDto.serializer())
 
+    /** 结果详情：概览 + 逐条结果 */
+    override suspend fun getRunResults(runId: Int): RunResultsDto =
+        get("/api/runs/$runId/results", RunResultsDto.serializer())
+
     // ---------------------------------------------------------------- 内部实现
 
     private suspend fun <T> get(

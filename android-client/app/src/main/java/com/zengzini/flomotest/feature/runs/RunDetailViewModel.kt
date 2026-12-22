@@ -8,14 +8,20 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.zengzini.flomotest.core.ApiClient
 import com.zengzini.flomotest.core.ApiError
 import com.zengzini.flomotest.core.RunProgressDto
+import com.zengzini.flomotest.core.RunResultsDto
 import com.zengzini.flomotest.core.SettingsStore
 import com.zengzini.flomotest.core.TestPlatformApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 
 sealed interface RunDetailUiState {
     data object Loading : RunDetailUiState
@@ -36,6 +42,21 @@ class RunDetailViewModel(
     private val apiFactory: (String) -> TestPlatformApi = { ApiClient(it) },
     private val intervalMs: Long = 1500,
 ) : ViewModel() {
+
+    private val _results = MutableStateFlow<RunResultsDto?>(null)
+
+    /** 结果概览；执行结束后加载一次即可，不参与轮询 */
+    val results: StateFlow<RunResultsDto?> = _results.asStateFlow()
+
+    fun loadResults() {
+        viewModelScope.launch {
+            try {
+                _results.value = apiFactory(baseUrlProvider()).getRunResults(runId)
+            } catch (_: Exception) {
+                // 结果拉取失败不覆盖进度页：进度信息本身仍然有效
+            }
+        }
+    }
 
     fun progressFlow(): Flow<RunDetailUiState> = flow {
         while (currentCoroutineContext().isActive) {
