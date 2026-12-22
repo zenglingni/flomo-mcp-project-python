@@ -146,6 +146,12 @@ def test_cases_page_shows_balance_chip(client: TestClient, monkeypatch):
     assert "余额不足 ¥-0.01" in client.get("/cases").text
 
 
+def test_nokey_state_shows_visible_chip(client: TestClient, monkeypatch):
+    """nokey 也必须可见：之前什么都不显示，用户只能看到"已取消"却找不到原因。"""
+    _patch_balance(monkeypatch, state="nokey", error="未配置 DEEPSEEK_API_KEY")
+    assert "未配置模型 Key" in client.get("/cases").text
+
+
 def _finish_run(db_path, status="failed") -> None:
     """直接构造一个已完成 run，用于验证完成态页面（执行本身由 test_executor 覆盖）。"""
     conn = db.connect(db_path)

@@ -31,6 +31,8 @@
     <span class="bal" title="模型账户余额，真实模式会消耗">余额 ¥{{ bal.total }}</span>
     {%- elif bal and bal.state == 'insufficient' %}
     <span class="bal bad" title="余额不足，真实模式会被拒">余额不足 ¥{{ bal.total }}</span>
+    {%- elif bal and bal.state == 'nokey' %}
+    <span class="bal bad" title="未检测到 DEEPSEEK_API_KEY">未配置模型 Key</span>
     {%- endif %}
     <span><span class="dot"></span>服务正常</span><span>v1.0</span>
   </div>

@@ -29,6 +29,7 @@ from test_platform.config import (
     TOOL_LABELS,
     TOOLS,
     fmt_minute,
+    load_project_env,
 )
 from test_platform.executor import Runner
 from test_platform.models import parse_form
@@ -53,6 +54,9 @@ def create_app(
     """
     app = FastAPI(title="flomo-MCP 用例测试平台", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.db_path = str(db_path)
+    # 平台自己加载 .env：余额预检与子进程环境复制都依赖 os.environ，
+    # 不能指望 worker 子进程里 src.agent_client 的 import 副作用
+    load_project_env()
 
     # 建表与初始化在工厂里同步完成：测试无需处理 lifespan，启动即可用
     with closing(db.connect(app.state.db_path)) as conn:

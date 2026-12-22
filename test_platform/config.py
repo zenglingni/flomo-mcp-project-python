@@ -16,6 +16,20 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+
+def load_project_env(env_path: str | Path | None = None) -> None:
+    """显式加载项目根目录 `.env`（不覆盖已有环境变量）。
+
+    平台不能依赖 `src.agent_client` 的 import 副作用来拿配置：服务进程从不导入它，
+    而余额预检、`_child_env("real")` 都直接读 `os.environ`——不在这里加载，
+    真实模式就会被误判成"未配置 Key"。复用 `load_env_safely` 以保持仓库统一的
+    环境加载安全口径（拒绝符号链接形式的 `.env`）。
+    """
+    from src.security import load_env_safely
+
+    load_env_safely(Path(env_path) if env_path else ROOT / ".env")
+
+
 DEFAULT_DB = ROOT / "test_platform" / "data" / "app.db"
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
