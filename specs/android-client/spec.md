@@ -88,7 +88,11 @@ sources:
 
 | 日期 | T | 命令 | 结果摘要 | 结论 |
 |---|---|---|---|---|
-| — | — | — | （尚未开工，证据表为空） | — |
+| 2026-12-22 | T0.1 | `bash Scripts/build.sh` | BUILD SUCCESSFUL in 3m49s，38 tasks executed，产出 `app-debug.apk` 16.9 MB | 通过 |
+| 2026-12-22 | T0.1 | `bash Scripts/install.sh` | AVD `Medium_Phone_API_37.0` 启动完成，`install -r` Success，`am start -W` → `Status: ok`，冷启动 `TotalTime: 3020` | 通过 |
+| 2026-12-22 | T0.1 | 失败记录：`compileSdk=37` | `Failed to find Platform SDK with path: platforms;android-37`；本机平台目录为 `android-37.0`（预览版命名） | 已改 `compileSdk=36` + `suppressUnsupportedCompileSdk=36`，装 platform 36 后通过；详见 §6 |
+| 2026-12-22 | T0.2 | `cd /tmp && bash …/Scripts/build.sh` | 从任意目录调用成功，脚本自切工程根 | 通过 |
+| 2026-12-22 | T0.2 | `cd /tmp && bash …/Scripts/test.sh unit` | `testDebugUnitTest` BUILD SUCCESSFUL（此时尚无单测用例，仅验证脚本与环境通路） | 通过（用例在 T0.3 起补齐） |
 
 ## 6. 偏差与决策
 
