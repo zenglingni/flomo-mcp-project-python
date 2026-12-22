@@ -15,7 +15,11 @@ from test_platform.config import now
 
 
 def build_export(run: dict[str, Any]) -> dict[str, Any]:
-    """产出可序列化的导出结构。"""
+    """产出可序列化的导出结构。
+
+    字段名刻意与既有 ``deepeval-report/report.json`` 对齐（``actual_output`` /
+    ``tools_called`` / ``success``），这样历史报告与新平台的导出能用同一套脚本对比。
+    """
     results = []
     for item in run["results"]:
         results.append(
@@ -28,8 +32,10 @@ def build_export(run: dict[str, Any]) -> dict[str, Any]:
                 "success": bool(item["success"]),
                 "latency_ms": item["latency_ms"],
                 "steps": item["steps"],
+                # 工具轨迹只导出工具名序列：参数级细节在页面"原始日志"里，不进导出契约
                 "tools_called": [str(trace.get("tool", "")) for trace in item["trace"]],
                 "expected_tools": item["expected_tools"],
+                # 保留机器可读的差异类型（missing/extra/...），中文标签只用于界面
                 "diff_kinds": item["kinds"],
             }
         )
@@ -55,7 +61,11 @@ def build_export(run: dict[str, Any]) -> dict[str, Any]:
 
 
 def render_markdown(run: dict[str, Any]) -> str:
-    """渲染人读版本：概览 + 逐条结果 + 失败建议。"""
+    """渲染人读版本：概览 + 逐条结果 + 失败建议。
+
+    刻意保持线性结构（不嵌套折叠）：导出文件常被贴进工单或 IM，
+    嵌套在纯文本里会丢失层次，反而更难读。
+    """
     lines = [
         f"# 执行 #{run['id']} 报告",
         "",
@@ -78,6 +88,7 @@ def render_markdown(run: dict[str, Any]) -> str:
     ]
     for item in run["results"]:
         actual = [str(trace.get("tool", "")) for trace in item["trace"]]
+        # 表格列固定 7 列：手机/IM 里横向滚动可控；空轨迹统一写"不调用工具"而非留空
         lines.append(
             "| {status} | {cid} | {name} | {cost} | {steps} | {exp} | {act} |".format(
                 status="通过" if item["success"] else "未通过",

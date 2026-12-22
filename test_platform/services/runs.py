@@ -27,6 +27,11 @@ class NoCasesSelected(Exception):
 
 
 def _elapsed_ms(started: str | None, finished: str | None) -> int:
+    """计算耗时（毫秒）；未结束则按当前时间算，保证执行中页面能看到"已用时"。
+
+    时间戳以字符串入库（``YYYY-mm-dd HH:MM:SS``），这里统一解析；
+    结果为负时归零，避免时钟回拨把耗时显示成负数。
+    """
     if not started:
         return 0
     start = datetime.strptime(started, "%Y-%m-%d %H:%M:%S")

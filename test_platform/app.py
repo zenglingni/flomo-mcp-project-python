@@ -110,6 +110,11 @@ def create_app(
 
     @app.exception_handler(Exception)
     async def server_error(request: Request, exc: Exception):  # pragma: no cover - 兜底分支
+        """兜底 500：页面给友好错误页，接口给 JSON。
+
+        不把堆栈直接渲染到页面——测试人员看到 Traceback 只会更慌，
+        真正排障要用的上下文在服务日志与结果页"原始日志"里。
+        """
         if request.url.path.startswith("/api/"):
             return JSONResponse({"error": "服务内部错误"}, status_code=500)
         return templates.TemplateResponse(
@@ -376,6 +381,7 @@ def get_conn_local(app: FastAPI):
 
 # uvicorn 直接以 "test_platform.app:app" 启动时的默认实例
 def _default_app() -> FastAPI:  # pragma: no cover - 仅供外部 ASGI 启动
+    """供 `uvicorn test_platform.app:_default_app --factory` 这类启动方式使用。"""
     return create_app()
 
 

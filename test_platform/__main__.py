@@ -15,6 +15,7 @@ from test_platform.config import DEFAULT_DB, is_loopback
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """解析启动参数；``argv`` 可注入，便于测试构造非回环地址场景。"""
     parser = argparse.ArgumentParser(description="flomo-MCP 用例测试平台")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
@@ -25,6 +26,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """启动服务；绑定非回环地址时必须显式 ``--allow-public``。
+
+    :return: 0 正常退出，2 安全校验拒绝启动（便于脚本区分"拒绝"与"崩溃"）
+    """
     args = parse_args(argv)
     if not is_loopback(args.host) and not args.allow_public:
         print(

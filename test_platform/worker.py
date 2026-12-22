@@ -120,6 +120,12 @@ def execute(case: dict[str, Any], mode: str = "offline") -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """子进程入口：按 mode 跑完一批用例，全程只往真 stdout 写 NDJSON。
+
+    协议：``start`` → 每条一个 ``case``（running/passed/failed）→ 可选 ``fatal`` → ``end``。
+
+    :return: 0 正常；1 有用例未通过；2 环境性失败（缺 Key 等，父进程据此标整批异常）
+    """
     parser = argparse.ArgumentParser(description="测试平台执行子进程")
     parser.add_argument("--run-id", type=int, required=True)
     parser.add_argument("--db", required=True)

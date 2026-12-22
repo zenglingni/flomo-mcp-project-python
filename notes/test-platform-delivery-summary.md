@@ -76,6 +76,7 @@
 | 平台套件 | `.venv/bin/python -m pytest test_platform/tests -q --cov=test_platform --cov-fail-under=80` | 93 passed，覆盖率 90.67% |
 | 旧套件回归 | `.venv/bin/python -m pytest tests -q` | 104 passed, 1 skipped |
 | 真实模式 E2E | 临时库跑 DE-01 / DE-07 / DE-10 | 3/3 passed（搜索、先读后删、自主重试各覆盖一种路径） |
+| 注释覆盖 | AST 扫描 `test_platform` 生产代码 | 函数 docstring **86/86**，关键分支均有"为什么"注释 |
 
 分层覆盖：模型/服务/判定为纯函数单测；执行器用假事件驱动状态机；`worker` 子进程覆盖率无法被父进程采集，用父进程单测 + 真实子进程 E2E 双覆盖，未使用任何豁免注释美化数字。
 
