@@ -57,15 +57,30 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.zengzini.flomotest.tests
         GENERATE_INFOPLIST_FILE: "YES"
 
+  FlomoTestUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: FlomoTest
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zengzini.flomotest.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: FlomoTest
+
 schemes:
   FlomoTest:
     build:
       targets:
         FlomoTest: all
         FlomoTestTests: [test]
+        FlomoTestUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
         - FlomoTestTests
+        - FlomoTestUITests

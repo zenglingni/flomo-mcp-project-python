@@ -65,6 +65,7 @@ struct CaseListView: View {
                     isSelecting.toggle()
                     model.clearSelection()
                 }
+                .accessibilityIdentifier("select-mode-toggle")
             }
 
             ToolbarItem(placement: .topBarTrailing) {
@@ -241,6 +242,7 @@ struct CaseListView: View {
             .tint(Theme.inkFill)
             .controlSize(.large)
             .disabled(!model.canSubmit)
+            .accessibilityIdentifier("submit-run")
         }
         .padding(.horizontal, Theme.Spacing.loose)
         .padding(.vertical, 10)

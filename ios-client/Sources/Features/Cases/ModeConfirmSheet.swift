@@ -45,6 +45,7 @@ struct ModeConfirmSheet: View {
             .tint(Theme.inkFill)
             .controlSize(.large)
             .disabled(isBlocking || isLoadingBalance)
+            .accessibilityIdentifier("confirm-start")
 
             Button(action: onUseOffline) {
                 Text("改用离线模式")
@@ -53,6 +54,7 @@ struct ModeConfirmSheet: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.large)
+            .accessibilityIdentifier("confirm-use-offline")
 
             Button("取消") { dismiss() }
                 .font(.footnote)

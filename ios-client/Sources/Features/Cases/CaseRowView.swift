@@ -59,6 +59,8 @@ struct CaseRowView: View {
         .frame(minHeight: 72)
         // 合成一个元素朗读，否则一行会被拆成 6 段，VoiceOver 逐条滑过去效率极低
         .accessibilityElement(children: .combine)
+        // UI 测试靠编号定位行，比按文案匹配稳定
+        .accessibilityIdentifier("case-row-\(item.id)")
     }
 }
 
@@ -100,7 +102,8 @@ private struct TagChip: View {
     private var background: Color {
         switch kind {
         case .plain: return Theme.canvas
-        case .severity: return Theme.ink
+        // 用填充色而不是语义色：语义色在深色下会变亮，白字压上去就看不清了
+        case .severity: return Theme.inkFill
         case .tool: return Theme.running.opacity(0.12)
         }
     }

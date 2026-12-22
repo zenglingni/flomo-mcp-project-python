@@ -71,6 +71,7 @@ sources:
 | T4.0 | 设置页补全（FR-1.5：余额 + 关于；含服务端 `GET /api/balance`） | `test_platform/api.py`、`test_platform/tests/test_api_json.py`、`Core/Models.swift`、`Features/Settings/SettingsView.swift` | T2.4 | `.venv/bin/pytest test_platform/tests/test_api_json.py -q` + 余额解码单测 + 手工 |
 | T2.2 | 真实模式确认面板 | `Features/Cases/ModeConfirmSheet.swift`、`CaseListModel.swift`、`CaseListView.swift` | T4.0 | 单测（离线不弹 / 余额拦截 / 模式进请求体）+ 手工 |
 | T4.1 | 深色模式与 Dynamic Type | `Core/Theme.swift`、`Components/FilterPill.swift`、`MetricBand.swift`、`CaseRowView.swift`、`CaseListView.swift` | T2.2 | `xcrun simctl ui <udid> appearance dark` 截图 + `content_size extra-extra-extra-large` 截图 |
+| T4.3 | UI 测试与手工可用性 | `Core/UITestMode.swift`、`UITests/CoreFlowsUITests.swift`、`project.yml`、`Scripts/test.sh` | T4.1 | `bash Scripts/test.sh all`（61 单测 + 6 UI 用例） |
 | T3.1 | 结果接口与指标带 | `Core/Models.swift`、`RunDetailModel.swift`、`Components/MetricBand.swift` | T2.3 | `xcodebuild test -only-testing:FlomoTestTests/ModelsTests` + 对照 P4-B |
 | T3.2 | 环境异常态 | `RunDetailView.swift`、`Components/HintBanner.swift` | T3.1 | 余额为 0 或 fixture 复现（A6） |
 | T3.3 | 用例结果详情页 | `Features/Result/CaseResultView.swift`、`Components/DiffSection.swift` | T3.1 | 手工比对 P5；五种 `kind` 各有样例 |
@@ -141,6 +142,8 @@ sources:
 | 2026-12-22 | T4.1 | `xcrun simctl ui … content_size extra-extra-extra-large` + 截图 | 3XL 字号下筛选胶囊、编号、P0 标签、日期列均无截断与重叠 | 通过 |
 | 2026-12-22 | T4.1 | 停服后重启 App + 截图 | 首轮「重试」按钮是**浅蓝底白字**（对比度不足）；改用 `Theme.inkFill` 后为深青底白字，清晰可读 | 通过（修复后复测） |
 | 2026-12-22 | T4.1 | `bash Scripts/test.sh` | Executed 61 tests, 2 skipped, 0 failures（字号/配色改动无回归） | 通过 |
+| 2026-12-22 | T4.3 | `xcodebuild test -only-testing:FlomoTestUITests` | 6 条 UI 用例首轮全绿（列表渲染 / 离线执行进进度页 / 真实模式弹确认面板 / 执行记录进详情 / 空态 / 连接失败给重试） | 通过 |
+| 2026-12-22 | T4.3 | `bash Scripts/test.sh all` | 61 单测（2 skipped）+ 6 UI，0 failures | 通过（CI 口径） |
 
 ## 6. 偏差与决策
 
@@ -206,3 +209,8 @@ sources:
 | 2026-12-22 | 语义色一套用于所有场景 | 拆出 `inkFill` / `failFill` 两个**填充色**令牌，填充不随外观变亮 | 首轮深色截图暴露：语义色在深色下调亮是为了当文字用，直接当按钮底色会变成"浅蓝底白字"，对比度反而更差。填充保持深底白字才是主按钮的常规做法 |
 | 2026-12-22 | 筛选胶囊固定高度 30pt | 改为垂直 padding，去掉固定高度 | 固定高度在 Dynamic Type 放大后会把文字裁掉；胶囊应该由内容撑开 |
 | 2026-12-22 | 筛选胶囊一行 `HStack` | 改横向 `ScrollView` | 3XL 下三个胶囊超出屏宽，`Spacer` 挤压会把「共 12 条」压成省略号；滚动保证每个胶囊完整可读 |
+| 2026-12-22 | T4.3 计划加 `Sources/Core/UITestMode.swift` 返回 fixture | 实现为**替换最底层 `URLProtocol`**，`AppSettings.makeClient()` 默认会话取 `UITestMode.session` | 若在 ViewModel 层塞假实现，UI 测试跑的是假代码路径，解码/分页/错误映射可能与线上分叉；只换传输层则上层全是生产代码 |
+| 2026-12-22 | T4.3 写 5 条 UI 用例 | 实际 6 条：追加「真实模式必须弹确认面板」（本轮新功能，最该有回归） | 5 条覆盖的是主路径与两种异常；T2.2 的面板是唯一"会花钱"的入口，缺回归风险最高 |
+| 2026-12-22 | 视图层无测试标识 | 加 `case-row-<id>` / `select-mode-toggle` / `submit-run` / `confirm-start` / `confirm-use-offline` 五个 identifier | 按文案匹配会在改文案时静默失效；编号类标识符与业务数据一一对应，失败时也更容易定位 |
+| 2026-12-22 | DoD 另含"手工可用性测试 3 人 × 3 任务 ≥80%" | 本轮未做 | 需要真人参与，无法由我执行；已保留在 spec 里作为上线前人工项 |
+| 2026-12-22 | `Scripts/test.sh` 只跑单测 | 改为一参数三档：`all`（默认）/ `unit` / `ui` | CI 与开发时的需求不同：改一行视图只想跑 5 秒单测，验收才需要 50 秒全量 |

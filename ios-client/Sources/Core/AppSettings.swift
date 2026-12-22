@@ -53,7 +53,10 @@ final class AppSettings {
     }
 
     /// 构造网络客户端；地址非法时返回 nil。
-    func makeClient(session: URLSession = .shared) -> APIClient? {
+    ///
+    /// 默认会话取 ``UITestMode/session``：UI 测试模式下它把请求交给 fixture 传输层，
+    /// 生产模式下就是系统的 `.shared`——调用方不需要知道自己是哪种模式。
+    func makeClient(session: URLSession = UITestMode.session) -> APIClient? {
         guard let baseURL else { return nil }
         return APIClient(baseURL: baseURL, session: session)
     }
@@ -62,7 +65,7 @@ final class AppSettings {
     ///
     /// 放在 `@MainActor`：只有一处用到它——按钮点击，最终要改 UI 状态，没必要引入跨线程。
     @MainActor
-    func checkConnection(session: URLSession = .shared) async {
+    func checkConnection(session: URLSession = UITestMode.session) async {
         commitBaseURL()
         guard let client = makeClient(session: session) else {
             status = .unreachable(
