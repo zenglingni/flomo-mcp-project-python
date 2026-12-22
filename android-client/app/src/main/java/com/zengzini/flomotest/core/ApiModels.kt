@@ -54,3 +54,18 @@ data class CaseDetailDto(
     @SerialName("expected_output") val expectedOutput: String = "",
     @SerialName("max_steps") val maxSteps: Int = 0,
 )
+
+/** `POST /api/runs` 请求体 */
+@Serializable
+data class CreateRunRequest(
+    @SerialName("case_ids") val caseIds: List<String>,
+    val mode: String,
+)
+
+/** `POST /api/runs` 201 响应：`accepted` 是真正入库的用例数（停用的会被剔除） */
+@Serializable
+data class CreateRunResponse(
+    @SerialName("run_id") val runId: Int = 0,
+    val accepted: Int = 0,
+    val mode: String = "",
+)

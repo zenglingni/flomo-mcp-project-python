@@ -58,6 +58,16 @@ class ApiClient(
     override suspend fun getCase(id: String): CaseDetailDto =
         get("/api/cases/${encode(id)}", CaseDetailDto.serializer())
 
+    /** 发起执行：服务端 201 立即返回 run_id，不等执行完成 */
+    suspend fun createRun(caseIds: List<String>, mode: String): CreateRunResponse = post(
+        path = "/api/runs",
+        bodyJson = json.encodeToString(
+            CreateRunRequest.serializer(),
+            CreateRunRequest(caseIds = caseIds, mode = mode),
+        ),
+        deserializer = CreateRunResponse.serializer(),
+    )
+
     // ---------------------------------------------------------------- 内部实现
 
     private suspend fun <T> get(

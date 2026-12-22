@@ -101,6 +101,7 @@ sources:
 | 2026-12-22 | T1.3 | `python3 /tmp/ui_filter_check.py` | 打开筛选面板 → 选 P0 → 应用，列表剩 6 行且全部为 `· P0 ·` | 通过 |
 | 2026-12-22 | T1.4 | `bash Scripts/test.sh unit` | 19 个用例全绿（新增 3：详情字段完整 / 404 给「不存在」文案 / 失败后重试恢复） | 通过 |
 | 2026-12-22 | T1.4 | `python3 /tmp/ui_detail_check.py` | 点列表首行进入详情，页面出现「用例详情 / 期望工具（1）/ 输入指令 / 期望结果 / 最大步数」 | 通过 |
+| 2026-12-22 | T2.1 | `bash Scripts/test.sh unit` | 28 个用例全绿（新增 9：201 解析与请求体 / 409 / 400 empty_selection / 404 case_not_found / 422 余额不足 / 422 缺 Key / 400 invalid_mode / 未知码 / 网络不可达） | 通过 |
 
 ## 6. 偏差与决策
 
