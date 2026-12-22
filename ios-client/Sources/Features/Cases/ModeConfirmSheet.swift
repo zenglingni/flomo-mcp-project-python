@@ -42,7 +42,7 @@ struct ModeConfirmSheet: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .tint(Theme.ink)
+            .tint(Theme.inkFill)
             .controlSize(.large)
             .disabled(isBlocking || isLoadingBalance)
 

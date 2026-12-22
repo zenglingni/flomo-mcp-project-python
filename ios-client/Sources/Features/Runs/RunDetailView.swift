@@ -80,7 +80,7 @@ struct RunDetailView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.base) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("\(progress.done)")
-                        .font(.system(size: 34, weight: .semibold))
+                        .font(.largeTitle.weight(.semibold))
                         .monospacedDigit()
                     Text("/ \(progress.total)")
                         .font(.title3)

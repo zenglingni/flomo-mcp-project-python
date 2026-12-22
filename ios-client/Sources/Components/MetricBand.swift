@@ -52,7 +52,8 @@ struct MetricBand: View {
                 .foregroundStyle(metric.isAlert ? Color.white.opacity(0.85) : Color.secondary)
 
             Text(metric.value)
-                .font(.system(size: 17, weight: .semibold))
+                // 语义字号而不是固定 17pt：Dynamic Type 放大时跟着走
+                .font(.headline)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -62,7 +63,7 @@ struct MetricBand: View {
         .padding(.vertical, 4)
         .background {
             if metric.isAlert {
-                RoundedRectangle(cornerRadius: 8).fill(Theme.fail)
+                RoundedRectangle(cornerRadius: 8).fill(Theme.failFill)
                     .padding(.horizontal, 4)
                     .padding(.vertical, 2)
             }

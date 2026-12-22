@@ -70,6 +70,7 @@ sources:
 | T2.4 | 执行记录列表（含服务端 `GET /api/runs`） | `test_platform/api.py`、`test_platform/tests/test_api_json.py`、`Features/Runs/RunListModel.swift`、`RunListView.swift` | T2.3 | `.venv/bin/pytest test_platform/tests/test_api_json.py -q` + 轮询开关单测 + 手工 |
 | T4.0 | 设置页补全（FR-1.5：余额 + 关于；含服务端 `GET /api/balance`） | `test_platform/api.py`、`test_platform/tests/test_api_json.py`、`Core/Models.swift`、`Features/Settings/SettingsView.swift` | T2.4 | `.venv/bin/pytest test_platform/tests/test_api_json.py -q` + 余额解码单测 + 手工 |
 | T2.2 | 真实模式确认面板 | `Features/Cases/ModeConfirmSheet.swift`、`CaseListModel.swift`、`CaseListView.swift` | T4.0 | 单测（离线不弹 / 余额拦截 / 模式进请求体）+ 手工 |
+| T4.1 | 深色模式与 Dynamic Type | `Core/Theme.swift`、`Components/FilterPill.swift`、`MetricBand.swift`、`CaseRowView.swift`、`CaseListView.swift` | T2.2 | `xcrun simctl ui <udid> appearance dark` 截图 + `content_size extra-extra-extra-large` 截图 |
 | T3.1 | 结果接口与指标带 | `Core/Models.swift`、`RunDetailModel.swift`、`Components/MetricBand.swift` | T2.3 | `xcodebuild test -only-testing:FlomoTestTests/ModelsTests` + 对照 P4-B |
 | T3.2 | 环境异常态 | `RunDetailView.swift`、`Components/HintBanner.swift` | T3.1 | 余额为 0 或 fixture 复现（A6） |
 | T3.3 | 用例结果详情页 | `Features/Result/CaseResultView.swift`、`Components/DiffSection.swift` | T3.1 | 手工比对 P5；五种 `kind` 各有样例 |
@@ -136,6 +137,10 @@ sources:
 | 2026-12-22 | T4.0 | `bash Scripts/run.sh` | 安装启动成功，设置页新增「模型账户余额」「关于」两段 | 通过；**视觉未截图**（见偏差表） | **待人工**：需重启 8080 后进设置页看余额 |
 | 2026-12-22 | T2.2 | `bash Scripts/test.sh` | Executed 61 tests, 2 skipped, 0 failures：新增 3 条——离线不弹确认、余额 `blocks_execution` 驱动面板禁用、真实模式请求体 `mode=real` / 切离线后 `mode=offline` | 通过 |
 | 2026-12-22 | T2.2 | 手工：切真实模式 → 点执行 | 预期弹面板「使用真实模型执行？」+ 余额行 + 三个动作 | **待人工**：面板需点按触发，`simctl` 无法点击 |
+| 2026-12-22 | T4.1 | `xcrun simctl ui … appearance dark` + 截图 | 列表页深色：背景分层正常，编号浅青可读，P0 胶囊/工具蓝字/日期灰字对比度达标 | 通过（首轮截图即暴露问题，见偏差表） |
+| 2026-12-22 | T4.1 | `xcrun simctl ui … content_size extra-extra-extra-large` + 截图 | 3XL 字号下筛选胶囊、编号、P0 标签、日期列均无截断与重叠 | 通过 |
+| 2026-12-22 | T4.1 | 停服后重启 App + 截图 | 首轮「重试」按钮是**浅蓝底白字**（对比度不足）；改用 `Theme.inkFill` 后为深青底白字，清晰可读 | 通过（修复后复测） |
+| 2026-12-22 | T4.1 | `bash Scripts/test.sh` | Executed 61 tests, 2 skipped, 0 failures（字号/配色改动无回归） | 通过 |
 
 ## 6. 偏差与决策
 
@@ -197,3 +202,7 @@ sources:
 | 2026-12-22 | 面板内选模式 | 模式选择器放在多选态工具栏，面板只做确认 | 让用户在点"执行"之前就想清模式，比把决定推迟到面板最后一步更安全；面板里再有模式切换等于给误触留了第二次机会 |
 | 2026-12-22 | 余额不足时只给"知道了" | 弹窗增加「改用离线重试」 | 余额不足的出路不是"重试真实模式"（一定再失败），而是"换不花钱的方式把测试跑完"；一步直达比让用户自己去关弹窗再切模式少三次点击 |
 | 2026-12-22 | 确认面板的余额要"设置页缓存" | 每次打开面板现查 `api/balance?force=true` | 缓存最多滞后 60 秒，而这 60 秒里用户可能刚充完值或刚花完；面板是"花钱前最后一次确认"，数字必须新鲜 |
+| 2026-12-22 | T4.1 只列 `Core/Theme.swift` | 追加 `FilterPill` / `MetricBand` / `CaseRowView` / `CaseListView` 等视图的定宽字号与布局 | 只改颜色不动字号，3XL 下筛选胶囊与"共 N 条"会挤出屏外；DoD 明确要求 XXL 不截断不重叠 |
+| 2026-12-22 | 语义色一套用于所有场景 | 拆出 `inkFill` / `failFill` 两个**填充色**令牌，填充不随外观变亮 | 首轮深色截图暴露：语义色在深色下调亮是为了当文字用，直接当按钮底色会变成"浅蓝底白字"，对比度反而更差。填充保持深底白字才是主按钮的常规做法 |
+| 2026-12-22 | 筛选胶囊固定高度 30pt | 改为垂直 padding，去掉固定高度 | 固定高度在 Dynamic Type 放大后会把文字裁掉；胶囊应该由内容撑开 |
+| 2026-12-22 | 筛选胶囊一行 `HStack` | 改横向 `ScrollView` | 3XL 下三个胶囊超出屏宽，`Spacer` 挤压会把「共 12 条」压成省略号；滚动保证每个胶囊完整可读 |

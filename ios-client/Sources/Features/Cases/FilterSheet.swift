@@ -73,7 +73,7 @@ struct FilterSheet: View {
                             Spacer(minLength: 0)
                             if draft == option.value {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.body.weight(.semibold))
                                     .foregroundStyle(Theme.ink)
                             }
                         }
@@ -99,7 +99,7 @@ struct FilterSheet: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .tint(Theme.ink)
+            .tint(Theme.inkFill)
             .controlSize(.large)
 
             Button("重置") {

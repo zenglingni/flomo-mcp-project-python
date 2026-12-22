@@ -28,11 +28,11 @@ struct FilterPill: View {
             } label: {
                 HStack(spacing: 6) {
                     Text(title)
-                        .font(.system(size: 13))
+                        .font(.footnote)
                         .lineLimit(1)
                     if !isActive && showsChevron {
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.caption2.weight(.bold))
                             .opacity(0.45)
                     }
                 }
@@ -45,7 +45,7 @@ struct FilterPill: View {
                     onClear?()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.caption2.weight(.bold))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("清除筛选：\(title)")
@@ -53,8 +53,9 @@ struct FilterPill: View {
         }
         .foregroundStyle(isActive ? Color.white : Color.primary)
         .padding(.horizontal, 12)
-        .frame(height: 30)
-        .background(Capsule().fill(isActive ? Theme.ink : Theme.card))
+        // 不写死高度：Dynamic Type 放大后固定高度会把文字裁掉
+        .padding(.vertical, 6)
+        .background(Capsule().fill(isActive ? Theme.inkFill : Theme.card))
         .overlay(Capsule().stroke(isActive ? Color.clear : Theme.separator, lineWidth: 1))
     }
 }

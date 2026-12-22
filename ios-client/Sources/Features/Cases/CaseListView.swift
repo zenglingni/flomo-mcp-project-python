@@ -201,6 +201,8 @@ struct CaseListView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
 
                 Spacer(minLength: 0)
 
@@ -236,7 +238,7 @@ struct CaseListView: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .tint(Theme.ink)
+            .tint(Theme.inkFill)
             .controlSize(.large)
             .disabled(!model.canSubmit)
         }
@@ -249,35 +251,38 @@ struct CaseListView: View {
     // MARK: - 筛选
 
     /// 搜索框下方的一排胶囊（原型 P1）
+    ///
+    /// 用横向滚动而不是 HStack + Spacer：Dynamic Type 放大到 XXL 时三个胶囊会超出屏宽，
+    /// 挤压会把"共 12 条"压成省略号，滚动则保证每个胶囊都完整可读。
     private var filterBar: some View {
-        HStack(spacing: 8) {
-            FilterPill(
-                title: model.category ?? "类别",
-                isActive: model.category != nil,
-                onTap: { activeFilter = .category },
-                onClear: {
-                    Task { await model.applyFilters(category: nil, level: model.level) }
-                }
-            )
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                FilterPill(
+                    title: model.category ?? "类别",
+                    isActive: model.category != nil,
+                    onTap: { activeFilter = .category },
+                    onClear: {
+                        Task { await model.applyFilters(category: nil, level: model.level) }
+                    }
+                )
 
-            FilterPill(
-                title: model.level.map { "级别 \($0)" } ?? "级别",
-                isActive: model.level != nil,
-                onTap: { activeFilter = .level },
-                onClear: {
-                    Task { await model.applyFilters(category: model.category, level: nil) }
-                }
-            )
+                FilterPill(
+                    title: model.level.map { "级别 \($0)" } ?? "级别",
+                    isActive: model.level != nil,
+                    onTap: { activeFilter = .level },
+                    onClear: {
+                        Task { await model.applyFilters(category: model.category, level: nil) }
+                    }
+                )
 
-            // 纯计数胶囊：不可点，让用户知道当前条件下有多少条。
-            // 原型写的是「全部 12 条」，但筛选生效后它显示的是筛选后的条数，
-            // 「全部」和筛选后的数字自相矛盾，因此统一写「共 N 条」。
-            FilterPill(title: "共 \(model.total) 条", showsChevron: false)
-
-            Spacer(minLength: 0)
+                // 纯计数胶囊：不可点，让用户知道当前条件下有多少条。
+                // 原型写的是「全部 12 条」，但筛选生效后它显示的是筛选后的条数，
+                // 「全部」和筛选后的数字自相矛盾，因此统一写「共 N 条」。
+                FilterPill(title: "共 \(model.total) 条", showsChevron: false)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
         .background(Theme.canvas)
     }
 

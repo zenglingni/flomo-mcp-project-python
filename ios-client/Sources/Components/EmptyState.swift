@@ -32,11 +32,11 @@ struct EmptyState: View {
                     if isPrimaryAction {
                         Button(actionTitle, action: action)
                             .buttonStyle(.borderedProminent)
-                            .tint(Theme.ink)
+                            .tint(Theme.inkFill)
                     } else {
                         Button(actionTitle, action: action)
                             .buttonStyle(.bordered)
-                            .tint(Theme.ink)
+                            .tint(Theme.inkFill)
                     }
                 }
                 .controlSize(.large)

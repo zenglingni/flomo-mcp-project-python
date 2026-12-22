@@ -80,7 +80,7 @@ struct CaseResultView: View {
                     DisclosureGroup("原始日志（共 \(stdout.split(separator: "\n").count) 行）") {
                         ScrollView(.horizontal, showsIndicators: true) {
                             Text(stdout)
-                                .font(.system(size: 11, design: .monospaced))
+                                .font(.caption2.monospaced())
                                 .textSelection(.enabled)
                         }
                         .frame(maxHeight: 260)

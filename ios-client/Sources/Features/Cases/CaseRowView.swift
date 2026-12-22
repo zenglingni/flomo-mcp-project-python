@@ -14,7 +14,7 @@ struct CaseRowView: View {
         HStack(alignment: .top, spacing: 10) {
             if isSelecting {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20, weight: .regular))
+                    .font(.title3)
                     .foregroundStyle(isSelected ? Theme.ink : Theme.inkLight.opacity(0.35))
                     .padding(.top, 1)
             } else {
@@ -80,7 +80,7 @@ private struct TagChip: View {
 
     var body: some View {
         Text(text)
-            .font(kind == .tool ? .system(size: 11, design: .monospaced) : .system(size: 11.5))
+            .font(kind == .tool ? .caption2.monospaced() : .caption2)
             .lineLimit(1)
             .foregroundStyle(foreground)
             .padding(.horizontal, 6)
