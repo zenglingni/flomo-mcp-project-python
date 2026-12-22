@@ -114,8 +114,10 @@ struct RunResults: Decodable, Equatable {
         }
     }
 
-    /// 单条用例的执行结果。只解当前页面要显示的字段：
-    /// `trace` / `diffs` / `stdout` 属结果详情页（T3.3），现在解出来也没地方用。
+    /// 单条用例的执行结果。
+    ///
+    /// 新字段全部用 `decodeIfPresent`：早期执行记录没有 `diffs` / `trace` 落库，
+    /// 严格解码会让"点开一条老记录"整页崩掉——历史数据不该成为白屏的理由。
     struct RunResultItem: Decodable, Identifiable, Equatable {
         let caseID: String
         let name: String
@@ -130,13 +132,77 @@ struct RunResults: Decodable, Equatable {
         /// 判定类型的中文标签（如「缺少 1 个工具」），直接展示，不暴露内部代号
         let kindLabels: [String]
 
+        /// 最终回答；`nil` 表示没有产出（对应 `no_answer`）
+        let answer: String?
+        /// 用例声明的期望工具序列
+        let expectedTools: [String]
+        /// 期望与实际的差异行
+        let diffs: [RunDiff]
+        /// Agent 实际调用轨迹
+        let trace: [TraceStep]
+        /// 三段式失败建议
+        let suggestion: String?
+        /// Agent 全量日志，排障用
+        let stdout: String?
+
         var id: String { caseID }
 
         enum CodingKeys: String, CodingKey {
-            case name, severity, status, success, steps, kinds
+            case name, severity, status, success, steps, kinds, answer, diffs, trace, suggestion, stdout
             case caseID = "case_id"
             case latencyMS = "latency_ms"
             case kindLabels = "kind_labels"
+            case expectedTools = "expected_tools"
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            caseID = try container.decode(String.self, forKey: .caseID)
+            name = try container.decode(String.self, forKey: .name)
+            severity = try container.decode(String.self, forKey: .severity)
+            status = try container.decode(String.self, forKey: .status)
+            success = try container.decode(Bool.self, forKey: .success)
+            latencyMS = try container.decodeIfPresent(Int.self, forKey: .latencyMS)
+            steps = try container.decodeIfPresent(Int.self, forKey: .steps) ?? 0
+            kinds = try container.decodeIfPresent([String].self, forKey: .kinds) ?? []
+            kindLabels = try container.decodeIfPresent([String].self, forKey: .kindLabels) ?? []
+            answer = try container.decodeIfPresent(String.self, forKey: .answer)
+            expectedTools = try container.decodeIfPresent([String].self, forKey: .expectedTools) ?? []
+            diffs = try container.decodeIfPresent([RunDiff].self, forKey: .diffs) ?? []
+            trace = try container.decodeIfPresent([TraceStep].self, forKey: .trace) ?? []
+            suggestion = try container.decodeIfPresent(String.self, forKey: .suggestion)
+            stdout = try container.decodeIfPresent(String.self, forKey: .stdout)
+        }
+    }
+
+    /// 差异行：`{"expected", "actual", "kind"}`。
+    ///
+    /// 三种 kind 的语义（与服务端 `judging.diff_tools` 一致）：
+    /// - `missing`：期望调了但实际没调；
+    /// - `extra`：实际多调了写/删类工具（判失败）；
+    /// - `extra_readonly`：实际多调了只读工具（不判失败，仅展示）；
+    /// - `ok` / `changed`：一致 / 参数不同。
+    struct RunDiff: Decodable, Equatable, Identifiable {
+        let expected: String?
+        let actual: String?
+        let kind: String
+
+        /// 同一工具可能在轨迹里出现多次，`id` 必须加上自身内容才唯一
+        var id: String { "\(kind)-\(expected ?? "-")-\(actual ?? "-")" }
+    }
+
+    /// 轨迹单步。`arguments` 是 JSON 字符串（服务端原样存），
+    /// `ok` 缺失时视为未知，不强行当失败。
+    struct TraceStep: Decodable, Equatable, Identifiable {
+        let step: Int?
+        let tool: String
+        let arguments: String?
+        let ok: Bool?
+
+        var id: String { "\(step ?? -1)-\(tool)" }
+
+        enum CodingKeys: String, CodingKey {
+            case step, tool, arguments, ok
         }
     }
 }

@@ -162,7 +162,11 @@ struct RunDetailView: View {
 
             Section("逐条结果") {
                 ForEach(results.results) { item in
-                    resultRow(item)
+                    NavigationLink {
+                        CaseResultView(result: item)
+                    } label: {
+                        resultRow(item)
+                    }
                 }
             }
         } else if model.resultsFailure != nil {
@@ -315,12 +319,7 @@ struct RunDetailView: View {
 
     /// 状态徽标：批次级与逐条结果共用，避免两处各写一套配色后越走越偏
     private func badge(text: String, color: Color) -> some View {
-        Text(text)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(color.opacity(0.12), in: Capsule())
+        StatusBadge(text: text, color: color)
     }
 }
 

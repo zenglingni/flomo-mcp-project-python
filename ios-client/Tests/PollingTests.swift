@@ -79,6 +79,52 @@ final class PollingTests: XCTestCase {
 
     // MARK: - 结果解码
 
+    /// 真实失败样本（run 27 / DE-07）：期望 delete_note 未调用 + 没有最终回答 + 轨迹为空
+    func testFailedResultDecodesDiffsAndTrace() throws {
+        let data = Data("""
+        {"summary":{"total":1,"passed":0,"failed":1,"p0_failed":0,"p0_failed_cases":[],
+         "pass_rate":0,"elapsed_ms":2100,"mode":"offline","finished":true,"error":null},
+         "results":[{"case_id":"DE-07","name":"删除指定笔记","severity":"P1","status":"failed",
+         "success":false,"latency_ms":2100,"steps":3,"answer":null,
+         "expected_tools":["delete_note"],
+         "diffs":[{"expected":"delete_note","actual":null,"kind":"missing"}],
+         "trace":[{"step":1,"tool":"search_note","arguments":"{}","ok":true}],
+         "kinds":["missing","no_answer"],"kind_labels":["缺失","没有最终回答"],
+         "suggestion":"没有产生最终回答。可能原因：服务启动失败。","stdout":"日志行1\\n日志行2"}]}
+        """.utf8)
+
+        let decoded = try JSONDecoder().decode(RunResults.self, from: data)
+        let item = try XCTUnwrap(decoded.results.first)
+
+        XCTAssertEqual(item.expectedTools, ["delete_note"])
+        XCTAssertEqual(item.diffs.first?.kind, "missing")
+        XCTAssertEqual(item.diffs.first?.expected, "delete_note")
+        XCTAssertNil(item.diffs.first?.actual)
+        XCTAssertEqual(item.trace.first?.tool, "search_note")
+        XCTAssertEqual(item.trace.first?.ok, true)
+        XCTAssertNil(item.answer, "answer 为 null 表示没有产出最终回答")
+        XCTAssertEqual(item.kindLabels, ["缺失", "没有最终回答"])
+        XCTAssertEqual(item.stdout?.split(separator: "\n").count, 2)
+    }
+
+    /// 早期记录没有 diffs / trace / expected_tools 落库：必须降级为空数组，不能整页崩
+    func testLegacyResultWithoutOptionalFieldsDecodes() throws {
+        let data = Data("""
+        {"summary":{"total":1,"passed":1,"failed":0,"p0_failed":0,"p0_failed_cases":[],
+         "pass_rate":100,"elapsed_ms":900,"mode":"offline","finished":true,"error":null},
+         "results":[{"case_id":"DE-01","name":"搜索命中","severity":"P0","status":"passed","success":true}]}
+        """.utf8)
+
+        let decoded = try JSONDecoder().decode(RunResults.self, from: data)
+        let item = try XCTUnwrap(decoded.results.first)
+
+        XCTAssertTrue(item.expectedTools.isEmpty)
+        XCTAssertTrue(item.diffs.isEmpty)
+        XCTAssertTrue(item.trace.isEmpty)
+        XCTAssertEqual(item.steps, 0, "缺 steps 时按 0 处理")
+        XCTAssertNil(item.answer)
+    }
+
     /// 指标带的数据源：P0 失败计数 + 中文标签（不暴露 `missing` 这类内部代号）
     func testResultsDecodeFailedItemAndKindLabels() throws {
         let data = Data("""
