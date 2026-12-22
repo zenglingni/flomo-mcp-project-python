@@ -8,6 +8,8 @@ import SwiftUI
 ///   从结果页返回不会把用户弹到别的分区；
 /// - T0.1 阶段只保证可切换、不崩溃，业务页面在 M1–M3 逐个替换占位视图。
 struct RootTabView: View {
+    let settings: AppSettings
+
     var body: some View {
         TabView {
             NavigationStack {
@@ -31,12 +33,8 @@ struct RootTabView: View {
             .tabItem { Label("执行记录", systemImage: "clock.arrow.circlepath") }
 
             NavigationStack {
-                PlaceholderView(
-                    title: "设置",
-                    symbol: "gearshape",
-                    note: "T0.3 接入服务地址与连接检测"
-                )
-                .navigationTitle("设置")
+                SettingsView(settings: settings)
+                    .navigationTitle("设置")
             }
             .tabItem { Label("设置", systemImage: "gearshape") }
         }
@@ -70,5 +68,5 @@ private struct PlaceholderView: View {
 }
 
 #Preview {
-    RootTabView()
+    RootTabView(settings: AppSettings())
 }

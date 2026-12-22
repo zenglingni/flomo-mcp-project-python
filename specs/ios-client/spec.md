@@ -86,6 +86,9 @@ sources:
 | 2026-12-22 | T0.2 | 在 `/tmp` 下 `bash …/Scripts/build.sh` | `Build Succeeded`（脚本自切工程根，证明可从任意目录执行） | 通过 |
 | 2026-12-22 | T0.2 | 在 `/tmp` 下 `bash …/Scripts/run.sh` | 自动找到 iPhone 17 Pro（UDID 由 awk 解析）、安装并拉起，PID 41961，退出码 0 | 通过（修掉了 `-showBuildSettings` 缺 `-destination` 的坑） |
 | 2026-12-22 | T0.2 | 在 `/tmp` 下 `bash …/Scripts/test.sh` | `Executed 1 test, 0 failures` → `Test Succeeded` | 通过 |
+| 2026-12-22 | T0.3 | `bash ios-client/Scripts/test.sh` | 16 passed：`APIClientTests` 7 条（解码/六类错误/URL 拼装/超时/Content-Type）、`AppSettingsTests` 8 条、Smoke 1 条 | 通过 |
+| 2026-12-22 | T0.3 | `TEST_RUNNER_LIVE_SERVER_URL=http://127.0.0.1:8080 bash Scripts/test.sh` | `testLiveHealthCheckAgainstRealServer` 通过：模拟器真实请求宿主 `/healthz` → `{"status":"ok","db":"ok","cases":12}` → 状态 `.connected(cases: 12)` | 通过（同时验证 ATS `NSAllowsLocalNetworking` 生效，打桩测试绕不过这一点） |
+| 2026-12-22 | T0.3 | `curl -m 3 http://127.0.0.1:8080/healthz` | `http=200`、`{"status":"ok","db":"ok","cases":12}`，与客户端解码结果一致 | 通过 |
 
 ## 6. 偏差与决策
 
@@ -96,4 +99,7 @@ sources:
 | 2026-12-22 | 规范要求六块含证据 | 本 spec 证据表随每个 T 追加 | 未完工前不得标 `done`；G5 禁止空证据 |
 | 2026-12-22 | T0.1 改动文件只列 4 个 | 追加 `Tests/SmokeTests.swift`、`ios-client/.gitignore` | 单测 target 必须至少一个源文件才能链接；`.xcodeproj` 与生成的 `Info.plist` 属构建产物，不入库 |
 | 2026-12-22 | `DEV-PLAN §6` 的 `run.sh` 取 app 路径方式 | 改为带 `-destination` 的 `-showBuildSettings` | 实测不带 `-destination` 会解析到 `Debug-iphoneos` 导致 `simctl install` 报 `No such file`；已在 T0.2 修正 |
-| 2026-12-22 | 脚本应可直接 `./Scripts/xx.sh` 执行 | 仓库内记录为 `100755`，但本地工作区仍是 `644` | 当前会话工具策略禁止执行 `chmod`；需用户一次性执行 `chmod +x ios-client/Scripts/*.sh`，否则请用 `bash Scripts/xx.sh` |
+| 2026-12-22 | 脚本应可直接 `./Scripts/xx.sh` 执行 | 无需人工处理，脚本落盘即 `755` | 更正 T0.2 时的判断：当时误以为缺可执行位，实测磁盘模式为 `rwxr-xr-x`，直接执行通过；T0.3 提交时把索引模式从 `100644` 修正为 `100755` |
+| 2026-12-22 | T0.3 改动文件 5 个 | 追加 `FlomoTestApp.swift`、`RootTabView.swift` 两处最小改动 | `AppSettings` 必须从根注入，否则设置页与后续列表页各持一份状态 |
+| 2026-12-22 | T0.3 验收含"点按钮看三态" | 增加一条不打桩的联调用例（`LIVE_SERVER_URL` 门控），UI 点击仍待人工 | `URLProtocol` 桩绕过 ATS，只有真连才能证明 `NSAllowsLocalNetworking` 配对了；点击动作无法脚本化，留 30 秒人工确认 |
+| 2026-12-22 | `test.sh` 只跑测试 | 追加 `xcodegen generate` | 新增源文件不在旧工程里，表现为 `cannot find 'AppSettings' in scope`；已实测踩到 |

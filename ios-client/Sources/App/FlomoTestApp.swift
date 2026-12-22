@@ -6,9 +6,12 @@ import SwiftUI
 /// 不在 App 层做全局单例——本工程规模小，隐式全局状态只会增加测试成本。
 @main
 struct FlomoTestApp: App {
+    /// 服务地址与连接状态只有一份，从根注入，避免各页面各建一份导致"设置页改了、列表页不知道"
+    @State private var settings = AppSettings()
+
     var body: some Scene {
         WindowGroup {
-            RootTabView()
+            RootTabView(settings: settings)
         }
     }
 }
