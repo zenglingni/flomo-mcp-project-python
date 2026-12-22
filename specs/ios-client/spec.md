@@ -1,6 +1,6 @@
 ---
 id: ios-client
-status: ready          # 范围与验收已由用户确认（2026-12-22），按 T 顺序施工
+status: doing          # 范围与验收已确认（2026-12-22）；T0.1–T0.3、T1.1 已完成，按 T 顺序施工
 owner: zengzini
 updated: 2026-12-22
 sources:
@@ -89,6 +89,10 @@ sources:
 | 2026-12-22 | T0.3 | `bash ios-client/Scripts/test.sh` | 16 passed：`APIClientTests` 7 条（解码/六类错误/URL 拼装/超时/Content-Type）、`AppSettingsTests` 8 条、Smoke 1 条 | 通过 |
 | 2026-12-22 | T0.3 | `TEST_RUNNER_LIVE_SERVER_URL=http://127.0.0.1:8080 bash Scripts/test.sh` | `testLiveHealthCheckAgainstRealServer` 通过：模拟器真实请求宿主 `/healthz` → `{"status":"ok","db":"ok","cases":12}` → 状态 `.connected(cases: 12)` | 通过（同时验证 ATS `NSAllowsLocalNetworking` 生效，打桩测试绕不过这一点） |
 | 2026-12-22 | T0.3 | `curl -m 3 http://127.0.0.1:8080/healthz` | `http=200`、`{"status":"ok","db":"ok","cases":12}`，与客户端解码结果一致 | 通过 |
+| 2026-12-22 | T1.1 | `xcodebuild test -only-testing:FlomoTestTests/ModelsTests` | Executed 11 tests, 1 skipped（联调那条未开门控）, 0 failures：snake_case 全字段映射、120 字 preview 不二次截断、`loaded`/`empty`/`failed`（500、解码失败、client 为 nil）五分支、请求参数 `page=1&page_size=50&q=<百分号编码>`、三次连续输入只发 1 次请求、旧响应不覆盖新响应、`cancelPending` 后 0 请求 | 通过 |
+| 2026-12-22 | T1.1 | `TEST_RUNNER_LIVE_SERVER_URL=http://127.0.0.1:8080 xcodebuild test -only-testing:FlomoTestTests/ModelsTests` | 12 passed / 0 skipped：模拟器真实请求 `/api/cases` → 解码 12 条，`items.count == min(total,50) == 12`，编号无重复 | 通过（DoD「真实接口返回 12 条并正确解码」已自动化） |
+| 2026-12-22 | T1.1 | `bash Scripts/test.sh`（全量） | 28 tests、2 skipped（两条 `LIVE_SERVER_URL` 门控）、0 failures | 通过（T0.x 的 16 条无回归） |
+| 2026-12-22 | T1.1 | `git status --porcelain` | 仅 `?? ios-client/Sources/Core/Models.swift`、`?? ios-client/Sources/Features/Cases/`、`?? ios-client/Tests/ModelsTests.swift`，无已跟踪文件被改 | 通过（G3） |
 
 ## 6. 偏差与决策
 
@@ -103,3 +107,7 @@ sources:
 | 2026-12-22 | T0.3 改动文件 5 个 | 追加 `FlomoTestApp.swift`、`RootTabView.swift` 两处最小改动 | `AppSettings` 必须从根注入，否则设置页与后续列表页各持一份状态 |
 | 2026-12-22 | T0.3 验收含"点按钮看三态" | 增加一条不打桩的联调用例（`LIVE_SERVER_URL` 门控），UI 点击仍待人工 | `URLProtocol` 桩绕过 ATS，只有真连才能证明 `NSAllowsLocalNetworking` 配对了；点击动作无法脚本化，留 30 秒人工确认 |
 | 2026-12-22 | `test.sh` 只跑测试 | 追加 `xcodegen generate` | 新增源文件不在旧工程里，表现为 `cannot find 'AppSettings' in scope`；已实测踩到 |
+| 2026-12-22 | T1.1 改动文件 2 个 | 追加 `Tests/ModelsTests.swift` | 验收命令本身就指向 `-only-testing:FlomoTestTests/ModelsTests`，没有测试文件则该命令跑不出用例（G5 会因空证据拦截） |
+| 2026-12-22 | T1.1 实现要点只写"防抖 300ms" | 追加请求令牌 `generation`，过期响应整包丢弃 | 防抖只减少请求数、不保证响应顺序：快速改关键词时旧响应后到会把列表刷回上一次结果，且本地几乎复现不出来；单测 `testStaleResponseDoesNotOverwriteNewerState` 已锁死该行为 |
+| 2026-12-22 | T1.1 验收只列桩测试 | 追加 `LIVE_SERVER_URL` 门控的真实接口用例 | 桩绕过了 ATS 与真实 JSON，只有真连才能证明"服务端字段与模型对得上"；沿用 T0.3 已有的门控模式，不影响默认 `test.sh` 的离线可跑性 |
+| 2026-12-22 | 测试桩各自定义 | `ModelsTests` 直接复用 `APIClientTests.swift` 里的 `StubURLProtocol` | 同一个 target 内重复定义两份 `URLProtocol` 会让 `protocolClasses` 命中哪个变得不确定；复用也避免以后改桩要改两处 |
