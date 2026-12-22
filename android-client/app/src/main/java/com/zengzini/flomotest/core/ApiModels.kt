@@ -2,6 +2,7 @@ package com.zengzini.flomotest.core
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /**
  * 接口数据结构。
@@ -69,3 +70,34 @@ data class CreateRunResponse(
     val accepted: Int = 0,
     val mode: String = "",
 )
+
+/**
+ * `GET /api/balance`。
+ *
+ * `total` 用 [JsonElement] 而不是 String：服务端可能给数字也可能给带单位的字符串，
+ * 强类型解析会在其中一种上直接抛异常，而余额只是附加信息，不该让页面挂掉。
+ */
+@Serializable
+data class BalanceDto(
+    /** ok / insufficient / nokey / unknown */
+    val state: String = "unknown",
+    val available: Boolean = false,
+    val total: JsonElement? = null,
+    val currency: String = "CNY",
+    val error: String? = null,
+    @SerialName("blocks_execution") val blocksExecution: Boolean = false,
+) {
+    /** 余额展示文案；拿不到数字就显示状态说明 */
+    val displayTotal: String
+        get() {
+            val raw = total?.let { element ->
+                runCatching { element.toString().trim('"') }.getOrNull()
+            }
+            return when {
+                state == "nokey" -> "未配置 Key"
+                state == "unknown" -> "查询失败"
+                raw.isNullOrBlank() -> "—"
+                else -> "$currency $raw"
+            }
+        }
+}

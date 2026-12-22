@@ -8,15 +8,18 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.zengzini.flomotest.core.ApiClient
 import com.zengzini.flomotest.core.ApiError
+import com.zengzini.flomotest.core.BalanceDto
 import com.zengzini.flomotest.core.CaseBriefDto
-import com.zengzini.flomotest.core.CasesApi
 import com.zengzini.flomotest.core.SettingsStore
+import com.zengzini.flomotest.core.TestPlatformApi
+import com.zengzini.flomotest.core.toRunSubmitError
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** 列表筛选条件。空字符串表示"不限" */
@@ -54,6 +57,25 @@ sealed interface CaseListUiState {
 }
 
 /**
+ * 提交执行的三态 + 终态区分。
+ *
+ * `Started` 携带 runId 与 accepted：导航需要 runId，
+ * 而 accepted 与服务端入库数一致，用于发现"勾了 5 条只接受 3 条"（有停用用例）。
+ */
+sealed interface RunSubmitUiState {
+    data object Idle : RunSubmitUiState
+    data object Submitting : RunSubmitUiState
+    data class Started(val runId: Int, val accepted: Int) : RunSubmitUiState
+    data class Failed(val message: String) : RunSubmitUiState
+}
+
+sealed interface BalanceUiState {
+    data object Loading : BalanceUiState
+    data class Loaded(val balance: BalanceDto) : BalanceUiState
+    data class Failed(val message: String) : BalanceUiState
+}
+
+/**
  * 用例列表状态机。
  *
  * 两个关键设计：
@@ -63,12 +85,23 @@ sealed interface CaseListUiState {
  */
 class CaseListViewModel(
     private val baseUrlProvider: suspend () -> String,
-    private val apiFactory: (String) -> CasesApi = { ApiClient(it) },
+    private val apiFactory: (String) -> TestPlatformApi = { ApiClient(it) },
     private val debounceMs: Long = 300,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<CaseListUiState>(CaseListUiState.Loading)
     val state: StateFlow<CaseListUiState> = _state.asStateFlow()
+
+    /** 已勾选的用例编号；执行前的唯一依据，与服务端入库数 `accepted` 对照 */
+    private val _selected = MutableStateFlow<Set<String>>(emptySet())
+    val selected: StateFlow<Set<String>> = _selected.asStateFlow()
+
+    /** 提交执行的状态；Started 由 UI 消费后导航到进度页 */
+    private val _submit = MutableStateFlow<RunSubmitUiState>(RunSubmitUiState.Idle)
+    val submit: StateFlow<RunSubmitUiState> = _submit.asStateFlow()
+
+    private val _balance = MutableStateFlow<BalanceUiState>(BalanceUiState.Loading)
+    val balance: StateFlow<BalanceUiState> = _balance.asStateFlow()
 
     /**
      * 搜索词单独暴露给输入框。
@@ -101,6 +134,57 @@ class CaseListViewModel(
         _query.value = ""
         filters = CaseFilters()
         load(debounce = false)
+    }
+
+    // ------------------------------------------------------------ 多选与执行
+
+    fun toggleSelect(caseId: String) {
+        _selected.update { current ->
+            if (caseId in current) current - caseId else current + caseId
+        }
+    }
+
+    fun clearSelection() {
+        _selected.value = emptySet()
+    }
+
+    /** 真实模式提交前必须看余额：余额不足时服务端会 422，提前展示能省一次往返 */
+    fun loadBalance() {
+        viewModelScope.launch {
+            _balance.value = BalanceUiState.Loading
+            _balance.value = try {
+                BalanceUiState.Loaded(apiFactory(baseUrlProvider()).getBalance())
+            } catch (e: ApiError) {
+                BalanceUiState.Failed(e.userMessage())
+            } catch (e: Exception) {
+                BalanceUiState.Failed("余额查询失败")
+            }
+        }
+    }
+
+    fun submitRun(mode: String) {
+        val ids = _selected.value.toList()
+        if (ids.isEmpty()) {
+            _submit.value = RunSubmitUiState.Failed("请先勾选至少一条用例")
+            return
+        }
+        viewModelScope.launch {
+            _submit.value = RunSubmitUiState.Submitting
+            _submit.value = try {
+                val response = apiFactory(baseUrlProvider()).createRun(ids, mode)
+                _selected.value = emptySet()
+                RunSubmitUiState.Started(response.runId, response.accepted)
+            } catch (e: ApiError) {
+                RunSubmitUiState.Failed(e.toRunSubmitError()?.message ?: e.userMessage())
+            } catch (e: Exception) {
+                RunSubmitUiState.Failed("提交失败：${e.message ?: "未知错误"}")
+            }
+        }
+    }
+
+    /** UI 完成跳转后调用，避免旋转屏幕重复导航 */
+    fun consumeSubmitResult() {
+        _submit.value = RunSubmitUiState.Idle
     }
 
     fun retry() = load(debounce = false)

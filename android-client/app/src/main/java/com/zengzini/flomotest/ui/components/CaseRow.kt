@@ -36,6 +36,8 @@ import com.zengzini.flomotest.ui.theme.Spacing
 @Composable
 fun CaseRow(
     item: CaseBriefDto,
+    selected: Boolean = false,
+    onToggleSelect: () -> Unit = {},
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -61,6 +63,12 @@ fun CaseRow(
             .padding(horizontal = Spacing.l, vertical = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // 勾选框独立于整行点击：点框是"选中执行"，点行是"看详情"，两个意图不该抢同一个手势
+        androidx.compose.material3.Checkbox(
+            checked = selected,
+            onCheckedChange = { onToggleSelect() },
+            modifier = Modifier.semantics { contentDescription = "选择 ${item.name}" },
+        )
         // 左侧状态点：颜色 + 位置两条通道，不单靠颜色
         androidx.compose.foundation.layout.Box(
             Modifier

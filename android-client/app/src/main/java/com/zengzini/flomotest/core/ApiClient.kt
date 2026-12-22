@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
 class ApiClient(
     baseUrl: String,
     private val http: OkHttpClient = sharedHttpClient,
-) : CasesApi {
+) : TestPlatformApi {
     /** 去掉尾部斜杠，避免拼出 `//healthz` 这种双斜杠路径 */
     val baseUrl: String = baseUrl.trim().trimEnd('/')
 
@@ -59,7 +59,7 @@ class ApiClient(
         get("/api/cases/${encode(id)}", CaseDetailDto.serializer())
 
     /** 发起执行：服务端 201 立即返回 run_id，不等执行完成 */
-    suspend fun createRun(caseIds: List<String>, mode: String): CreateRunResponse = post(
+    override suspend fun createRun(caseIds: List<String>, mode: String): CreateRunResponse = post(
         path = "/api/runs",
         bodyJson = json.encodeToString(
             CreateRunRequest.serializer(),
@@ -67,6 +67,9 @@ class ApiClient(
         ),
         deserializer = CreateRunResponse.serializer(),
     )
+
+    /** 模型账户余额。服务端查不到时返回 200 + state=unknown，不会抛 */
+    override suspend fun getBalance(): BalanceDto = get("/api/balance", BalanceDto.serializer())
 
     // ---------------------------------------------------------------- 内部实现
 

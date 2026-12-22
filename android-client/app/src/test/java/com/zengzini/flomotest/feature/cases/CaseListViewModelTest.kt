@@ -2,9 +2,11 @@ package com.zengzini.flomotest.feature.cases
 
 import com.zengzini.flomotest.MainDispatcherRule
 import com.zengzini.flomotest.core.ApiError
+import com.zengzini.flomotest.core.BalanceDto
 import com.zengzini.flomotest.core.CaseBriefDto
 import com.zengzini.flomotest.core.CaseListPageDto
-import com.zengzini.flomotest.core.CasesApi
+import com.zengzini.flomotest.core.CreateRunResponse
+import com.zengzini.flomotest.core.TestPlatformApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -31,11 +33,17 @@ class CaseListViewModelTest {
         var error: ApiError? = null,
         /** 每次调用依次取一个延迟，用于构造乱序响应 */
         var latencies: MutableList<Long> = mutableListOf(),
-    ) : CasesApi {
+    ) : TestPlatformApi {
         var calls = 0
         var lastQuery = ""
         var lastCategory = ""
         var lastLevel = ""
+
+        var createResponse = CreateRunResponse(runId = 1, accepted = 1, mode = "offline")
+        var createError: ApiError? = null
+        var lastCaseIds: List<String> = emptyList()
+        var lastMode = ""
+        var balance = BalanceDto()
 
         override suspend fun listCases(
             query: String,
@@ -55,9 +63,18 @@ class CaseListViewModelTest {
 
         override suspend fun getCase(id: String): com.zengzini.flomotest.core.CaseDetailDto =
             com.zengzini.flomotest.core.CaseDetailDto(id = id)
+
+        override suspend fun createRun(caseIds: List<String>, mode: String): CreateRunResponse {
+            lastCaseIds = caseIds
+            lastMode = mode
+            createError?.let { throw it }
+            return createResponse
+        }
+
+        override suspend fun getBalance(): BalanceDto = balance
     }
 
-    private fun vm(api: CasesApi) = CaseListViewModel(
+    private fun vm(api: TestPlatformApi) = CaseListViewModel(
         baseUrlProvider = { "http://test.local" },
         apiFactory = { api },
         debounceMs = 300,
@@ -169,6 +186,59 @@ class CaseListViewModelTest {
         assertEquals("", api.lastCategory)
         assertEquals("", api.lastLevel)
         assertEquals("", api.lastQuery)
+    }
+
+    @Test
+    fun `勾选后提交执行成功 清空选中并带回 runId`() = runTest {
+        val api = FakeApi().apply {
+            createResponse = CreateRunResponse(runId = 7, accepted = 2, mode = "offline")
+        }
+        val vm = vm(api)
+        advanceUntilIdle()
+
+        vm.toggleSelect("a")
+        vm.toggleSelect("b")
+        assertEquals(setOf("a", "b"), vm.selected.value)
+
+        vm.submitRun("offline")
+        advanceUntilIdle()
+
+        val state = vm.submit.value as RunSubmitUiState.Started
+        assertEquals(7, state.runId)
+        assertEquals(2, state.accepted)
+        assertTrue("提交成功后应清空勾选", vm.selected.value.isEmpty())
+        assertEquals(listOf("a", "b"), api.lastCaseIds)
+        assertEquals("offline", api.lastMode)
+    }
+
+    @Test
+    fun `空选中提交直接失败并提示去勾选`() = runTest {
+        val api = FakeApi()
+        val vm = vm(api)
+        advanceUntilIdle()
+
+        vm.submitRun("offline")
+        advanceUntilIdle()
+
+        val state = vm.submit.value as RunSubmitUiState.Failed
+        assertTrue(state.message.contains("勾选"))
+        assertEquals("不应发起请求", 0, api.lastCaseIds.size)
+    }
+
+    @Test
+    fun `提交失败映射服务端原文而不是笼统的提交失败`() = runTest {
+        val api = FakeApi().apply {
+            createError = ApiError.Http(422, "insufficient_balance", "模型账户余额不足（当前 ¥0.12）")
+        }
+        val vm = vm(api)
+        advanceUntilIdle()
+
+        vm.toggleSelect("a")
+        vm.submitRun("real")
+        advanceUntilIdle()
+
+        val state = vm.submit.value as RunSubmitUiState.Failed
+        assertTrue("实际=${state.message}", state.message.contains("余额不足"))
     }
 
     private companion object {

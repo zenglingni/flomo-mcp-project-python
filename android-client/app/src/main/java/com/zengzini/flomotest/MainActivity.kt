@@ -29,6 +29,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.zengzini.flomotest.feature.cases.CaseDetailScreen
 import com.zengzini.flomotest.feature.cases.CaseListScreen
+import com.zengzini.flomotest.feature.runs.RunDetailScreen
 import com.zengzini.flomotest.feature.settings.SettingsScreen
 import com.zengzini.flomotest.ui.theme.FlomoTestTheme
 
@@ -96,11 +97,18 @@ private fun RootScaffold() {
             composable(Tab.Cases.route) {
                 CaseListScreen(
                     onOpenDetail = { id -> navController.navigate("cases/detail/$id") },
+                    onOpenRun = { id -> navController.navigate("runs/detail/$id") },
                 )
             }
             composable("cases/detail/{caseId}") { entry ->
                 CaseDetailScreen(
                     caseId = entry.arguments?.getString("caseId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable("runs/detail/{runId}") { entry ->
+                RunDetailScreen(
+                    runId = entry.arguments?.getString("runId")?.toIntOrNull() ?: 0,
                     onBack = { navController.popBackStack() },
                 )
             }
