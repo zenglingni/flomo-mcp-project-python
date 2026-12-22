@@ -7,3 +7,9 @@ build/
 DerivedData/
 *.xcresult
 .DS_Store
+
+# 打包产物：只保留 IPA 交付包入库，归档与日志可重建
+dist/*.xcarchive/
+dist/*.log
+dist/DistributionSummary.plist
+dist/ExportOptions.plist

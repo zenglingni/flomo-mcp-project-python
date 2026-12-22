@@ -226,3 +226,6 @@ sources:
 | 2026-12-22 | T4.2 验收靠 VoiceOver 走查 | 标签已补齐，走查未执行 | 走查必须真人开 VoiceOver 逐项听，无法脚本化；已按"看不见颜色也能听懂"的标准补到关键元素（指标带四格、期望工具缺失态、轨迹步骤、差异行、进度数字、列表行） |
 | 2026-12-22 | 原计划只做模拟器 | `project.yml` 签名条件改为按 SDK 区分，并写入 `DEVELOPMENT_TEAM` | 真机安装必须签名；原写法（全量 `CODE_SIGNING_ALLOWED: NO`）产出的包无法安装。Team 写进工程定义是为了 regenerate 不丢 |
 | 2026-12-22 | 无障碍只加 `accessibilityLabel` | 同时补 `accessibilityValue` 与 `accessibilityHint`，并对多字段行用 `accessibilityElement(children: .ignore)` 合并 | 合并前 VoiceOver 会把"3 / 12"读成"三 斜杠 十二"；`Value` 用来表达状态（已启用/已停用/需要关注），`Hint` 表达"点两下会发生什么" |
+| 2026-12-22 | 打包交付 | 新增 `Scripts/ExportOptions.plist` + `dist/flomo-test-0.1.0.ipa` | 与 Android 对齐交付可安装产物；个人免费团队只能走 development 导出，描述文件内设备 7 天后需重签 |
+| 2026-12-22 | 真机默认地址 | `DefaultServerURL` 由 192.168.232.215 改为 192.168.1.200 | Mac 换网络后旧地址不可达；真机首次启动读的是 Info.plist 里的默认值 |
+| 2026-12-22 | 真机安装验证 | 未执行：`devicectl` 报 device unavailable | iPhone 当前未连接；IPA 已产出，设备接上后用 `xcrun devicectl device install app --device <id> dist/flomo-test-0.1.0.ipa` 安装 |

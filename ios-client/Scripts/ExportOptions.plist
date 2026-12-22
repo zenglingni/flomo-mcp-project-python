@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!--
+      自测分发用：development 导出，装到已注册在这台 Mac 个人团队下的设备。
+      个人免费团队不能走 ad-hoc / app-store 分发，且描述文件里的设备 7 天后需重签。
+    -->
+    <key>method</key>
+    <string>development</string>
+    <key>teamID</key>
+    <string>969W7RR6R3</string>
+    <key>signingStyle</key>
+    <string>automatic</string>
+</dict>
+</plist>

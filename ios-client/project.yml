@@ -48,7 +48,7 @@ targets:
         CFBundleDisplayName: flomo 测试
         # 真机首次启动的默认服务地址：真机上 127.0.0.1 指向手机自己，必须用 Mac 的局域网 IP。
         # 换网络环境时改这里并重新 generate，或在 App 设置页直接改地址。
-        DefaultServerURL: http://192.168.232.215:8090
+        DefaultServerURL: http://192.168.1.200:8090
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
