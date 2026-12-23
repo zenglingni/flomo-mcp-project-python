@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS users (
   dept        TEXT,
   grad_year   INTEGER,
   status      TEXT NOT NULL DEFAULT 'unverified',
+  avatar      TEXT,
   created_at  TEXT NOT NULL,
   deleted_at  TEXT
 );
@@ -174,7 +175,19 @@ def connect(db_path: str | Path) -> sqlite3.Connection:
 def ensure_schema(conn: sqlite3.Connection) -> None:
     """创建全部表与索引（幂等，重复调用不改动已有数据）。"""
     conn.executescript(SCHEMA)
+    migrate(conn)
     conn.commit()
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    """老库补列：``CREATE TABLE IF NOT EXISTS`` 不会给已存在的表加字段，只能显式 ALTER。
+
+    目前只有一条：``users.avatar``（T12 头像）。新增列一律按「先查 PRAGMA 再 ALTER」写，
+    保证已有数据库（开发机上的 alumni_miniapp.db）升级后不报错、不丢数据。
+    """
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+    if "avatar" not in columns:
+        conn.execute("ALTER TABLE users ADD COLUMN avatar TEXT")
 
 
 def seed_invites(

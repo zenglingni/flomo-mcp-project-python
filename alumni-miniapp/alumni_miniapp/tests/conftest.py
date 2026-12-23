@@ -50,9 +50,15 @@ def private_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture()
-def client(db_path: Path, private_dir: Path) -> Iterator[TestClient]:
+def media_dir(tmp_path: Path) -> Path:
+    """用例专属公开媒体目录（头像），避免写到产品的 data/media。"""
+    return tmp_path / "media"
+
+
+@pytest.fixture()
+def client(db_path: Path, private_dir: Path, media_dir: Path) -> Iterator[TestClient]:
     """已启动（执行 lifespan）的测试客户端。"""
-    with TestClient(create_app(db_path, private_dir)) as test_client:
+    with TestClient(create_app(db_path, private_dir, media_dir)) as test_client:
         yield test_client
 
 

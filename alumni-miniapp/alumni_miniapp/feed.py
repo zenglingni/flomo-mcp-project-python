@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query, Request
 
@@ -29,7 +30,7 @@ CURSOR_MAX = 2**62  # 首屏游标：大于任何自增 id
 
 _FEED_SELECT = """
 SELECT p.id, p.user_id, p.kind, p.body, p.status, p.created_at,
-       u.nickname, u.dept, u.grad_year, u.school,
+       u.nickname, u.avatar, u.dept, u.grad_year, u.school,
        j.company, j.title, j.city, j.years, j.status AS job_status,
        (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
        (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id AND l.user_id = ?) AS liked_by_me,
@@ -88,6 +89,7 @@ def _post_item(row: sqlite3.Row, viewer_id: int) -> dict[str, Any]:
         "author": {
             "id": row["user_id"],
             "nickname": row["nickname"],
+            "avatar": f"/media/{quote(row['avatar'])}" if row["avatar"] else None,
             "school": row["school"],
             "dept": row["dept"],
             "grad_year": row["grad_year"],

@@ -11,13 +11,14 @@ import logging
 import sqlite3
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from pydantic import ValidationError
 
-from alumni_miniapp import db, storage
+from alumni_miniapp import db, moderation, storage
 from alumni_miniapp.config import CONSENT_DOC_VERSION, SCHOOL, now
-from alumni_miniapp.schemas import ApiError, ConsentIn, InviteCheckIn, ProfileIn, ok
+from alumni_miniapp.schemas import ApiError, ConsentIn, InviteCheckIn, ProfileIn, ProfileUpdateIn, ok
 
 logger = logging.getLogger("alumni_miniapp.auth")
 
@@ -56,6 +57,7 @@ def public_profile(row: sqlite3.Row) -> dict[str, Any]:
     return {
         "id": row["id"],
         "nickname": row["nickname"],
+        "avatar": f"/media/{quote(row['avatar'])}" if row["avatar"] else None,
         "school": row["school"],
         "dept": row["dept"],
         "grad_year": row["grad_year"],
@@ -73,6 +75,61 @@ def latest_verification(conn: sqlite3.Connection, user_id: int) -> dict[str, Any
         (user_id,),
     ).fetchone()
     return dict(row) if row else None
+
+
+# --------------------------------------------------------------------------- 头像与昵称
+
+
+def update_nickname(conn: sqlite3.Connection, user: sqlite3.Row, nickname: str) -> dict[str, Any]:
+    """修改昵称：过机审 + 全局唯一（排除已注销账号）。
+
+    :raises ApiError: 422 ``content_rejected`` 命中违规词；409 ``nickname_taken`` 重名
+    """
+    clean = nickname.strip()
+    moderation.check_text(clean, openid=user["openid"])
+    taken = conn.execute(
+        "SELECT 1 FROM users WHERE nickname = ? AND id != ? AND status != 'deleted'",
+        (clean, user["id"]),
+    ).fetchone()
+    if taken is not None:
+        raise ApiError(409, "nickname_taken", "这个昵称已经有人用了，请换一个")
+    conn.execute("UPDATE users SET nickname = ? WHERE id = ?", (clean, user["id"]))
+    conn.commit()
+    logger.info("昵称修改：user=%s nickname=%s", user["id"], clean)
+    return {"nickname": clean}
+
+
+def update_avatar(
+    conn: sqlite3.Connection,
+    user: sqlite3.Row,
+    *,
+    content: bytes,
+    filename: str,
+    media_dir: str | Path | None = None,
+    ts: str | None = None,
+) -> dict[str, Any]:
+    """上传头像：复用证件存储的校验（后缀白名单 + 5MB 上限），落公开 media 目录并删掉旧图。
+
+    :raises ApiError: 422 ``bad_avatar`` 文件不合法
+    """
+    stamp = ts or now()
+    try:
+        name = storage.save_cert(
+            content, filename, owner=str(user["id"]), stamp=stamp, target_dir=media_dir
+        )
+    except storage.CertRejected as exc:
+        raise ApiError(422, "bad_avatar", f"{exc}；请重新选择 jpg/png 图片") from exc
+
+    old = user["avatar"]
+    conn.execute("UPDATE users SET avatar = ? WHERE id = ?", (name, user["id"]))
+    conn.commit()
+    if old and old != name:
+        try:
+            storage.delete_cert(old, media_dir)
+        except storage.CertRejected as exc:
+            logger.warning("旧头像删除失败：user=%s reason=%s", user["id"], exc)
+    logger.info("头像更新：user=%s file=%s", user["id"], name)
+    return {"avatar": f"/media/{quote(name)}"}
 
 
 def require_openid(request: Request) -> str:
@@ -293,3 +350,30 @@ def me(request: Request, user: sqlite3.Row = Depends(require_user)) -> dict:
         profile = public_profile(fresh)
         profile["latest_verification"] = latest_verification(conn, fresh["id"])
     return ok(profile)
+
+
+@router.post("/me/profile")
+def update_profile(payload: ProfileUpdateIn, request: Request, user: sqlite3.Row = Depends(require_user)) -> dict:
+    """修改昵称（唯一性在 service 层判，与「模型只做字段级校验」的约定一致）。"""
+    with db.session(request.app) as conn:
+        data = update_nickname(conn, user, payload.nickname)
+    return ok(data)
+
+
+@router.post("/me/avatar")
+async def upload_avatar(
+    request: Request,
+    avatar: UploadFile = File(...),
+    user: sqlite3.Row = Depends(require_user),
+) -> dict:
+    """上传头像：小程序端先压缩再上传，服务端只存不处理。"""
+    content = await avatar.read()
+    with db.session(request.app) as conn:
+        data = update_avatar(
+            conn,
+            user,
+            content=content,
+            filename=avatar.filename or "",
+            media_dir=request.app.state.media_dir,
+        )
+    return ok(data)

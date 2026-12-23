@@ -13,6 +13,7 @@ from alumni_miniapp.config import (
     MAX_BODY_CHARS,
     MAX_DEPT_CHARS,
     MAX_DM_CHARS,
+    MAX_NICKNAME_CHARS,
 )
 
 Name30 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
@@ -45,6 +46,12 @@ class InviteCheckIn(BaseModel):
 
 class ConsentIn(BaseModel):
     doc_version: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+
+
+class ProfileUpdateIn(BaseModel):
+    """修改昵称：只允许昵称，不碰任何认证字段。"""
+
+    nickname: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_NICKNAME_CHARS)]
 
 
 class ProfileIn(BaseModel):

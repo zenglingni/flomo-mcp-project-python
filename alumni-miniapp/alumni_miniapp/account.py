@@ -32,6 +32,7 @@ def delete_account(
     user: sqlite3.Row,
     *,
     private_dir: str | Path | None = None,
+    media_dir: str | Path | None = None,
     ts: str | None = None,
 ) -> dict[str, Any]:
     """注销账号：清空身份字段、删除个人数据、帖子转逻辑删除。
@@ -75,9 +76,17 @@ def delete_account(
             (stamp, user_id),
         )
 
+    # 头像也是个人数据：删文件并把库字段置空（证件走 private 目录，头像走公开 media 目录）
+    avatar = user["avatar"]
+    if avatar:
+        try:
+            storage.delete_cert(avatar, media_dir)
+        except storage.CertRejected as exc:
+            logger.warning("注销删头像失败：user=%s reason=%s", user_id, exc)
+
     conn.execute(
-        "UPDATE users SET status = 'deleted', deleted_at = ?, nickname = '', dept = NULL, grad_year = NULL "
-        "WHERE id = ?",
+        "UPDATE users SET status = 'deleted', deleted_at = ?, nickname = '', dept = NULL, grad_year = NULL, "
+        "avatar = NULL WHERE id = ?",
         (stamp, user_id),
     )
     conn.commit()
@@ -89,5 +98,10 @@ def delete_account(
 def delete_route(request: Request, user: sqlite3.Row = Depends(require_user)) -> dict:
     """注销当前账号并删除个人数据（幂等失败：再次调用返回 401）。"""
     with db.session(request.app) as conn:
-        data = delete_account(conn, user, private_dir=request.app.state.private_dir)
+        data = delete_account(
+            conn,
+            user,
+            private_dir=request.app.state.private_dir,
+            media_dir=request.app.state.media_dir,
+        )
     return ok(data)

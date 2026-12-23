@@ -15,12 +15,13 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from alumni_miniapp import __version__, db, tasks
 from alumni_miniapp.account import router as account_router
 from alumni_miniapp.admin import router as admin_router
 from alumni_miniapp.auth import router as auth_router
-from alumni_miniapp.config import PRIVATE_DIR, moderation_provider, resolve_db
+from alumni_miniapp.config import MEDIA_DIR, PRIVATE_DIR, moderation_provider, resolve_db
 from alumni_miniapp.feed import router as feed_router
 from alumni_miniapp.referral import router as referral_router
 from alumni_miniapp.report import router as report_router
@@ -42,15 +43,21 @@ def _probe_db(db_file: Path) -> str | None:
     return None
 
 
-def create_app(db_path: str | Path | None = None, private_dir: str | Path | None = None) -> FastAPI:
+def create_app(
+    db_path: str | Path | None = None,
+    private_dir: str | Path | None = None,
+    media_dir: str | Path | None = None,
+) -> FastAPI:
     """构造应用。
 
     :param db_path: 数据库文件路径；``None`` 时按 ``ALUMNI_DB`` / 默认库解析
     :param private_dir: 证件原图目录；``None`` 时用产品内 ``data/private``（测试注入 tmp_path）
+    :param media_dir: 公开媒体目录（头像）；``None`` 时用产品内 ``data/media``
     :return: 已装配路由的 FastAPI 实例
     """
     db_file = resolve_db(db_path)
     cert_dir = Path(private_dir) if private_dir else PRIVATE_DIR
+    public_dir = Path(media_dir) if media_dir else MEDIA_DIR
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -67,6 +74,10 @@ def create_app(db_path: str | Path | None = None, private_dir: str | Path | None
     app = FastAPI(title="湖南大学同校职业圈", version=__version__, lifespan=lifespan)
     app.state.db_path = db_file
     app.state.private_dir = cert_dir
+    app.state.media_dir = public_dir
+    # 头像对外可读：只挂公开媒体目录，证件目录（data/private）绝不挂载
+    public_dir.mkdir(parents=True, exist_ok=True)
+    app.mount("/media", StaticFiles(directory=str(public_dir)), name="media")
     app.include_router(account_router)
     app.include_router(auth_router)
     app.include_router(admin_router)

@@ -38,6 +38,7 @@ FIRST_POSTS_NEED_REVIEW = 3  # 新用户前 3 条内容先审后发
 MAX_BODY_CHARS = 1000  # 帖子正文上限
 MAX_DM_CHARS = 200  # 私信上限
 MAX_DEPT_CHARS = 30  # 院系名称上限
+MAX_NICKNAME_CHARS = 20  # 昵称上限（展示在信息流，太长会挤掉身份徽标）
 MAX_CERT_BYTES = 5 * 1024 * 1024  # 证件原图上限 5MB
 CERT_SUFFIXES = (".jpg", ".jpeg", ".png")  # 只收图片，压缩后上传
 CONSENT_DOC_VERSION = "v1"  # 《认证信息处理说明》文案版本，改文案必须同步改这里
