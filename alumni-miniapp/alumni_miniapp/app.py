@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import sqlite3
 from collections.abc import AsyncIterator
@@ -15,7 +16,8 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from alumni_miniapp import __version__, db
+from alumni_miniapp import __version__, db, tasks
+from alumni_miniapp.admin import router as admin_router
 from alumni_miniapp.auth import router as auth_router
 from alumni_miniapp.config import PRIVATE_DIR, moderation_provider, resolve_db
 from alumni_miniapp.schemas import ApiError
@@ -49,13 +51,20 @@ def create_app(db_path: str | Path | None = None, private_dir: str | Path | None
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         db.init_db(db_file)
+        # 启动即清理一次，避免上次进程异常退出留下过期证件；之后每小时一轮
+        await asyncio.to_thread(tasks.run_purge, db_file, cert_dir)
+        cleaner = asyncio.create_task(tasks.purge_forever(db_file, cert_dir))
         logger.info("启动完成：库=%s 内容安全=%s", db_file, moderation_provider())
-        yield
+        try:
+            yield
+        finally:
+            cleaner.cancel()
 
     app = FastAPI(title="湖南大学同校职业圈", version=__version__, lifespan=lifespan)
     app.state.db_path = db_file
     app.state.private_dir = cert_dir
     app.include_router(auth_router)
+    app.include_router(admin_router)
 
     @app.exception_handler(ApiError)
     def _handle_api_error(_: Request, exc: ApiError) -> JSONResponse:

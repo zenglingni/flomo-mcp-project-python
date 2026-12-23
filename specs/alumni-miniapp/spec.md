@@ -75,6 +75,7 @@ sources:
 | 2026-12-23 | T1 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k health`；`cd alumni-miniapp && ../.venv/bin/python -m alumni_miniapp --port 8091` + `curl -s localhost:8091/healthz` | 7 passed；返回 `{"status":"ok","db":".../alumni_miniapp/alumni_miniapp.db","moderation":"mock"}`；`ruff check alumni-miniapp` 零告警。端口改 8091 见 §6 偏差 | 通过 |
 | 2026-12-23 | T2 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k "models or health"`；`ruff check alumni-miniapp` | 22 passed（建表幂等、WAL/busy_timeout、种子幂等、grad_year/正文/私信长度越界被拒）；ruff 零告警 | 通过 |
 | 2026-12-23 | T3 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k auth --cov=alumni_miniapp` | 24 passed；auth.py 覆盖 96%、storage.py 100%，全局 96%。`POST /api/posts` 的 403 断言由 T5 路由落地后补，本阶段以 `require_verified` 单测覆盖同一规则 | 通过 |
+| 2026-12-23 | T4 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k "review or purge"`；全量 `--cov=alumni_miniapp` | 19 passed；全量 65 passed、总覆盖 97%。A3 断言成立：注入 now+25h 后原图文件不存在、`verifications` 行仍在且 `cert_path` 置空 | 通过 |
 |  |  |  |  |  |
 
 ## 6. 偏差与决策

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>校友认证审核</title>
+  <style>
+    body { margin: 0; padding: 24px; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+           background: #f5f6f8; color: #1f2329; }
+    h1 { font-size: 18px; margin: 0 0 16px; }
+    .empty { color: #646a73; font-size: 14px; }
+    .card { display: flex; gap: 16px; align-items: flex-start; background: #fff; border-radius: 8px;
+            padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+    .thumb { width: 120px; height: 90px; object-fit: cover; border-radius: 4px; background: #eef0f3;
+             border: 1px solid #e5e6eb; }
+    .meta { flex: 1; font-size: 14px; line-height: 1.8; }
+    .meta p { margin: 0; }
+    .ts { color: #646a73; font-size: 12px; }
+    .actions { display: flex; flex-direction: column; gap: 8px; width: 200px; }
+    .actions form { display: flex; gap: 6px; }
+    input[type="text"] { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #dee0e3;
+                         border-radius: 4px; font-size: 13px; }
+    button { padding: 6px 14px; border: 0; border-radius: 4px; background: #1664ff; color: #fff;
+             font-size: 13px; cursor: pointer; white-space: nowrap; }
+    button.reject { background: #f54a45; }
+    .tip { margin-top: 16px; font-size: 12px; color: #646a73; }
+  </style>
+</head>
+<body>
+  <h1>待审认证（{{ items | length }}）</h1>
+  {% if not items %}
+  <p class="empty">当前没有待审的认证申请。</p>
+  {% endif %}
+  {% for item in items %}
+  <section class="card">
+    <img class="thumb" src="{{ item.cert_url }}" alt="证件缩略图">
+    <div class="meta">
+      <p>{{ item.nickname }} · {{ item.dept }} · {{ item.grad_year }} 届</p>
+      <p class="ts">提交时间：{{ item.submitted_at }}</p>
+    </div>
+    <div class="actions">
+      <form method="post" action="/admin/review/{{ item.id }}?token={{ token | urlencode }}">
+        <input type="hidden" name="decision" value="approve">
+        <button type="submit">通过</button>
+      </form>
+      <form method="post" action="/admin/review/{{ item.id }}?token={{ token | urlencode }}">
+        <input type="hidden" name="decision" value="reject">
+        <input type="text" name="reason" placeholder="驳回原因（必填）" maxlength="200" required>
+        <button type="submit" class="reject">驳回</button>
+      </form>
+    </div>
+  </section>
+  {% endfor %}
+  <p class="tip">证件原图按 24 小时规则自动删除；本页只对持有 token 的人可见。</p>
+</body>
+</html>
