@@ -67,6 +67,7 @@ sources:
 | T8 | 注销与数据删除 | `alumni-miniapp/alumni_miniapp/account.py` | T3 | `pytest -q -k account` |
 | T9 | 小程序端页面与联调 | `alumni-miniapp/miniprogram/**` | T5 T6 | 真机走通「认证 → 发帖 → 看岗位 → 发一次私信」；逐条对照 `ui-prototype/index.html` B3 标注 |
 | T10 | 全量回归与证据归档 | — | T1–T9 | A9 + A10 两条命令 |
+| T11 | 内容审核后台（补 T5「先审后发」缺的处置入口） | `alumni-miniapp/alumni_miniapp/admin.py` `templates/review_posts.html` `templates/review.html` `tests/test_review_content.py` | T4 T5 | `pytest -q -k "review_content"`；浏览器 `/admin/posts?token=` 能看到待审帖子/评论并放行 |
 
 ## 5. 证据
 
@@ -82,6 +83,7 @@ sources:
 | 2026-12-23 | T8 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k account`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp` | 10 passed；全量 132 passed、总覆盖 98%，`account.py` 95%。A8 成立：注销后该用户 `GET /api/feed` 401 `unauthenticated`、其帖子详情 404 且不出现在他人信息流；身份字段清空、点赞/拉黑/私信物理删除、证件原图立即删除而 `verifications` 行保留、`consents` 保留 | 通过 |
 | 2026-12-23 | T9 | 静态：`node --check`（全部 10 个 JS）＋ JSON 解析＋页面四件套完整性＋绑定方法/`aria-label` 脚本自检；后端：`.venv/bin/pytest -q -k e2e`；全量 `--cov=alumni_miniapp` | 小程序 9 个页面全部落文件，JS 语法与 JSON 校验零错误，`bindtap/catchtap` 方法全部存在且交互元素均带 `aria-label`；E2E（真实 uvicorn 随机端口 + httpx）跑通「认证 → 发帖（前 3 条待审） → 看岗位 → 私信一次（二次 429） → 举报/拉黑 → 注销」，全量 137 passed、覆盖 98%。**微信开发者工具内的人工勾验（P1–P8 视觉与交互）尚未执行**，B3 十条已按代码逐条自检（见 §6） | 部分完成，待人工勾验 |
 | 2026-12-23 | T10 | `ruff check alumni-miniapp`；`pytest alumni-miniapp/alumni_miniapp/tests -q --cov=alumni_miniapp --cov-fail-under=80`；`pytest tests/ deepeval_test/tests -q --cov=src --cov-fail-under=90`；`git status --porcelain` | A9 通过：ruff 零告警，137 passed、覆盖 98%（门禁 80%）。A10 通过：旧链路 113 passed、1 skipped、`src` 覆盖 100%（门禁 90%）。A1 在端口 8090 仍被既有 `test_platform` 进程占用（`curl localhost:8090/healthz` 返回 `{"status":"ok","db":"ok","cases":12}`，非本应用响应），本应用改用随机空闲端口 + E2E 验证同一启动路径；`git status` 中已跟踪文件仅 `.trae/rules/project_rules.md`、`README.md` 两处**本功能之前**就存在的改动，本功能未触碰 | 通过（A1 端口偏差见 §6） |
+| 2026-12-23 | T11 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k review_content`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp` | 10 passed；全量 147 passed、总覆盖 98%，`admin.py` 97%。通过即进信息流、驳回不再展示；评论审核同样生效；无 token 403 `admin_forbidden`、重复处理 409、非法类型/决策 422、内容不存在 404。补上了 T5「前 3 条先审后发」缺失的处置入口 | 通过 |
 |  |  |  |  |  |
 
 ## 6. 偏差与决策
@@ -106,3 +108,4 @@ sources:
 | 2026-12-23 | E2E 层落在 `tests/test_e2e.py`：用 `sys.executable -c` 起真实 uvicorn（随机端口、tmp 库与 tmp 证件目录）＋httpx 串完整链路 | 满足 §10 E2E 要求，同时避免把证件写进产品 `data/private`；子进程用 `sys.executable` 保证与当前环境一致 |
 | 2026-12-23 | B3 十条自检结论：触控统一 ≥88rpx（筛选徽标外层补 88rpx 热区，相邻间距 16rpx）；底部操作条留 48rpx + `env(safe-area-inset-bottom)`；正文 30rpx、脚注 24rpx、徽标 22rpx；状态均以文字表达（待审核/已驳回/已发送/已拉黑）；表单错误紧贴字段且草稿不清空；列表页四态齐全；不可用动作一律 `disabled` + 原因文案；页面不展示姓名/学号/手机号/微信；文案无感叹号且错误含「发生了什么 + 怎么办」 | 与 `ui-prototype/index.html` B3 表格逐条对照 |
 | 2026-12-23 | A1 的 8090 端口仍被既有 `test_platform` 进程占用（本次复核 `curl localhost:8090/healthz` 返回 `{"status":"ok","db":"ok","cases":12}`，是测试平台响应），不擅自杀他人进程；本应用改在随机空闲端口验证同一启动路径（E2E 与临时进程复核均返回 `{"status":"ok","db":"...","moderation":"mock"}`） | 与 T1 记录一致，阻塞来自仓库遗留进程，不属本功能缺陷 |
+| 2026-12-23 | 新增管理端路由 `GET /admin/posts`（内容待审页）与 `POST /admin/posts/{kind}/{id}`（通过/驳回），未列入 §6 的 18 条 API 表 | T5 只写了「前 3 条进 pending」，没有任何处置入口，导致内容永久卡在待审；该缺口在人工联调时暴露，补为 T11。驳回原因仅进日志（`posts/comments` 表无原因字段，作者端不展示原因） |

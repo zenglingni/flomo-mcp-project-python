@@ -8,6 +8,8 @@
     body { margin: 0; padding: 24px; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
            background: #f5f6f8; color: #1f2329; }
     h1 { font-size: 18px; margin: 0 0 16px; }
+    .nav { font-size: 13px; margin: -8px 0 16px; color: #646a73; }
+    .nav a { color: #1664ff; text-decoration: none; }
     .empty { color: #646a73; font-size: 14px; }
     .card { display: flex; gap: 16px; align-items: flex-start; background: #fff; border-radius: 8px;
             padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
@@ -28,6 +30,7 @@
 </head>
 <body>
   <h1>待审认证（{{ items | length }}）</h1>
+  <p class="nav">内容审核（前 3 条先审后发）：<a href="/admin/posts?token={{ token | urlencode }}">去内容审核 →</a></p>
   {% if not items %}
   <p class="empty">当前没有待审的认证申请。</p>
   {% endif %}
