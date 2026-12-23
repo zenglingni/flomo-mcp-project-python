@@ -73,6 +73,7 @@ sources:
 | 日期 | T | 命令 | 结果摘要 | 结论 |
 |---|---|---|---|---|
 | 2026-12-23 | T1 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k health`；`cd alumni-miniapp && ../.venv/bin/python -m alumni_miniapp --port 8091` + `curl -s localhost:8091/healthz` | 7 passed；返回 `{"status":"ok","db":".../alumni_miniapp/alumni_miniapp.db","moderation":"mock"}`；`ruff check alumni-miniapp` 零告警。端口改 8091 见 §6 偏差 | 通过 |
+| 2026-12-23 | T2 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k "models or health"`；`ruff check alumni-miniapp` | 22 passed（建表幂等、WAL/busy_timeout、种子幂等、grad_year/正文/私信长度越界被拒）；ruff 零告警 | 通过 |
 |  |  |  |  |  |
 
 ## 6. 偏差与决策
