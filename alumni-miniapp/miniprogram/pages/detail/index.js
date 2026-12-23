@@ -48,6 +48,7 @@ Page({
         ? post.author.grad_year + ' 届 · ' + (post.author.dept || '院系未填')
         : '未认证',
       initial: (post.author.nickname || '校')[0],
+      avatarUrl: api.mediaUrl(post.author.avatar),
       comment_list: (post.comment_list || []).map((one) =>
         Object.assign({}, one, { time: api.timeAgo(one.created_at), initial: (one.nickname || '校')[0] })
       )

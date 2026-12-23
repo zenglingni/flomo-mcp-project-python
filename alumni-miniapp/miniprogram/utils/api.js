@@ -56,12 +56,12 @@ function request(path, options) {
   });
 }
 
-function upload(path, filePath, formData) {
+function upload(path, filePath, formData, fieldName) {
   return new Promise(function (resolve, reject) {
     wx.uploadFile({
       url: app.globalData.apiBase + path,
       filePath: filePath,
-      name: 'cert',
+      name: fieldName || 'cert',
       formData: formData,
       timeout: 30000,
       header: { 'X-Openid': openid() },
@@ -112,6 +112,22 @@ module.exports = {
   request: request,
   upload: upload,
   timeAgo: timeAgo,
+  // 后端只回相对路径（/media/xxx.jpg），展示前统一拼上服务地址
+  mediaUrl: function (path) {
+    if (!path) {
+      return '';
+    }
+    if (path.indexOf('http') === 0) {
+      return path;
+    }
+    return app.globalData.apiBase + path;
+  },
+  updateProfile: function (nickname) {
+    return request('/api/me/profile', { method: 'POST', data: { nickname: nickname } });
+  },
+  uploadAvatar: function (filePath) {
+    return upload('/api/me/avatar', filePath, {}, 'avatar');
+  },
   me: function () {
     return request('/api/me');
   },

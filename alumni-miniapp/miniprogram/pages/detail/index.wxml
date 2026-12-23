@@ -13,7 +13,10 @@
   <block wx:else>
     <view class="card pad stack">
       <view class="post-head">
-        <view class="avatar">{{post.initial}}</view>
+        <view class="avatar">
+          <image wx:if="{{post.avatarUrl}}" class="avatar-img" src="{{post.avatarUrl}}" mode="aspectFill" />
+          <text wx:else>{{post.initial}}</text>
+        </view>
         <view class="stack" style="gap: 0;">
           <text class="post-name">{{post.author.nickname}}</text>
           <text class="post-meta">{{post.authorLabel}} · {{post.time}}</text>

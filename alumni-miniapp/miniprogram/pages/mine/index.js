@@ -15,8 +15,13 @@ Page({
     error: '',
     me: null,
     initial: '',
+    avatarUrl: '',
     statusText: '',
     badgeText: '',
+    avatarBusy: false,
+    showNickname: false,
+    nicknameDraft: '',
+    nicknameError: '',
     showDoc: false,
     showDelete: false,
     deleting: false,
@@ -36,6 +41,8 @@ Page({
           loading: false,
           me: me,
           initial: (me.nickname || '校')[0],
+          avatarUrl: api.mediaUrl(me.avatar),
+          nicknameDraft: me.nickname,
           statusText: STATUS_TEXT[me.status] || me.status,
           badgeText: me.grad_year ? me.grad_year + ' 届 · ' + (me.dept || '院系未填') : '未认证'
         });
@@ -51,6 +58,87 @@ Page({
 
   goStatus() {
     wx.navigateTo({ url: '/pages/status/index' });
+  },
+
+  // ------------------------------------------------------------------ 头像
+
+  onAvatarTap() {
+    if (this.data.avatarBusy) {
+      return;
+    }
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: (res) => {
+        const file = res.tempFiles[0];
+        if (file.size > 5 * 1024 * 1024) {
+          // 超过 5MB 先压缩；压缩失败再提示换图
+          wx.compressImage({
+            src: file.tempFilePath,
+            quality: 60,
+            success: (out) => this.uploadAvatar(out.tempFilePath),
+            fail: () => wx.showToast({ title: '图片超过 5MB 且压缩失败，请换一张', icon: 'none' })
+          });
+          return;
+        }
+        this.uploadAvatar(file.tempFilePath);
+      }
+    });
+  },
+
+  uploadAvatar(filePath) {
+    this.setData({ avatarBusy: true });
+    api
+      .uploadAvatar(filePath)
+      .then((data) => {
+        this.setData({ avatarBusy: false, avatarUrl: api.mediaUrl(data.avatar), 'me.avatar': data.avatar });
+      })
+      .catch((err) => {
+        this.setData({ avatarBusy: false });
+        wx.showModal({ title: '头像上传失败', content: err.message, showCancel: false });
+      });
+  },
+
+  // ------------------------------------------------------------------ 昵称
+
+  onNicknameTap() {
+    this.setData({
+      showNickname: true,
+      nicknameDraft: (this.data.me && this.data.me.nickname) || '',
+      nicknameError: ''
+    });
+  },
+
+  onNicknameInput(event) {
+    this.setData({ nicknameDraft: event.detail.value, nicknameError: '' });
+  },
+
+  onNicknameCancel() {
+    this.setData({ showNickname: false, nicknameError: '' });
+  },
+
+  onNicknameSave() {
+    const nickname = (this.data.nicknameDraft || '').trim();
+    if (!nickname) {
+      this.setData({ nicknameError: '昵称不能为空，请填写 1–20 个字' });
+      return;
+    }
+    if (nickname.length > 20) {
+      this.setData({ nicknameError: '昵称最多 20 个字，当前 ' + nickname.length + ' 个字' });
+      return;
+    }
+    api
+      .updateProfile(nickname)
+      .then((data) => {
+        this.setData({
+          showNickname: false,
+          'me.nickname': data.nickname,
+          initial: (data.nickname || '校')[0]
+        });
+        wx.showToast({ title: '昵称已更新', icon: 'none' });
+      })
+      .catch((err) => this.setData({ nicknameError: err.message }));
   },
 
   onShowDoc() {

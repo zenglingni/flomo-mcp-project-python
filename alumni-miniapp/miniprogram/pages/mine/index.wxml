@@ -12,9 +12,16 @@
 
   <block wx:else>
     <view class="card pad hstack" style="gap: 24rpx;">
-      <view class="avatar" style="width: 88rpx; height: 88rpx; font-size: 30rpx;">{{initial}}</view>
-      <view class="stack" style="gap: 8rpx;">
-        <text class="post-name">{{me.nickname}}</text>
+      <view class="avatar avatar-lg" aria-label="更换头像" bindtap="onAvatarTap">
+        <image wx:if="{{avatarUrl}}" class="avatar-img" src="{{avatarUrl}}" mode="aspectFill" />
+        <text wx:else>{{initial}}</text>
+        <view wx:if="{{avatarBusy}}" class="avatar-mask"><text class="avatar-mask-text">上传中</text></view>
+      </view>
+      <view class="stack" style="gap: 8rpx; flex: 1;">
+        <view class="name-hit" aria-label="修改昵称" bindtap="onNicknameTap">
+          <text class="post-name">{{me.nickname}}</text>
+          <text class="edit-hint">修改</text>
+        </view>
         <text class="badge {{me.status === 'verified' ? '' : 'badge-neutral'}}">{{badgeText}}</text>
       </view>
     </view>
@@ -37,6 +44,27 @@
     <view class="grow"></view>
     <view class="muted" style="text-align: center;">仅同校 2013–2015 届实名校友可见</view>
   </block>
+</view>
+
+<!-- 修改昵称 -->
+<view wx:if="{{showNickname}}" class="mask">
+  <view class="sheet" aria-label="修改昵称弹层内容" catchtap="noop">
+    <view class="sheet-title">修改昵称</view>
+    <view class="sheet-text">昵称会展示在校友圈，身份徽标仍只显示毕业届与院系，不显示真实姓名。</view>
+    <input
+      class="input"
+      value="{{nicknameDraft}}"
+      maxlength="20"
+      placeholder="1–20 个字"
+      placeholder-class="placeholder"
+      aria-label="昵称输入框"
+      bindinput="onNicknameInput"
+    />
+    <text wx:if="{{nicknameError}}" class="err-text">{{nicknameError}}</text>
+    <view style="height: 16rpx;"></view>
+    <button class="btn btn-primary btn-block" aria-label="保存昵称" bindtap="onNicknameSave">保存</button>
+    <button class="btn btn-ghost btn-block" aria-label="取消修改昵称" bindtap="onNicknameCancel">取消</button>
+  </view>
 </view>
 
 <!-- 认证说明 -->

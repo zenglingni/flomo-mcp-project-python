@@ -60,7 +60,10 @@
       </block>
       <block wx:else>
         <view class="post-head">
-          <view class="avatar">{{item.initial}}</view>
+          <view class="avatar">
+            <image wx:if="{{item.avatarUrl}}" class="avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+            <text wx:else>{{item.initial}}</text>
+          </view>
           <view class="stack" style="gap: 0;">
             <text class="post-name">{{item.author.nickname}}</text>
             <text class="post-meta">{{item.authorLabel}} · {{item.time}}</text>

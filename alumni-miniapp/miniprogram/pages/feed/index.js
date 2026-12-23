@@ -76,6 +76,7 @@ Page({
       author: item.author,
       authorLabel: item.author.grad_year ? item.author.grad_year + ' 届 · ' + (item.author.dept || '院系未填') : '未认证',
       initial: (item.author.nickname || '校')[0],
+      avatarUrl: api.mediaUrl(item.author.avatar),
       likes: item.likes,
       liked: item.liked,
       comments: item.comments,

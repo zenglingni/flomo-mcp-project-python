@@ -13,3 +13,40 @@
 .danger {
   color: var(--err);
 }
+
+.avatar-lg {
+  width: 88rpx;
+  height: 88rpx;
+  font-size: 30rpx;
+  position: relative;
+}
+
+/* 昵称热区：满足 44px 触控高度 */
+.name-hit {
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.edit-hint {
+  font-size: 24rpx;
+  color: var(--primary);
+}
+
+.avatar-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(31, 35, 41, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-mask-text {
+  color: #fff;
+  font-size: 20rpx;
+}
