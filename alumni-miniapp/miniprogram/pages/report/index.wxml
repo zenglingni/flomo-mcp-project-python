@@ -1,3 +1,4 @@
+<view class="theme-root {{themeClass}}">
 <view class="page">
   <view class="card pad stack">
     <text class="label">举报这条内容</text>
@@ -50,4 +51,5 @@
 
   <view class="note note-warn">同一用户被多次有效举报将被封禁，恶意举报同样会被记录。</view>
   <button class="btn btn-ghost btn-block" aria-label="返回上一页" bindtap="onBack">返回</button>
+</view>
 </view>

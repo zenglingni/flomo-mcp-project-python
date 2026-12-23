@@ -1,5 +1,6 @@
 // P8 我的与注销：注销入口可自助找到，两种后果写清差异，确认后立即删数据。
 const api = require('../../utils/api');
+const theme = require('../../utils/theme');
 
 const STATUS_TEXT = {
   unverified: '未认证',
@@ -11,6 +12,10 @@ const STATUS_TEXT = {
 
 Page({
   data: {
+    themeClass: theme.currentClass(),
+    themeList: theme.THEMES,
+    themeName: theme.currentName(),
+    showTheme: false,
     loading: true,
     error: '',
     me: null,
@@ -29,6 +34,10 @@ Page({
   },
 
   onShow() {
+    this.setData({
+      themeClass: theme.currentClass(),
+      themeName: theme.currentName()
+    });
     this.load();
   },
 
@@ -54,6 +63,22 @@ Page({
         }
         this.setData({ loading: false, error: err.message });
       });
+  },
+
+  // ------------------------------------------------------------------ 换肤
+
+  onThemeOpen() {
+    this.setData({ showTheme: true });
+  },
+
+  onThemeClose() {
+    this.setData({ showTheme: false });
+  },
+
+  onThemePick(event) {
+    const key = event.currentTarget.dataset.key;
+    const themeClass = theme.apply(key);
+    this.setData({ themeClass: themeClass, themeName: theme.currentName(), showTheme: false });
   },
 
   goStatus() {

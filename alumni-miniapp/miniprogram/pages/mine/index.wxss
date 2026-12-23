@@ -50,3 +50,30 @@
   color: #fff;
   font-size: 20rpx;
 }
+
+/* 皮肤选项：整行 ≥44px 热区，选中态用文字「当前」而不是只靠颜色 */
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  min-height: 88rpx;
+  padding: 0 8rpx;
+  border-bottom: 1px solid var(--line);
+}
+
+.theme-swatch {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  border: 1px solid rgba(31, 35, 41, 0.08);
+}
+
+.theme-check {
+  font-size: 24rpx;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.theme-option-on {
+  background: var(--primary-weak);
+}

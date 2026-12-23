@@ -1,5 +1,6 @@
 // P7 举报与拉黑：三级举报必须带级别；拉黑对信息流立即生效，可原路解除。
 const api = require('../../utils/api');
+const theme = require('../../utils/theme');
 
 const LEVELS = [
   { value: 'spam', label: '垃圾广告或引流' },
@@ -9,6 +10,7 @@ const LEVELS = [
 
 Page({
   data: {
+    themeClass: theme.currentClass(),
     levels: LEVELS,
     level: 'spam',
     targetType: 'post',
@@ -25,6 +27,7 @@ Page({
 
   onLoad(options) {
     this.setData({
+      themeClass: theme.currentClass(),
       targetType: options.target_type || 'post',
       targetId: Number(options.target_id || 0),
       authorId: Number(options.author_id || 0)

@@ -1,8 +1,10 @@
 // P4 信息流：单一时间序，筛选只有「全部 / 内推」，四态齐全（加载 / 空 / 错误 / 正常）。
 const api = require('../../utils/api');
+const theme = require('../../utils/theme');
 
 Page({
   data: {
+    themeClass: theme.currentClass(),
     loading: true,
     loadingMore: false,
     error: '',
@@ -13,6 +15,7 @@ Page({
   },
 
   onShow() {
+    this.setData({ themeClass: theme.currentClass() });
     this.bootstrap();
   },
 

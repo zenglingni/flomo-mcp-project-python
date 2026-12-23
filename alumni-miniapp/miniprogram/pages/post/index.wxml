@@ -1,3 +1,4 @@
+<view class="theme-root {{themeClass}}">
 <view class="page">
   <block wx:if="{{meLoading}}">
     <view class="skeleton"></view>
@@ -87,4 +88,5 @@
       >{{submitting ? '正在提交…' : (me && me.status === 'verified' ? '发布' : '认证通过后才能发布')}}</button>
     </view>
   </block>
+</view>
 </view>

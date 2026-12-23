@@ -1,7 +1,7 @@
 {
   "description": "湖南大学同校职业圈小程序（开发配置）",
   "miniprogramRoot": "./",
-  "appid": "touristappid",
+  "appid": "wx09bafb5734a07a63",
   "compileType": "miniprogram",
   "projectname": "alumni-miniapp",
   "setting": {
@@ -9,8 +9,30 @@
     "es6": true,
     "enhance": true,
     "postcss": true,
-    "minified": false
+    "minified": false,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": false,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
   },
   "libVersion": "3.4.0",
-  "condition": {}
+  "condition": {},
+  "simulatorPluginLibVersion": {},
+  "packOptions": {
+    "ignore": [],
+    "include": []
+  },
+  "editorSetting": {}
 }

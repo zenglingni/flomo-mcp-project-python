@@ -1,5 +1,6 @@
 // P3 认证状态：三态齐全（待审核 / 已驳回 / 已通过），驳回必须展示具体原因。
 const api = require('../../utils/api');
+const theme = require('../../utils/theme');
 
 function plusHours(ts, hours) {
   if (!ts) {
@@ -26,6 +27,7 @@ function plusHours(ts, hours) {
 
 Page({
   data: {
+    themeClass: theme.currentClass(),
     loading: true,
     error: '',
     me: null,
@@ -34,6 +36,7 @@ Page({
   },
 
   onShow() {
+    this.setData({ themeClass: theme.currentClass() });
     this.load();
   },
 

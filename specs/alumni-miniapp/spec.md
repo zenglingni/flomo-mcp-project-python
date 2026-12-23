@@ -69,6 +69,7 @@ sources:
 | T10 | 全量回归与证据归档 | — | T1–T9 | A9 + A10 两条命令 |
 | T11 | 内容审核后台（补 T5「先审后发」缺的处置入口） | `alumni-miniapp/alumni_miniapp/admin.py` `templates/review_posts.html` `templates/review.html` `tests/test_review_content.py` | T4 T5 | `pytest -q -k "review_content"`；浏览器 `/admin/posts?token=` 能看到待审帖子/评论并放行 |
 | T12 | 头像上传与昵称修改（仅本产品内，不动其他模块） | `db.py`（users.avatar + 老库迁移）`schemas.py` `auth.py` `app.py`（挂载 /media）`feed.py`（作者头像）`tests/test_profile.py` `miniprogram/pages/mine` `miniprogram/pages/feed` `miniprogram/pages/detail` `miniprogram/utils/api.js` | T3 | `pytest -q -k profile`；小程序「我的」点头像换图、点昵称改名后信息流同步显示 |
+| T13 | 全站换肤（4 套预设主题色，全站统一） | `miniprogram/app.wxss`（主题类）`utils/theme.js` `app.js` `pages/**（根节点加主题类）` `pages/mine`（皮肤选择入口） | T9 | 小程序「我的 → 皮肤」切换 4 套主题后，信息流/发布/岗位/详情按钮与徽标颜色同步变化，重启小程序仍保留 |
 
 ## 5. 证据
 
@@ -86,6 +87,7 @@ sources:
 | 2026-12-23 | T10 | `ruff check alumni-miniapp`；`pytest alumni-miniapp/alumni_miniapp/tests -q --cov=alumni_miniapp --cov-fail-under=80`；`pytest tests/ deepeval_test/tests -q --cov=src --cov-fail-under=90`；`git status --porcelain` | A9 通过：ruff 零告警，137 passed、覆盖 98%（门禁 80%）。A10 通过：旧链路 113 passed、1 skipped、`src` 覆盖 100%（门禁 90%）。A1 在端口 8090 仍被既有 `test_platform` 进程占用（`curl localhost:8090/healthz` 返回 `{"status":"ok","db":"ok","cases":12}`，非本应用响应），本应用改用随机空闲端口 + E2E 验证同一启动路径；`git status` 中已跟踪文件仅 `.trae/rules/project_rules.md`、`README.md` 两处**本功能之前**就存在的改动，本功能未触碰 | 通过（A1 端口偏差见 §6） |
 | 2026-12-23 | T11 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k review_content`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp` | 10 passed；全量 147 passed、总覆盖 98%，`admin.py` 97%。通过即进信息流、驳回不再展示；评论审核同样生效；无 token 403 `admin_forbidden`、重复处理 409、非法类型/决策 422、内容不存在 404。补上了 T5「前 3 条先审后发」缺失的处置入口 | 通过 |
 | 2026-12-23 | T12 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k profile`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp`；小程序 `node --check` + JSON + 绑定/`aria-label` 自检 | 19 passed（含老库补列迁移）；全量 162 passed、总覆盖 98%。头像落 `data/media` 并可经 `/media` 读取，换头像会删旧图，注销清头像文件与字段；昵称过机审 + 全局唯一（重名 409、超长/空 422）；信息流作者带头像与最新昵称；小程序静态检查零问题。开发者工具内视觉勾验仍待人工执行 | 通过（后端） |
+| 2026-12-23 | T13 | 小程序静态校验：`node --check`（全部 JS）＋ JSON 解析 ＋ WXML 标签配平 ＋ 绑定方法/`aria-label`/根节点主题类脚本自检；后端 `pytest alumni-miniapp/alumni_miniapp/tests -q` | 静态检查零问题：9 个页面根节点均为 `theme-root {{themeClass}}`、JS 全部声明 `themeClass`、标签配平、交互元素均有 `aria-label`；4 套主题（校园红/墨绿/靛蓝/沉橙）只覆盖品牌色与页面底色，白字对比度均 ≥ 4.5:1；选择落 storage，重启保留；切换时同步 tabBar 选中色。后端未改动，162 passed 维持不变。开发者工具内的视觉勾验仍待人工执行 | 通过（静态+后端） |
 |  |  |  |  |  |
 
 ## 6. 偏差与决策
@@ -113,3 +115,5 @@ sources:
 | 2026-12-23 | 新增管理端路由 `GET /admin/posts`（内容待审页）与 `POST /admin/posts/{kind}/{id}`（通过/驳回），未列入 §6 的 18 条 API 表 | T5 只写了「前 3 条进 pending」，没有任何处置入口，导致内容永久卡在待审；该缺口在人工联调时暴露，补为 T11。驳回原因仅进日志（`posts/comments` 表无原因字段，作者端不展示原因） |
 | 2026-12-23 | 新增 `POST /api/me/profile`（改昵称）、`POST /api/me/avatar`（传头像）与 `/media` 静态挂载；`users` 增加 `avatar` 列并用 `ALTER TABLE` 给老库补列 | 头像/昵称不在 §6 的 18 条 API 表与 §5 DDL 内，属 T12 新增能力；`CREATE TABLE IF NOT EXISTS` 不会给已有表加字段，必须显式迁移，否则开发机老库启动即报错 |
 | 2026-12-23 | 昵称唯一性在 service 层判（`SELECT ... WHERE nickname=? AND id!=?` → 409 `nickname_taken`），不加 DB `UNIQUE` 约束 | 老库可能已有自动生成的重名昵称（`校友`+openid 尾号），直接加唯一索引会导致迁移失败；与 DEV-PLAN「模型只做字段级校验，唯一性在 service 层判」一致 |
+| 2026-12-23 | 换肤只覆盖品牌色与页面底色（`.theme-*` 覆盖 `--primary/--primary-2/--primary-weak/--primary-line/--bg`），**不改**布局、字阶、语义色；导航栏保持浅色中性，不逐页调 `wx.setNavigationBarColor`；tabBar 选中色用 `wx.setTabBarStyle` 同步 | 逐页设置导航栏底色会在切页时闪色；布局与状态色（待审/驳回）必须保持稳定，否则会破坏 B3 的状态可读性 |
+| 2026-12-23 | `apiBase` 改为 `wx.getStorageSync('api_base') \|\| 'http://127.0.0.1:8090'` | 联调时端口在 8090/8091 之间反复切换（8090 被遗留进程占用），不该产生代码 diff；仓库默认仍是 8090，A1 口径不变 |

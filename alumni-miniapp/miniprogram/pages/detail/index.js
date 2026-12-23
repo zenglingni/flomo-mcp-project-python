@@ -1,8 +1,10 @@
 // 帖子详情：正文、点赞、评论列表与评论输入。岗位类内容转发到 P6 岗位页。
 const api = require('../../utils/api');
+const theme = require('../../utils/theme');
 
 Page({
   data: {
+    themeClass: theme.currentClass(),
     id: 0,
     loading: true,
     error: '',
@@ -13,7 +15,7 @@ Page({
   },
 
   onLoad(options) {
-    this.setData({ id: Number(options.id || 0) });
+    this.setData({ id: Number(options.id || 0), themeClass: theme.currentClass() });
     this.load();
   },
 

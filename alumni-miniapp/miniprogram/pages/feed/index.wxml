@@ -1,3 +1,4 @@
+<view class="theme-root {{themeClass}}">
 <view class="page">
   <view class="hstack filter-row">
     <view class="filter-hit" aria-label="筛选：全部" data-filter="all" bindtap="onFilter">
@@ -93,4 +94,5 @@
     <view wx:if="{{loadingMore}}" class="muted" style="text-align: center;">正在加载更多…</view>
     <view wx:elif="{{!nextCursor}}" class="muted" style="text-align: center; padding-bottom: 24rpx;">没有更多了</view>
   </block>
+</view>
 </view>

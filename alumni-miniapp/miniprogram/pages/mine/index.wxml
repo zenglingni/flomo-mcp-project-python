@@ -1,3 +1,4 @@
+<view class="theme-root {{themeClass}}">
 <view class="page">
   <block wx:if="{{loading}}">
     <view class="skeleton"></view>
@@ -31,6 +32,10 @@
         <text class="grow">认证状态</text>
         <text class="muted">{{statusText}} ›</text>
       </view>
+      <view class="row" aria-label="皮肤" bindtap="onThemeOpen">
+        <text class="grow">皮肤</text>
+        <text class="muted">{{themeName}} ›</text>
+      </view>
       <view class="row" aria-label="认证信息处理说明" bindtap="onShowDoc">
         <text class="grow">认证信息处理说明</text>
         <text class="muted">›</text>
@@ -44,6 +49,27 @@
     <view class="grow"></view>
     <view class="muted" style="text-align: center;">仅同校 2013–2015 届实名校友可见</view>
   </block>
+</view>
+
+<!-- 选择皮肤 -->
+<view wx:if="{{showTheme}}" class="mask" aria-label="关闭皮肤选择弹层" bindtap="onThemeClose">
+  <view class="sheet" aria-label="皮肤选择弹层内容" catchtap="noop">
+    <view class="sheet-title">选择皮肤</view>
+    <view class="sheet-text">只影响按钮、徽标与页面底色，不改变内容布局；选择后立即全站生效。</view>
+    <view
+      wx:for="{{themeList}}"
+      wx:key="key"
+      class="theme-option {{themeClass === 'theme-' + item.key ? 'theme-option-on' : ''}}"
+      aria-label="切换为{{item.name}}皮肤"
+      data-key="{{item.key}}"
+      bindtap="onThemePick"
+    >
+      <view class="theme-swatch" style="background: {{item.primary}};"></view>
+      <text class="grow">{{item.name}}</text>
+      <text wx:if="{{themeClass === 'theme-' + item.key}}" class="theme-check">当前</text>
+    </view>
+    <button class="btn btn-ghost btn-block" aria-label="关闭皮肤选择" bindtap="onThemeClose">取消</button>
+  </view>
 </view>
 
 <!-- 修改昵称 -->
@@ -95,4 +121,5 @@
     >{{deleting ? '正在删除…' : '确认注销并删除数据'}}</button>
     <button class="btn btn-primary btn-block" aria-label="取消注销" bindtap="onDeleteCancel">我再想想</button>
   </view>
+</view>
 </view>

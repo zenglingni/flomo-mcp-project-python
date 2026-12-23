@@ -1,10 +1,12 @@
 // P2 单独同意与证件上传：同意必须是独立弹层 + 独立按钮，并落库留痕（doc_version=v1）。
 const api = require('../../utils/api');
+const theme = require('../../utils/theme');
 
 const DOC_VERSION = 'v1';
 
 Page({
   data: {
+    themeClass: theme.currentClass(),
     code: '',
     showSheet: true,
     agreed: false,
@@ -17,7 +19,7 @@ Page({
   },
 
   onLoad(options) {
-    this.setData({ code: (options && options.code) || '' });
+    this.setData({ code: (options && options.code) || '', themeClass: theme.currentClass() });
   },
 
   onAgree() {

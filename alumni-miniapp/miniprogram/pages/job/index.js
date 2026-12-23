@@ -1,8 +1,10 @@
 // P6 岗位详情与一次性私信：唯一的私信入口，只在该岗位上下文内、只可发起一次。
 const api = require('../../utils/api');
+const theme = require('../../utils/theme');
 
 Page({
   data: {
+    themeClass: theme.currentClass(),
     id: 0,
     loading: true,
     error: '',
@@ -17,7 +19,7 @@ Page({
   },
 
   onLoad(options) {
-    this.setData({ id: Number(options.id || 0) });
+    this.setData({ id: Number(options.id || 0), themeClass: theme.currentClass() });
     this.load();
   },
 

@@ -1,10 +1,12 @@
 // P5 发帖：机审拦截保留草稿、待审状态提前告知，未认证时按钮禁用并说明原因。
 const api = require('../../utils/api');
+const theme = require('../../utils/theme');
 
 const MAX_BODY = 1000;
 
 Page({
   data: {
+    themeClass: theme.currentClass(),
     me: null,
     meLoading: true,
     body: '',
@@ -21,7 +23,7 @@ Page({
   },
 
   onShow() {
-    this.setData({ meLoading: true });
+    this.setData({ meLoading: true, themeClass: theme.currentClass() });
     api
       .me()
       .then((me) => this.setData({ me: me, meLoading: false }))

@@ -29,6 +29,41 @@ page {
   line-height: 1.5;
 }
 
+/* ===== 换肤：4 套预设主题，只覆盖品牌色与页面底色，不动布局与字阶 =====
+   对比度约束：四套主色都按「深底白字」选，白字对比度均 ≥ 4.5:1 */
+.theme-root {
+  min-height: 100vh;
+  background: var(--bg);
+}
+.theme-campus {
+  --primary: #9e2b25;
+  --primary-2: #7d211c;
+  --primary-weak: #fbeeec;
+  --primary-line: #f0cfcb;
+  --bg: #f6f5f3;
+}
+.theme-forest {
+  --primary: #1f5c3d;
+  --primary-2: #174a31;
+  --primary-weak: #e8f3ec;
+  --primary-line: #c6e0d1;
+  --bg: #f2f5f2;
+}
+.theme-indigo {
+  --primary: #2f4a8b;
+  --primary-2: #253a6d;
+  --primary-weak: #eaeefb;
+  --primary-line: #d3dbf2;
+  --bg: #f2f4f8;
+}
+.theme-amber {
+  --primary: #8a4b12;
+  --primary-2: #6f3c0e;
+  --primary-weak: #f9f0e4;
+  --primary-line: #ecd7bb;
+  --bg: #f7f4ef;
+}
+
 /* ===== 布局 ===== */
 .page {
   min-height: 100vh;
