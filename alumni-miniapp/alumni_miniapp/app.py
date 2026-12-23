@@ -16,7 +16,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from alumni_miniapp import __version__, db
-from alumni_miniapp.config import moderation_provider, resolve_db
+from alumni_miniapp.auth import router as auth_router
+from alumni_miniapp.config import PRIVATE_DIR, moderation_provider, resolve_db
 from alumni_miniapp.schemas import ApiError
 
 logger = logging.getLogger("alumni_miniapp")
@@ -35,13 +36,15 @@ def _probe_db(db_file: Path) -> str | None:
     return None
 
 
-def create_app(db_path: str | Path | None = None) -> FastAPI:
+def create_app(db_path: str | Path | None = None, private_dir: str | Path | None = None) -> FastAPI:
     """构造应用。
 
     :param db_path: 数据库文件路径；``None`` 时按 ``ALUMNI_DB`` / 默认库解析
+    :param private_dir: 证件原图目录；``None`` 时用产品内 ``data/private``（测试注入 tmp_path）
     :return: 已装配路由的 FastAPI 实例
     """
     db_file = resolve_db(db_path)
+    cert_dir = Path(private_dir) if private_dir else PRIVATE_DIR
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -51,6 +54,8 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
 
     app = FastAPI(title="湖南大学同校职业圈", version=__version__, lifespan=lifespan)
     app.state.db_path = db_file
+    app.state.private_dir = cert_dir
+    app.include_router(auth_router)
 
     @app.exception_handler(ApiError)
     def _handle_api_error(_: Request, exc: ApiError) -> JSONResponse:

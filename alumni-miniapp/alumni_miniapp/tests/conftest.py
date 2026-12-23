@@ -43,7 +43,13 @@ def conn(db_path: Path) -> Iterator[sqlite3.Connection]:
 
 
 @pytest.fixture()
-def client(db_path: Path) -> Iterator[TestClient]:
+def private_dir(tmp_path: Path) -> Path:
+    """用例专属证件目录，避免写到产品的 data/private。"""
+    return tmp_path / "private"
+
+
+@pytest.fixture()
+def client(db_path: Path, private_dir: Path) -> Iterator[TestClient]:
     """已启动（执行 lifespan）的测试客户端。"""
-    with TestClient(create_app(db_path)) as test_client:
+    with TestClient(create_app(db_path, private_dir)) as test_client:
         yield test_client

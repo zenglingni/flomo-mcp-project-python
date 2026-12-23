@@ -74,6 +74,7 @@ sources:
 |---|---|---|---|---|
 | 2026-12-23 | T1 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k health`；`cd alumni-miniapp && ../.venv/bin/python -m alumni_miniapp --port 8091` + `curl -s localhost:8091/healthz` | 7 passed；返回 `{"status":"ok","db":".../alumni_miniapp/alumni_miniapp.db","moderation":"mock"}`；`ruff check alumni-miniapp` 零告警。端口改 8091 见 §6 偏差 | 通过 |
 | 2026-12-23 | T2 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k "models or health"`；`ruff check alumni-miniapp` | 22 passed（建表幂等、WAL/busy_timeout、种子幂等、grad_year/正文/私信长度越界被拒）；ruff 零告警 | 通过 |
+| 2026-12-23 | T3 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k auth --cov=alumni_miniapp` | 24 passed；auth.py 覆盖 96%、storage.py 100%，全局 96%。`POST /api/posts` 的 403 断言由 T5 路由落地后补，本阶段以 `require_verified` 单测覆盖同一规则 | 通过 |
 |  |  |  |  |  |
 
 ## 6. 偏差与决策
@@ -89,3 +90,4 @@ sources:
 | 2026-12-23 | 首批 100 条内容按社招 / 行业内推 / 职业发展准备，不写校园情怀 | 2013–2015 届已毕业 10 年以上，无在校生活内容供给 |
 | 2026-12-23 | 产品根目录定为 `alumni-miniapp/`，PRD 与代码同目录 | 满足「一产品一目录」；PRD 为需求唯一事实源，spec 为执行入口，二者不重复内容 |
 | 2026-12-23 | A1 的端口 8090 被昨日本仓库遗留的两个 `test_platform` 开发进程占用（PID 58255 / 70708），T1 验证改用 8091，应用行为与默认参数均未变 | 非本功能引入的占用，不擅自 kill 他人进程；默认端口仍为 8090，A1 命令在端口释放后可直接复现 |
+| 2026-12-23 | 邀请码名额在「提交认证」时消耗，`POST /api/invites/check` 只校验不消耗；被驳回后重新提交会再消耗一次名额 | 避免用户点开校验页就白扣名额；与 PRD F1「无效邀请码不可进入认证流程、同一邀请码可限量使用」一致 |
