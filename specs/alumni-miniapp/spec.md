@@ -77,6 +77,8 @@ sources:
 | 2026-12-23 | T3 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k auth --cov=alumni_miniapp` | 24 passed；auth.py 覆盖 96%、storage.py 100%，全局 96%。`POST /api/posts` 的 403 断言由 T5 路由落地后补，本阶段以 `require_verified` 单测覆盖同一规则 | 通过 |
 | 2026-12-23 | T4 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k "review or purge"`；全量 `--cov=alumni_miniapp` | 19 passed；全量 65 passed、总覆盖 97%。A3 断言成立：注入 now+25h 后原图文件不存在、`verifications` 行仍在且 `cert_path` 置空 | 通过 |
 | 2026-12-23 | T5 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k "feed or moderation"`；全量 `--cov=alumni_miniapp` | 25 passed；全量 89 passed、总覆盖 97%。A4 成立（违规词 422 且 `posts` 计数不变）、A5 成立（第 1–3 条 pending、第 4 条 published）、A2 的 403 断言补齐 | 通过 |
+| 2026-12-23 | T6 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k referral`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp` | 14 passed；全量 103 passed、总覆盖 98%，`referral.py` 99%。A6 成立：同岗位第二次 `POST /api/jobs/{id}/dm` 返回 429 `dm_already_sent`，普通帖子私信返回 403 `dm_not_allowed`；非参与方读会话 403 `dm_forbidden` | 通过 |
+| 2026-12-23 | T7 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k report`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp` | 21 passed；全量 122 passed、总覆盖 98%，`report.py` 99%。A7 成立：举报落库含 `level` 且 `dispose_due_at=created_at+24h`、重复举报 409 `report_duplicate`；拉黑后双方 `GET /api/feed` 互不出现，解除后恢复；`warn/remove/ban` 三种处置各写一次 `logger.info` | 通过 |
 |  |  |  |  |  |
 
 ## 6. 偏差与决策
@@ -94,3 +96,4 @@ sources:
 | 2026-12-23 | A1 的端口 8090 被昨日本仓库遗留的两个 `test_platform` 开发进程占用（PID 58255 / 70708），T1 验证改用 8091，应用行为与默认参数均未变 | 非本功能引入的占用，不擅自 kill 他人进程；默认端口仍为 8090，A1 命令在端口释放后可直接复现 |
 | 2026-12-23 | 邀请码名额在「提交认证」时消耗，`POST /api/invites/check` 只校验不消耗；被驳回后重新提交会再消耗一次名额 | 避免用户点开校验页就白扣名额；与 PRD F1「无效邀请码不可进入认证流程、同一邀请码可限量使用」一致 |
 | 2026-12-23 | 内容安全 `wechat` provider 在资质/access_token 未接通前**失败关闭**（503 `moderation_unavailable`），不放行未审内容 | 合规优先：宁可暂时不能发帖，也不能把未经 msgSecCheck 的内容发出去；M0 资质到位后只替换 `moderation.check_wechat` 实现，接口形状不变 |
+| 2026-12-23 | T2 的 `models.py` 拆为 `schemas.py`（pydantic 入参/出参）与 `db.py`（DDL + 连接），职责与 DEV-PLAN 目录一致 | 字段级校验与建表访问分层，避免单文件混合 Web 契约与 SQL；路由与测试均按新拆分落地 |

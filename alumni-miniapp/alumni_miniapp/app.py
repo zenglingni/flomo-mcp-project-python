@@ -21,6 +21,7 @@ from alumni_miniapp.admin import router as admin_router
 from alumni_miniapp.auth import router as auth_router
 from alumni_miniapp.config import PRIVATE_DIR, moderation_provider, resolve_db
 from alumni_miniapp.feed import router as feed_router
+from alumni_miniapp.referral import router as referral_router
 from alumni_miniapp.schemas import ApiError
 
 logger = logging.getLogger("alumni_miniapp")
@@ -67,6 +68,7 @@ def create_app(db_path: str | Path | None = None, private_dir: str | Path | None
     app.include_router(auth_router)
     app.include_router(admin_router)
     app.include_router(feed_router)
+    app.include_router(referral_router)
 
     @app.exception_handler(ApiError)
     def _handle_api_error(_: Request, exc: ApiError) -> JSONResponse:
