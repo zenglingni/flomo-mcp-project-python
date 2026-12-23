@@ -17,6 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from alumni_miniapp import __version__, db, tasks
+from alumni_miniapp.account import router as account_router
 from alumni_miniapp.admin import router as admin_router
 from alumni_miniapp.auth import router as auth_router
 from alumni_miniapp.config import PRIVATE_DIR, moderation_provider, resolve_db
@@ -66,6 +67,7 @@ def create_app(db_path: str | Path | None = None, private_dir: str | Path | None
     app = FastAPI(title="湖南大学同校职业圈", version=__version__, lifespan=lifespan)
     app.state.db_path = db_file
     app.state.private_dir = cert_dir
+    app.include_router(account_router)
     app.include_router(auth_router)
     app.include_router(admin_router)
     app.include_router(feed_router)

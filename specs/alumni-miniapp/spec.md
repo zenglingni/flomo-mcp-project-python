@@ -79,6 +79,7 @@ sources:
 | 2026-12-23 | T5 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k "feed or moderation"`；全量 `--cov=alumni_miniapp` | 25 passed；全量 89 passed、总覆盖 97%。A4 成立（违规词 422 且 `posts` 计数不变）、A5 成立（第 1–3 条 pending、第 4 条 published）、A2 的 403 断言补齐 | 通过 |
 | 2026-12-23 | T6 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k referral`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp` | 14 passed；全量 103 passed、总覆盖 98%，`referral.py` 99%。A6 成立：同岗位第二次 `POST /api/jobs/{id}/dm` 返回 429 `dm_already_sent`，普通帖子私信返回 403 `dm_not_allowed`；非参与方读会话 403 `dm_forbidden` | 通过 |
 | 2026-12-23 | T7 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k report`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp` | 21 passed；全量 122 passed、总覆盖 98%，`report.py` 99%。A7 成立：举报落库含 `level` 且 `dispose_due_at=created_at+24h`、重复举报 409 `report_duplicate`；拉黑后双方 `GET /api/feed` 互不出现，解除后恢复；`warn/remove/ban` 三种处置各写一次 `logger.info` | 通过 |
+| 2026-12-23 | T8 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k account`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp` | 10 passed；全量 132 passed、总覆盖 98%，`account.py` 95%。A8 成立：注销后该用户 `GET /api/feed` 401 `unauthenticated`、其帖子详情 404 且不出现在他人信息流；身份字段清空、点赞/拉黑/私信物理删除、证件原图立即删除而 `verifications` 行保留、`consents` 保留 | 通过 |
 |  |  |  |  |  |
 
 ## 6. 偏差与决策
