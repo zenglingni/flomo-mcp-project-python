@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1180">
+<title>湖南大学同校职业圈 · UI 规范 v1.0</title>
+<style>
+/* ===== 设计令牌：唯一事实源，所有组件只引用变量，禁止硬编码色值/字号 ===== */
+:root{
+  /* 品牌与语义色（浅色） */
+  --primary:#9e2b25;        /* 校园红：主按钮、选中态、认证徽标 */
+  --primary-2:#7d211c;      /* 主色按下态 */
+  --primary-weak:#fbeeec;   /* 主色浅底：标签底、选中底 */
+  --primary-line:#f0cfcb;
+  --bg:#f6f5f3;             /* 页面底（暖灰，区别于微信原生白） */
+  --surface:#ffffff;        /* 卡片/输入底 */
+  --line:#e8e5e0;           /* 1px 主分隔线 */
+  --line-2:#d6d2cb;         /* 控件边框 */
+  --t1:#1f2329;             /* 主文字 */
+  --t2:#5c6470;             /* 次文字 */
+  --t3:#8f96a3;             /* 辅助/占位 */
+  --ok:#17803d; --ok-bg:#e9f7ef; --ok-line:#bfe6cd;
+  --err:#c92a2a; --err-bg:#fdeceb; --err-line:#f3c6c3;
+  --warn:#a8620a; --warn-bg:#fdf6e7; --warn-line:#eeddaf;
+  /* 字阶（rpx 与 px 对应：小程序 750rpx = 375px，此处按 1x 标注 px） */
+  --fs-display:22px; --fs-title:17px; --fs-body:15px; --fs-sub:13px; --fs-cap:12px;
+  --lh-tight:1.3; --lh-body:1.5;
+  /* 间距（8 的倍数，只允许这些值） */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  /* 圆角与阴影 */
+  --r-sm:6px; --r-md:10px; --r-lg:14px; --r-pill:999px;
+  --shadow-card:0 1px 2px rgba(31,35,41,.05);
+  --shadow-sheet:0 -8px 28px rgba(31,35,41,.14);
+  --font:-apple-system,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"SF Mono","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  /* 触控最小尺寸（无障碍硬性要求） */
+  --tap:44px;
+}
+@media (prefers-color-scheme: dark){
+  /* MVP 不开启深色，但令牌位置先留好：只需要在 app.json 开 darkmode 后填这一段 */
+  :root{
+    --bg:#17181a; --surface:#212226; --line:#2e3034; --line-2:#3a3d42;
+    --t1:#f2f3f5; --t2:#a8aeb8; --t3:#7c828c;
+    --primary:#e06a5e; --primary-2:#ec7d71; --primary-weak:#3a2320; --primary-line:#5a3531;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--t1);background:#e9ebef;font-size:var(--fs-sub);line-height:var(--lh-body);-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+
+/* ===== 原型外壳（非设计稿内容，仅用于评审切换画板） ===== */
+.proto{position:sticky;top:0;z-index:60;height:52px;display:flex;align-items:center;gap:16px;padding:0 18px;background:#0f172a;color:#e2e8f0;font-size:12px}
+.proto-brand{display:flex;align-items:center;gap:9px;font-weight:600}
+.proto-brand i{width:20px;height:20px;border-radius:4px;background:var(--primary);color:#fff;display:grid;place-items:center;font:600 11px/1 var(--mono);font-style:normal}
+.proto-brand span{color:#94a3b8;font-weight:400}
+.proto-nav{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.pp{height:25px;padding:0 10px;border-radius:var(--r-pill);border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-size:11.5px;cursor:pointer;white-space:nowrap}
+.pp:hover{border-color:#64748b;color:#f1f5f9}
+.pp.on{background:#f8fafc;border-color:#f8fafc;color:#0f172a;font-weight:600}
+
+#stage{padding:60px 24px 80px}
+.board{display:none}
+.board.on{display:block}
+.board-head{display:flex;align-items:baseline;gap:10px;margin:4px 0 14px;max-width:1120px}
+.board-head b{font-family:var(--mono);font-size:11px;color:#64748b;font-weight:600}
+.board-head h2{margin:0;font-size:14px;font-weight:600;color:#334155}
+.board-head p{margin:0 0 0 auto;font-size:12px;color:#7c8798;max-width:640px;text-align:right}
+.row{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+
+/* ===== 手机壳：375×760（iPhone 逻辑分辨率），非设计内容 ===== */
+.phone{width:375px;height:760px;background:var(--bg);border:1px solid #d5d9e0;border-radius:26px;overflow:hidden;
+  box-shadow:0 10px 30px rgba(15,23,42,.10);position:relative;display:flex;flex-direction:column}
+.statusbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:12px;color:var(--t2);flex:none}
+.statusbar b{font-weight:600;color:var(--t1)}
+.capsule{position:absolute;top:54px;right:14px;width:87px;height:32px;border-radius:var(--r-pill);background:rgba(0,0,0,.05);
+  border:1px solid rgba(0,0,0,.06);display:flex;align-items:center;justify-content:space-around;color:var(--t2);font-size:10px}
+.navbar{height:44px;display:flex;align-items:center;padding:0 16px;font-size:var(--fs-title);font-weight:600;flex:none}
+.navbar .back{width:24px;color:var(--t2);font-size:16px}
+.screen{flex:1;overflow:hidden;padding:0 16px 12px;display:flex;flex-direction:column;gap:var(--s3)}
+.tabbar{height:56px;border-top:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:space-around;font-size:11px;color:var(--t3);flex:none}
+.tabbar .on{color:var(--primary);font-weight:600}
+
+/* ===== 组件：按钮 ===== */
+.btn{min-height:var(--tap);padding:0 var(--s4);border-radius:var(--r-sm);border:1px solid transparent;background:none;
+  font-size:var(--fs-body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--t1)}
+.btn-primary{background:var(--primary);color:#fff;font-weight:600}
+.btn-primary:disabled{opacity:.42;cursor:not-allowed}
+.btn-ghost{background:var(--surface);border-color:var(--line-2)}
+.btn-block{width:100%}
+.btn-sm{min-height:32px;font-size:var(--fs-sub);padding:0 10px}
+.btn-danger-ghost{background:var(--surface);border-color:var(--err-line);color:var(--err)}
+
+/* ===== 组件：输入 / 表单项 ===== */
+.field{display:flex;flex-direction:column;gap:var(--s2)}
+.label{font-size:var(--fs-sub);color:var(--t2)}
+.input{height:var(--tap);padding:0 var(--s3);border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--surface);
+  font-size:var(--fs-body);color:var(--t1);width:100%}
+.input::placeholder{color:var(--t3)}
+.hint{font-size:var(--fs-cap);color:var(--t3)}
+.err-text{font-size:var(--fs-cap);color:var(--err)}
+
+/* ===== 组件：卡片 / 列表 ===== */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-card)}
+.pad{padding:var(--s4)}
+.stack{display:flex;flex-direction:column;gap:var(--s3)}
+.hstack{display:flex;align-items:center;gap:var(--s2)}
+.grow{flex:1}
+.muted{color:var(--t3);font-size:var(--fs-cap)}
+
+/* 身份徽标（认证通过后唯一可见的身份信息） */
+.badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--r-pill);
+  background:var(--primary-weak);border:1px solid var(--primary-line);color:var(--primary);font-size:11px;font-weight:600}
+.badge.neutral{background:#f2f1ee;border-color:var(--line-2);color:var(--t2)}
+
+/* 状态标签 */
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:var(--r-sm);font-size:11px;font-weight:600}
+.tag-pending{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn)}
+.tag-ok{background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok)}
+.tag-err{background:var(--err-bg);border:1px solid var(--err-line);color:var(--err)}
+
+/* 帖子卡 */
+.post{padding:var(--s4);display:flex;flex-direction:column;gap:var(--s2)}
+.post-head{display:flex;align-items:center;gap:var(--s2)}
+.avatar{width:32px;height:32px;border-radius:50%;background:#ece9e4;color:var(--t2);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.post-name{font-size:var(--fs-sub);font-weight:600}
+.post-meta{font-size:var(--fs-cap);color:var(--t3)}
+.post-body{font-size:var(--fs-body);color:var(--t1);line-height:var(--lh-body)}
+.post-foot{display:flex;gap:var(--s5);font-size:var(--fs-cap);color:var(--t3);padding-top:var(--s2)}
+
+/* 岗位卡 */
+.job{padding:var(--s4);display:flex;flex-direction:column;gap:var(--s2)}
+.job-title{font-size:var(--fs-body);font-weight:600}
+.job-sub{font-size:var(--fs-sub);color:var(--t2)}
+
+/* 上传卡 */
+.upload{height:120px;border:1px dashed var(--line-2);border-radius:var(--r-md);background:#fbfaf9;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--t3);font-size:var(--fs-cap)}
+.upload b{color:var(--primary);font-size:var(--fs-sub)}
+
+/* 底部安全区 / 固定操作条 */
+.bottombar{padding:var(--s3) var(--s4) var(--s5);background:var(--surface);border-top:1px solid var(--line);flex:none}
+
+/* 弹层（同意 / 举报 / 二次确认） */
+.sheet{background:var(--surface);border-radius:var(--r-lg) var(--r-lg) 0 0;box-shadow:var(--shadow-sheet);padding:var(--s5) var(--s4) var(--s6)}
+.sheet h4{margin:0 0 var(--s3);font-size:var(--fs-title)}
+.sheet p{margin:0 0 var(--s3);font-size:var(--fs-sub);color:var(--t2)}
+.radio{display:flex;align-items:center;gap:var(--s2);min-height:var(--tap);font-size:var(--fs-body)}
+.radio i{width:18px;height:18px;border-radius:50%;border:1px solid var(--line-2);display:inline-block;flex:none}
+.radio.on i{border:5px solid var(--primary)}
+
+/* 内联提示条 */
+.note{border-radius:var(--r-sm);padding:var(--s3);font-size:var(--fs-cap);line-height:var(--lh-body)}
+.note-err{background:var(--err-bg);border:1px solid var(--err-line);color:var(--err)}
+.note-warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn)}
+.note-ok{background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok)}
+
+/* 空态 */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s2);color:var(--t3);font-size:var(--fs-sub);text-align:center}
+.empty .box{width:64px;height:64px;border-radius:var(--r-lg);border:1px dashed var(--line-2);background:var(--surface)}
+
+/* 令牌展示 */
+.token-wrap{max-width:1120px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s5)}
+.sec-title{margin:0 0 var(--s4);font-size:var(--fs-title);font-weight:650}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s3)}
+.sw{border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden}
+.sw i{display:block;height:56px}
+.sw div{padding:var(--s2);font-family:var(--mono);font-size:11px;color:var(--t2);background:var(--surface)}
+.sw b{display:block;font-family:var(--font);font-size:12px;color:var(--t1)}
+table.spec{width:100%;border-collapse:collapse;font-size:var(--fs-sub);margin-top:var(--s4)}
+table.spec th,table.spec td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+table.spec th{color:var(--t2);font-weight:600;font-size:var(--fs-cap)}
+table.spec code{font-family:var(--mono);font-size:11.5px;background:#f6f5f3;border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.legend{display:flex;gap:var(--s4);flex-wrap:wrap;font-size:var(--fs-cap);color:var(--t3);margin-top:var(--s3)}
+</style>
+</head>
+<body>
+
+<div class="proto">
+  <div class="proto-brand"><i>湖</i>同校职业圈<span>· UI 规范 v1.0</span></div>
+  <div class="proto-nav" id="nav">
+    <button class="pp on" data-b="b1">令牌</button>
+    <button class="pp" data-b="b2">组件</button>
+    <em>|</em>
+    <button class="pp" data-b="b3">P1 认证入口</button>
+    <button class="pp" data-b="b4">P2 同意与上传</button>
+    <button class="pp" data-b="b5">P3 认证状态</button>
+    <button class="pp" data-b="b6">P4 信息流</button>
+    <button class="pp" data-b="b7">P5 发帖</button>
+    <button class="pp" data-b="b8">P6 岗位与私信</button>
+    <button class="pp" data-b="b9">P7 举报</button>
+    <button class="pp" data-b="b10">P8 我的</button>
+    <em>|</em>
+    <button class="pp" data-b="b11">标注与约束</button>
+  </div>
+</div>
+
+<div id="stage">
+
+<!-- ============ 1. 设计令牌 ============ -->
+<section class="board on" id="b1">
+  <div class="board-head"><b>B1</b><h2>设计令牌</h2><p>所有组件只能引用变量；改色、改字号只改这里。深色模式令牌已预留，MVP 不开启。</p></div>
+  <div class="token-wrap">
+    <h3 class="sec-title">色彩（浅色为 MVP，深色令牌已占位）</h3>
+    <div class="swatches">
+      <div class="sw"><i style="background:var(--primary)"></i><div><b>校园红 primary</b>#9E2B25 · 主按钮 / 选中 / 认证徽标</div></div>
+      <div class="sw"><i style="background:var(--primary-weak)"></i><div><b>主色浅底</b>#FBEEEC · 标签底 / 弱化主色</div></div>
+      <div class="sw"><i style="background:var(--bg)"></i><div><b>页面底 bg</b>#F6F5F3 · 暖灰，仅作用于页面</div></div>
+      <div class="sw"><i style="background:var(--surface)"></i><div><b>卡片 surface</b>#FFFFFF · 卡片 / 输入</div></div>
+      <div class="sw"><i style="background:var(--t1)"></i><div><b>主文字 t1</b>#1F2329 · 正文</div></div>
+      <div class="sw"><i style="background:var(--t2)"></i><div><b>次文字 t2</b>#5C6470 · 辅助说明</div></div>
+      <div class="sw"><i style="background:var(--t3)"></i><div><b>辅助 t3</b>#8F96A3 · 占位 / 时间</div></div>
+      <div class="sw"><i style="background:var(--line-2)"></i><div><b>控件边框</b>#D6D2CB · 输入框描边</div></div>
+      <div class="sw"><i style="background:var(--ok)"></i><div><b>通过 ok</b>#17803D · 审核通过</div></div>
+      <div class="sw"><i style="background:var(--warn)"></i><div><b>待审 warn</b>#A8620A · 待审核 / 待处置</div></div>
+      <div class="sw"><i style="background:var(--err)"></i><div><b>失败 err</b>#C92A2A · 驳回 / 拦截 / 危险操作</div></div>
+      <div class="sw"><i style="background:#ece9e4"></i><div><b>头像底</b>#ECE9E4 · 无头像占位</div></div>
+    </div>
+
+    <h3 class="sec-title" style="margin-top:var(--s5)">字阶与间距（只允许这些值）</h3>
+    <table class="spec">
+      <tr><th>令牌</th><th>值</th><th>用途</th></tr>
+      <tr><td><code>--fs-display</code></td><td>22px / 1.3</td><td>认证结果大标题、空态主文案</td></tr>
+      <tr><td><code>--fs-title</code></td><td>17px / 1.3</td><td>页标题、弹层标题</td></tr>
+      <tr><td><code>--fs-body</code></td><td>15px / 1.5</td><td>正文、帖子内容、输入框</td></tr>
+      <tr><td><code>--fs-sub</code></td><td>13px / 1.5</td><td>次要正文、按钮文字</td></tr>
+      <tr><td><code>--fs-cap</code></td><td>12px / 1.5</td><td>时间、计数、脚注</td></tr>
+      <tr><td><code>--s1…--s6</code></td><td>4 / 8 / 12 / 16 / 24 / 32</td><td>所有内外边距，禁写 13px 之类非标值</td></tr>
+      <tr><td><code>--r-sm / md / lg</code></td><td>6 / 10 / 14</td><td>按钮 / 卡片 / 弹层</td></tr>
+      <tr><td><code>--tap</code></td><td>44px</td><td>一切可点区域的最小高度，不得压缩</td></tr>
+    </table>
+
+    <h3 class="sec-title" style="margin-top:var(--s5)">实施约定</h3>
+    <table class="spec">
+      <tr><th>项</th><th>约定</th></tr>
+      <tr><td>单位</td><td>设计稿按 375px 逻辑宽标注，落地写成 rpx（1px = 2rpx），不得混用 px</td></tr>
+      <tr><td>深色模式</td><td>令牌已按 <code>prefers-color-scheme: dark</code> 预留；MVP 不开，开启只需填充令牌，不改组件</td></tr>
+      <tr><td>品牌色</td><td>校园红 #9E2B25 为暂定值，正式发布前需与湖南大学视觉规范核对；替换点只有 <code>--primary</code> 三兄弟</td></tr>
+      <tr><td>禁止</td><td>组件内硬编码色值、字号、圆角；使用非 8 倍数间距；行内 style 覆盖令牌</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 2. 组件 ============ -->
+<section class="board" id="b2">
+  <div class="board-head"><b>B2</b><h2>组件与状态</h2><p>每个组件必须同时给出「默认 / 禁用 / 异常」三态，缺态视为未完成。</p></div>
+  <div class="row">
+
+    <div class="card pad stack" style="width:340px">
+      <div class="hstack"><b style="font-size:var(--fs-sub)">按钮</b><span class="muted">最小高度 44px</span></div>
+      <button class="btn btn-primary btn-block">申请内推</button>
+      <button class="btn btn-primary btn-block" disabled>认证通过后可申请</button>
+      <button class="btn btn-ghost btn-block">取消</button>
+      <button class="btn btn-danger-ghost btn-block">注销账号</button>
+      <div class="hstack"><button class="btn btn-primary btn-sm">已发送</button><button class="btn btn-ghost btn-sm">举报</button></div>
+      <div class="hint">主按钮全宽用于页面级单一动作；行内动作用小号；一屏最多一个主按钮。</div>
+    </div>
+
+    <div class="card pad stack" style="width:340px">
+      <div class="hstack"><b style="font-size:var(--fs-sub)">输入与上传</b><span class="muted">触控 44px</span></div>
+      <div class="field"><span class="label">邀请码</span><input class="input" placeholder="8 位字母数字"><span class="hint">向已认证校友索取</span></div>
+      <div class="field"><span class="label">邀请码</span><input class="input" value="HNU-8K2M"><span class="err-text">邀请码已失效，请向邀请人重新获取</span></div>
+      <div class="upload"><b>上传毕业证或学位证照片</b><span>仅用于核验校友身份，24 小时内删除</span></div>
+      <div class="hint">上传后立刻压缩至长边 1600px，原图不留存。</div>
+    </div>
+
+    <div class="card pad stack" style="width:340px">
+      <div class="hstack"><b style="font-size:var(--fs-sub)">徽标与状态标签</b></div>
+      <div class="hstack"><span class="badge">2014 届 · 信息院</span><span class="badge neutral">未认证</span></div>
+      <div class="hstack"><span class="tag tag-pending">待审核</span><span class="tag tag-ok">已通过</span><span class="tag tag-err">已驳回</span></div>
+      <div class="hint">身份徽标只显示「毕业届 + 院系」，永不显示真实姓名与学号；昵称唯一且不可改回真名。</div>
+    </div>
+
+    <div class="card post" style="width:340px">
+      <div class="post-head">
+        <div class="avatar">王</div>
+        <div class="stack" style="gap:0"><span class="post-name">夜航船</span><span class="post-meta">2014 届 · 信息院 · 2 小时前</span></div>
+      </div>
+      <div class="post-body">从长沙某厂跳到杭州做基础架构，有想了解那边情况的可以问，评论区回。</div>
+      <div class="post-foot"><span>赞 12</span><span>评论 5</span><span>举报</span></div>
+    </div>
+
+    <div class="card job" style="width:340px">
+      <div class="hstack"><span class="job-title">后端开发（Go）</span><span class="tag tag-ok">在招</span></div>
+      <div class="job-sub">杭州 · 3-5 年 · 某电商中台</div>
+      <div class="job-sub muted">可内推，走内部系统，一周内给反馈</div>
+      <div class="hstack"><button class="btn btn-primary btn-sm">申请内推</button><button class="btn btn-ghost btn-sm">已发送 · 等待回复</button></div>
+    </div>
+
+    <div class="card pad stack" style="width:340px">
+      <div class="note note-err">内容含违规信息，未发布。请修改后重试（错误码 422）</div>
+      <div class="note note-warn">你的前 3 条内容需人工审核，通常 2 小时内完成</div>
+      <div class="note note-ok">认证已通过，现在可以发帖与申请内推</div>
+      <div class="empty" style="min-height:120px"><div class="box"></div><span>还没有人发帖<br>你是第一个吗</span></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 3. P1 认证入口 ============ -->
+<section class="board" id="b3">
+  <div class="board-head"><b>P1</b><h2>认证入口</h2><p>未认证用户的唯一可用页面。除「去认证」外不提供任何其他主按钮，避免绕过认证浏览。</p></div>
+  <div class="row">
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="capsule"><span>···</span><span>◉</span></div>
+      <div class="screen">
+        <div style="height:var(--s6)"></div>
+        <div class="stack" style="gap:var(--s2)">
+          <h1 style="margin:0;font-size:var(--fs-display);line-height:var(--lh-tight)">湖南大学<br>同校职业圈</h1>
+          <div class="muted" style="font-size:var(--fs-sub)">仅限 2013–2015 毕业届校友，实名认证后可见</div>
+        </div>
+        <div class="card pad stack" style="margin-top:var(--s4)">
+          <div class="field">
+            <span class="label">邀请码</span>
+            <input class="input" placeholder="8 位字母数字">
+            <span class="hint">没有邀请码？向任意已认证校友索取</span>
+          </div>
+          <button class="btn btn-primary btn-block">下一步</button>
+          <button class="btn btn-block" style="color:var(--t2);border:0;background:none;min-height:32px;font-size:var(--fs-sub)">查看认证说明</button>
+        </div>
+        <div class="grow"></div>
+        <div class="muted" style="text-align:center;padding-bottom:var(--s4)">认证信息仅用于核验校友身份<br>证书照片 24 小时内删除</div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="capsule"><span>···</span><span>◉</span></div>
+      <div class="screen">
+        <div style="height:var(--s6)"></div>
+        <div class="stack" style="gap:var(--s2)">
+          <h1 style="margin:0;font-size:var(--fs-display);line-height:var(--lh-tight)">邀请码无效</h1>
+          <div class="muted" style="font-size:var(--fs-sub)">该邀请码已被使用完或已过期</div>
+        </div>
+        <div class="note note-err" style="margin-top:var(--s3)">错误码 403 · invite_exhausted<br>请联系邀请人确认，或换一个邀请码</div>
+        <div class="card pad stack">
+          <div class="field"><span class="label">邀请码</span><input class="input" value="HNU-3F9Q"></div>
+          <button class="btn btn-primary btn-block">重试</button>
+        </div>
+        <div class="grow"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. P2 同意与上传 ============ -->
+<section class="board" id="b4">
+  <div class="board-head"><b>P2</b><h2>单独同意与证件上传</h2><p>合规硬门槛：同意必须是独立弹层、独立按钮，且记录同意时间与文本版本号；不得用「注册即同意」替代。</p></div>
+  <div class="row">
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="screen" style="padding:0;justify-content:flex-end">
+        <div class="sheet stack">
+          <h4>认证信息处理说明</h4>
+          <p>为核验你的校友身份，我们需要收集：<br>· 你上传的毕业证或学位证照片<br>· 你填写的毕业年份与院系</p>
+          <p><b>用途</b>：仅用于核验是否为本校指定届别校友，不用于任何其他目的。<br>
+             <b>保存</b>：证件照片在审核完成后 24 小时内删除；核验结论（学校、院系、毕业届、核验时间）长期保存。<br>
+             <b>你的权利</b>：可随时在「我的 - 注销账号」撤回并删除全部个人信息。</p>
+          <button class="btn btn-primary btn-block">我已知悉，同意并继续</button>
+          <button class="btn btn-ghost btn-block">不同意</button>
+          <div class="muted" style="text-align:center">不同意将无法使用本产品</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar"><span class="back">‹</span>上传证件</div>
+      <div class="screen">
+        <div class="card pad stack">
+          <div class="field"><span class="label">毕业年份</span><input class="input" value="2014"></div>
+          <div class="field"><span class="label">院系</span><input class="input" placeholder="如 信息科学与工程学院"></div>
+          <div class="field">
+            <span class="label">证件照片</span>
+            <div class="upload"><b>拍照或从相册选择</b><span>毕业证 / 学位证，任一张即可</span></div>
+            <span class="hint">照片仅审核员可见，24 小时内删除</span>
+          </div>
+        </div>
+        <div class="grow"></div>
+      </div>
+      <div class="bottombar"><button class="btn btn-primary btn-block">提交审核</button></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 5. P3 认证状态 ============ -->
+<section class="board" id="b5">
+  <div class="board-head"><b>P3</b><h2>认证状态</h2><p>三态必须给全：待审核 / 已驳回 / 已通过。驳回必须显示具体原因，不允许只说「审核未通过」。</p></div>
+  <div class="row">
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar"><span class="back">‹</span>认证状态</div>
+      <div class="screen">
+        <div class="card pad stack" style="align-items:center;gap:var(--s2);padding:var(--s5)">
+          <span class="tag tag-pending">待审核</span>
+          <div style="font-size:var(--fs-title);font-weight:600">已提交，等待人工审核</div>
+          <div class="muted" style="text-align:center">通常在 24 小时内完成<br>审核期间可以先浏览，但不能发帖</div>
+        </div>
+        <div class="card pad stack">
+          <div class="hstack"><span class="muted">提交时间</span><span class="grow"></span><span class="post-meta">2026-12-23 15:02</span></div>
+          <div class="hstack"><span class="muted">预计完成</span><span class="grow"></span><span class="post-meta">2026-12-24 15:02 前</span></div>
+        </div>
+        <div class="grow"></div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar"><span class="back">‹</span>认证状态</div>
+      <div class="screen">
+        <div class="card pad stack" style="align-items:center;gap:var(--s2);padding:var(--s5)">
+          <span class="tag tag-err">已驳回</span>
+          <div style="font-size:var(--fs-title);font-weight:600">证件照片不清晰</div>
+          <div class="muted" style="text-align:center">证书编号与毕业年份无法辨认，请重新拍摄整页、避免反光</div>
+        </div>
+        <div class="card pad stack">
+          <div class="hstack"><span class="muted">审核时间</span><span class="grow"></span><span class="post-meta">2026-12-23 18:40</span></div>
+          <button class="btn btn-primary btn-block">重新上传</button>
+        </div>
+        <div class="grow"></div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar"><span class="back">‹</span>认证状态</div>
+      <div class="screen">
+        <div class="card pad stack" style="align-items:center;gap:var(--s2);padding:var(--s5)">
+          <span class="tag tag-ok">已通过</span>
+          <div style="font-size:var(--fs-title);font-weight:600">你是 2014 届 信息院 校友</div>
+          <span class="badge">2014 届 · 信息院</span>
+        </div>
+        <div class="note note-ok">证件照片已删除，仅保留核验结论</div>
+        <button class="btn btn-primary btn-block">进入校友圈</button>
+        <div class="grow"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 6. P4 信息流 ============ -->
+<section class="board" id="b6">
+  <div class="board-head"><b>P4</b><h2>信息流</h2><p>单一时间序，无分区、无推荐。筛选只有「全部 / 内推」两个，避免内容稀薄时出现空板块。</p></div>
+  <div class="row">
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="capsule"><span>···</span><span>◉</span></div>
+      <div class="navbar" style="justify-content:center">校友圈</div>
+      <div class="screen" style="gap:var(--s2);overflow:hidden">
+        <div class="hstack" style="gap:var(--s2);padding:var(--s2) 0">
+          <span class="badge">全部</span><span class="badge neutral">内推</span>
+          <span class="grow"></span><span class="muted">2014 届 · 信息院</span>
+        </div>
+        <div class="card post">
+          <div class="post-head"><div class="avatar">夜</div>
+            <div class="stack" style="gap:0"><span class="post-name">夜航船 <span class="badge" style="height:18px;font-size:10px">2014 届</span></span><span class="post-meta">信息院 · 2 小时前</span></div>
+          </div>
+          <div class="post-body">从长沙某厂跳到杭州做基础架构，想了解那边情况的可以评论里问。</div>
+          <div class="post-foot"><span>赞 12</span><span>评论 5</span><span>举报</span></div>
+        </div>
+        <div class="card job">
+          <div class="hstack"><span class="job-title">后端开发（Go）</span><span class="tag tag-ok">在招</span></div>
+          <div class="job-sub">杭州 · 3-5 年 · 某电商中台</div>
+          <div class="post-foot" style="padding-top:0"><span>发布者 2013 届 计通院</span><span>申请 7</span></div>
+        </div>
+        <div class="card post">
+          <div class="post-head"><div class="avatar">路</div>
+            <div class="stack" style="gap:0"><span class="post-name">路口的风 <span class="badge" style="height:18px;font-size:10px">2015 届</span></span><span class="post-meta">土木院 · 昨天</span></div>
+          </div>
+          <div class="post-body">有没有从设计院转甲方的同校人，想聊聊实际差别。</div>
+          <div class="post-foot"><span>赞 8</span><span>评论 11</span><span>举报</span></div>
+        </div>
+      </div>
+      <div class="tabbar"><span class="on">校友圈</span><span>发布</span><span>我的</span></div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="capsule"><span>···</span><span>◉</span></div>
+      <div class="navbar" style="justify-content:center">校友圈</div>
+      <div class="screen">
+        <div class="hstack" style="gap:var(--s2);padding:var(--s2) 0">
+          <span class="badge">全部</span><span class="badge neutral">内推</span>
+        </div>
+        <div class="empty">
+          <div class="box"></div>
+          <span style="font-size:var(--fs-title);color:var(--t2);font-weight:600">还没有人发帖</span>
+          <span>成为第一个分享的人<br>你的经验对同校人有用</span>
+          <button class="btn btn-primary" style="margin-top:var(--s3)">去发布</button>
+        </div>
+      </div>
+      <div class="tabbar"><span class="on">校友圈</span><span>发布</span><span>我的</span></div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="capsule"><span>···</span><span>◉</span></div>
+      <div class="navbar" style="justify-content:center">校友圈</div>
+      <div class="screen" style="justify-content:center">
+        <div class="card pad stack" style="align-items:center;gap:var(--s2)">
+          <span class="tag tag-err">加载失败</span>
+          <div class="muted" style="text-align:center">网络异常，请检查网络后重试</div>
+          <button class="btn btn-ghost">重试</button>
+        </div>
+      </div>
+      <div class="tabbar"><span class="on">校友圈</span><span>发布</span><span>我的</span></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 7. P5 发帖 ============ -->
+<section class="board" id="b7">
+  <div class="board-head"><b>P5</b><h2>发帖与机审拦截</h2><p>拦截必须发生在提交瞬间并保留草稿，不允许清空用户已写内容；待审状态要提前告知，避免误以为发布失败。</p></div>
+  <div class="row">
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar"><span class="back">‹</span>发布<span class="grow"></span><span class="btn btn-primary btn-sm" style="pointer-events:none">发布</span></div>
+      <div class="screen">
+        <textarea class="input" style="height:180px;padding:var(--s3);resize:none">有没有从设计院转甲方的同校人，想聊聊实际差别。</textarea>
+        <div class="hstack"><span class="muted">0 / 1000</span><span class="grow"></span><span class="muted">仅同校实名校友可见</span></div>
+        <div class="card pad stack">
+          <div class="hstack"><span class="label grow">同时发布为内推岗位</span><span class="badge neutral">关闭</span></div>
+          <div class="hint">开启后需填写公司、岗位、城市</div>
+        </div>
+        <div class="grow"></div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar"><span class="back">‹</span>发布</div>
+      <div class="screen">
+        <div class="note note-err">内容含违规信息，未发布（422）。<br>草稿已保留，请修改后重试。</div>
+        <textarea class="input" style="height:180px;padding:var(--s3);resize:none">加我微信 138xxxx0000 直接内推，来者不拒。</textarea>
+        <div class="hint">提示：联系方式不可写入正文，请在岗位卡片中通过「申请内推」沟通。</div>
+        <div class="grow"></div>
+      </div>
+      <div class="bottombar"><button class="btn btn-primary btn-block">重新提交</button></div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar"><span class="back">‹</span>发布成功</div>
+      <div class="screen" style="justify-content:center">
+        <div class="card pad stack" style="align-items:center;gap:var(--s3);padding:var(--s5)">
+          <span class="tag tag-pending">待审核</span>
+          <div style="font-size:var(--fs-title);font-weight:600;text-align:center">你的前 3 条内容需人工审核</div>
+          <div class="muted" style="text-align:center">通常 2 小时内完成，通过后自动出现在校友圈</div>
+          <button class="btn btn-ghost">返回</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 8. P6 岗位与私信 ============ -->
+<section class="board" id="b8">
+  <div class="board-head"><b>P6</b><h2>岗位详情与一次性私信</h2><p>全产品唯一的私信入口：只在该岗位上下文内、只可发起一次。按钮在已发起后必须变为不可再发的确定态。</p></div>
+  <div class="row">
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar"><span class="back">‹</span>岗位详情</div>
+      <div class="screen">
+        <div class="card pad stack">
+          <div style="font-size:var(--fs-title);font-weight:650">后端开发（Go）</div>
+          <div class="job-sub">杭州 · 3-5 年 · 某电商中台</div>
+          <div class="hstack"><span class="badge">2013 届 · 计通院</span><span class="muted">发布 2 天前</span></div>
+        </div>
+        <div class="card pad stack">
+          <div class="label">岗位说明</div>
+          <div class="post-body">负责交易链路服务，Go 为主，接受 Java 转。组内氛围偏工程化，双休。</div>
+        </div>
+        <div class="note note-warn">联系方式不在此展示。点击下方按钮可向发布者发送一条消息，对方回复后即可继续沟通。</div>
+        <div class="grow"></div>
+      </div>
+      <div class="bottombar"><button class="btn btn-primary btn-block">申请内推（仅可发送一次）</button></div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar"><span class="back">‹</span>申请内推</div>
+      <div class="screen">
+        <div class="card pad stack">
+          <div class="label">发给 2013 届 计通院 校友</div>
+          <textarea class="input" style="height:120px;padding:var(--s3);resize:none">你好，我是 2014 届信息院的，做 Go 后端三年，想请你帮忙看看这个岗位是否还开放。</textarea>
+          <div class="hstack"><span class="muted">发送后该岗位不可重复发起</span><span class="grow"></span><span class="muted">0 / 200</span></div>
+        </div>
+        <div class="grow"></div>
+      </div>
+      <div class="bottombar"><button class="btn btn-primary btn-block">发送</button></div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar"><span class="back">‹</span>岗位详情</div>
+      <div class="screen">
+        <div class="card pad stack">
+          <div style="font-size:var(--fs-title);font-weight:650">后端开发（Go）</div>
+          <div class="job-sub">杭州 · 3-5 年 · 某电商中台</div>
+        </div>
+        <div class="card pad stack">
+          <div class="hstack"><span class="tag tag-ok">已发送</span><span class="muted">2026-12-23 15:20</span></div>
+          <div class="post-body">你好，我是 2014 届信息院的，做 Go 后端三年……</div>
+        </div>
+        <div class="note note-ok">对方回复后可在会话中继续沟通</div>
+        <div class="grow"></div>
+      </div>
+      <div class="bottombar"><button class="btn btn-ghost btn-block" disabled>该岗位已发起过申请</button></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 9. P7 举报 ============ -->
+<section class="board" id="b9">
+  <div class="board-head"><b>P7</b><h2>举报与拉黑</h2><p>三级举报必须带级别，级别决定处置时限与后果；拉黑后双向不可见，且在信息流立即生效，不等刷新。</p></div>
+  <div class="row">
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="screen" style="padding:0;justify-content:flex-end">
+        <div class="sheet stack">
+          <h4>举报这条内容</h4>
+          <div class="radio on"><i></i>垃圾广告或引流</div>
+          <div class="radio"><i></i>人身攻击或骚扰</div>
+          <div class="radio"><i></i>泄露他人隐私</div>
+          <textarea class="input" style="height:80px;padding:var(--s3);resize:none" placeholder="补充说明（选填）"></textarea>
+          <button class="btn btn-primary btn-block">提交举报</button>
+          <button class="btn btn-ghost btn-block">取消</button>
+          <div class="muted" style="text-align:center">恶意举报会被记录</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar"><span class="back">‹</span>处置与拉黑</div>
+      <div class="screen">
+        <div class="card pad stack">
+          <div class="hstack"><span class="label grow">处置时限</span><span class="tag tag-pending">24 小时内</span></div>
+          <div class="hint">举报已进入人工队列，处置结果不通知被举报人</div>
+        </div>
+        <div class="card pad stack">
+          <div class="hstack"><span class="label grow">拉黑该用户</span><span class="badge">已拉黑</span></div>
+          <div class="hint">拉黑后你与对方在校友圈内互相不可见，可随时在「我的 - 黑名单」解除</div>
+        </div>
+        <div class="note note-warn">同一用户被 3 次有效举报将封禁并公示处罚规则</div>
+        <div class="grow"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 10. P8 我的 ============ -->
+<section class="board" id="b10">
+  <div class="board-head"><b>P8</b><h2>我的与注销</h2><p>注销入口必须可自助找到，且与实际删除行为一致；两种注销后果要写清差异，不能让用户误删。</p></div>
+  <div class="row">
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="navbar" style="justify-content:center">我的</div>
+      <div class="screen">
+        <div class="card pad hstack" style="gap:var(--s3)">
+          <div class="avatar" style="width:44px;height:44px;font-size:15px">夜</div>
+          <div class="stack" style="gap:2px"><span class="post-name">夜航船</span><span class="badge">2014 届 · 信息院</span></div>
+        </div>
+        <div class="card">
+          <div class="pad hstack" style="border-bottom:1px solid var(--line)"><span class="grow">我发布的</span><span class="muted">12 ›</span></div>
+          <div class="pad hstack" style="border-bottom:1px solid var(--line)"><span class="grow">我申请的岗位</span><span class="muted">3 ›</span></div>
+          <div class="pad hstack" style="border-bottom:1px solid var(--line)"><span class="grow">黑名单</span><span class="muted">1 ›</span></div>
+          <div class="pad hstack"><span class="grow">认证信息处理说明</span><span class="muted">›</span></div>
+        </div>
+        <div class="card pad hstack"><span class="grow" style="color:var(--err)">注销账号</span><span class="muted">›</span></div>
+        <div class="grow"></div>
+      </div>
+      <div class="tabbar"><span>校友圈</span><span>发布</span><span class="on">我的</span></div>
+    </div>
+
+    <div class="phone">
+      <div class="statusbar"><b>9:41</b><span>100%</span></div>
+      <div class="screen" style="padding:0;justify-content:flex-end">
+        <div class="sheet stack">
+          <h4>确认注销账号</h4>
+          <p>注销将删除你的身份信息与全部发帖，且不可恢复。<br>若你只是不想被找到，可以改用「拉黑」或「停止发帖」。</p>
+          <div class="note note-warn">已发出的内推申请会话将同时关闭</div>
+          <button class="btn btn-danger-ghost btn-block" style="min-height:var(--tap)">确认注销并删除数据</button>
+          <button class="btn btn-primary btn-block">我再想想</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 11. 标注与约束 ============ -->
+<section class="board" id="b11">
+  <div class="board-head"><b>B3</b><h2>标注与交付约束</h2><p>这些是评审时必须逐条对照的硬约束，不是建议。任一条不满足，T9 不予验收。</p></div>
+  <div class="token-wrap">
+    <table class="spec">
+      <tr><th>类别</th><th>约束</th></tr>
+      <tr><td>触控</td><td>所有可点元素高度 ≥ 44px（<code>--tap</code>）；相邻可点元素间距 ≥ 8px；文字链也需补足热区</td></tr>
+      <tr><td>安全区</td><td>底部固定操作条留 <code>--s5</code> 底部内边距；顶部内容不得进入右上角胶囊区域（宽 87px）</td></tr>
+      <tr><td>字号</td><td>正文不小于 15px，脚注不小于 12px；不使用 11px 以下文字（徽标内文字除外，且需同时有 aria-label）</td></tr>
+      <tr><td>对比度</td><td>正文与背景 ≥ 4.5:1，次级文字 ≥ 3:1；主色按钮为深底白字，禁止浅底白字</td></tr>
+      <tr><td>无障碍</td><td>每个可交互元素配 <code>aria-label</code>；状态类信息（待审/驳回/已发送）必须在标签文本中体现，不能只用颜色区分</td></tr>
+      <tr><td>表单</td><td>错误提示紧贴对应字段下方，不留到提交后统一弹 toast；输入保留草稿</td></tr>
+      <tr><td>状态完备</td><td>每个列表页必须实现：加载中 / 空态 / 错误重试 / 正常；缺任一态视为未完成</td></tr>
+      <tr><td>禁用态</td><td>不可用动作一律使用 disabled + 文案说明原因（如「该岗位已发起过申请」），禁止点击后弹错误</td></tr>
+      <tr><td>隐私红线</td><td>任何页面不得展示真实姓名、学号、手机号、微信；联系方式只能通过岗位私信链路交换</td></tr>
+      <tr><td>文案语气</td><td>不用营销话术，不写感叹号；错误文案必须包含「发生了什么 + 怎么办」</td></tr>
+    </table>
+    <div class="legend"><span>页面对照：P1 认证入口 / P2 同意与上传 / P3 认证状态 / P4 信息流 / P5 发帖 / P6 岗位与私信 / P7 举报 / P8 我的</span></div>
+  </div>
+</section>
+
+</div>
+
+<script>
+document.getElementById('nav').addEventListener('click',function(e){
+  var b=e.target.closest('.pp'); if(!b) return;
+  document.querySelectorAll('.pp').forEach(function(x){x.classList.remove('on')});
+  b.classList.add('on');
+  document.querySelectorAll('.board').forEach(function(s){s.classList.remove('on')});
+  document.getElementById(b.dataset.b).classList.add('on');
+  window.scrollTo({top:0,behavior:'instant'});
+});
+</script>
+</body>
+</html>
