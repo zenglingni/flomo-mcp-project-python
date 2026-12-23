@@ -4,7 +4,7 @@ App({
   globalData: {
     // 后端地址：默认本机 8090；联调改端口不用改代码，控制台
     // wx.setStorageSync('api_base', 'http://127.0.0.1:8091') 后重新编译即可
-    apiBase: wx.getStorageSync('api_base') || 'http://127.0.0.1:8090',
+    apiBase: wx.getStorageSync('api_base') || 'http://127.0.0.1:8091',
     openid: '',
     // 主题键：campus / forest / indigo / amber，样式见 app.wxss 的 .theme-*
     theme: 'campus'
