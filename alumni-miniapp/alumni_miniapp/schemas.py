@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 from alumni_miniapp.config import (
     GRAD_YEARS,
@@ -62,16 +62,22 @@ class ProfileIn(BaseModel):
 
 
 class PostIn(BaseModel):
+    """发帖 / 发岗位共用入参：``kind='job'`` 时公司、岗位、城市必填。"""
+
     body: Body1000
     kind: Literal["post", "job"] = "post"
-
-
-class JobIn(BaseModel):
-    body: Body1000
-    company: Name30
-    title: Name30
-    city: Name30
+    company: Name30 | None = None
+    title: Name30 | None = None
+    city: Name30 | None = None
     years: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] = ""
+
+    @model_validator(mode="after")
+    def _require_job_fields(self) -> "PostIn":
+        if self.kind == "job":
+            missing = [name for name in ("company", "title", "city") if not getattr(self, name)]
+            if missing:
+                raise ValueError(f"发布岗位必须填写：{ '、'.join(missing) }")
+        return self
 
 
 class CommentIn(BaseModel):

@@ -21,6 +21,7 @@ if str(ROOT) not in sys.path:  # 仓库根运行 pytest 时靠它把产品根放
 
 from alumni_miniapp import db  # noqa: E402
 from alumni_miniapp.app import create_app  # noqa: E402
+from alumni_miniapp.config import now  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 
@@ -53,3 +54,26 @@ def client(db_path: Path, private_dir: Path) -> Iterator[TestClient]:
     """已启动（执行 lifespan）的测试客户端。"""
     with TestClient(create_app(db_path, private_dir)) as test_client:
         yield test_client
+
+
+@pytest.fixture()
+def make_user(conn: sqlite3.Connection):
+    """直接造用户（默认已认证），省去每次都走审核链路。"""
+
+    def _make(
+        openid: str = "u-2014",
+        *,
+        status: str = "verified",
+        dept: str = "信息科学与工程学院",
+        grad_year: int = 2014,
+        nickname: str | None = None,
+    ) -> int:
+        cursor = conn.execute(
+            "INSERT INTO users (openid, nickname, school, dept, grad_year, status, created_at) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (openid, nickname or f"校友{openid}", "湖南大学", dept, grad_year, status, now()),
+        )
+        conn.commit()
+        return int(cursor.lastrowid)
+
+    return _make

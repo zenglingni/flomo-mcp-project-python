@@ -76,6 +76,7 @@ sources:
 | 2026-12-23 | T2 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k "models or health"`；`ruff check alumni-miniapp` | 22 passed（建表幂等、WAL/busy_timeout、种子幂等、grad_year/正文/私信长度越界被拒）；ruff 零告警 | 通过 |
 | 2026-12-23 | T3 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k auth --cov=alumni_miniapp` | 24 passed；auth.py 覆盖 96%、storage.py 100%，全局 96%。`POST /api/posts` 的 403 断言由 T5 路由落地后补，本阶段以 `require_verified` 单测覆盖同一规则 | 通过 |
 | 2026-12-23 | T4 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k "review or purge"`；全量 `--cov=alumni_miniapp` | 19 passed；全量 65 passed、总覆盖 97%。A3 断言成立：注入 now+25h 后原图文件不存在、`verifications` 行仍在且 `cert_path` 置空 | 通过 |
+| 2026-12-23 | T5 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k "feed or moderation"`；全量 `--cov=alumni_miniapp` | 25 passed；全量 89 passed、总覆盖 97%。A4 成立（违规词 422 且 `posts` 计数不变）、A5 成立（第 1–3 条 pending、第 4 条 published）、A2 的 403 断言补齐 | 通过 |
 |  |  |  |  |  |
 
 ## 6. 偏差与决策
@@ -92,3 +93,4 @@ sources:
 | 2026-12-23 | 产品根目录定为 `alumni-miniapp/`，PRD 与代码同目录 | 满足「一产品一目录」；PRD 为需求唯一事实源，spec 为执行入口，二者不重复内容 |
 | 2026-12-23 | A1 的端口 8090 被昨日本仓库遗留的两个 `test_platform` 开发进程占用（PID 58255 / 70708），T1 验证改用 8091，应用行为与默认参数均未变 | 非本功能引入的占用，不擅自 kill 他人进程；默认端口仍为 8090，A1 命令在端口释放后可直接复现 |
 | 2026-12-23 | 邀请码名额在「提交认证」时消耗，`POST /api/invites/check` 只校验不消耗；被驳回后重新提交会再消耗一次名额 | 避免用户点开校验页就白扣名额；与 PRD F1「无效邀请码不可进入认证流程、同一邀请码可限量使用」一致 |
+| 2026-12-23 | 内容安全 `wechat` provider 在资质/access_token 未接通前**失败关闭**（503 `moderation_unavailable`），不放行未审内容 | 合规优先：宁可暂时不能发帖，也不能把未经 msgSecCheck 的内容发出去；M0 资质到位后只替换 `moderation.check_wechat` 实现，接口形状不变 |
