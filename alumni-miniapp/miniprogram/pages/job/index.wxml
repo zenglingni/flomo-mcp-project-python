@@ -1,0 +1,119 @@
+<view class="page">
+  <block wx:if="{{loading}}">
+    <view class="skeleton"></view>
+    <view class="skeleton"></view>
+  </block>
+
+  <view wx:elif="{{error}}" class="state-center">
+    <text class="tag tag-err">加载失败</text>
+    <view class="muted">{{error}}</view>
+    <button class="btn btn-ghost" aria-label="重试加载岗位" bindtap="load">重试</button>
+  </view>
+
+  <block wx:else>
+    <!-- 岗位详情 -->
+    <block wx:if="{{mode === 'detail'}}">
+      <view class="card pad stack">
+        <view class="hstack">
+          <text class="job-title">{{post.job.title}}</text>
+          <text class="tag tag-ok">{{post.job.status === 'open' ? '在招' : '已结束'}}</text>
+        </view>
+        <view class="job-sub">{{post.job.city}} · {{post.job.years || '经验不限'}} · {{post.job.company}}</view>
+        <view class="hstack">
+          <text class="badge">{{post.authorLabel}}</text>
+          <text class="muted">发布 {{post.time}}</text>
+        </view>
+      </view>
+
+      <view class="card pad stack">
+        <text class="label">岗位说明</text>
+        <view class="post-body">{{post.body}}</view>
+      </view>
+
+      <view class="note note-warn">
+        联系方式不在此展示。点击下方按钮可向发布者发送一条消息，对方回复后即可继续沟通。
+      </view>
+
+      <view class="hstack">
+        <view class="foot-action" aria-label="举报这条岗位" bindtap="onReport">举报</view>
+      </view>
+
+      <view class="bottombar-space"></view>
+      <view class="bottombar">
+        <button
+          wx:if="{{!applyDisabledReason}}"
+          class="btn btn-primary btn-block"
+          aria-label="申请内推，仅可发送一次"
+          bindtap="onApplyStart"
+        >申请内推（仅可发送一次）</button>
+        <button
+          wx:else
+          class="btn btn-disabled btn-block"
+          disabled
+          aria-label="{{applyDisabledReason}}"
+        >{{applyDisabledReason}}</button>
+      </view>
+    </block>
+
+    <!-- 发起私信 -->
+    <block wx:elif="{{mode === 'apply'}}">
+      <view class="card pad stack">
+        <text class="label">发给 {{post.authorLabel}} 校友</text>
+        <textarea
+          class="textarea apply-input"
+          placeholder="简单介绍你的届别与想了解的岗位信息"
+          placeholder-class="placeholder"
+          value="{{draft}}"
+          maxlength="200"
+          aria-label="私信内容"
+          bindinput="onDraftInput"
+        ></textarea>
+        <view class="hstack">
+          <text class="muted">发送后该岗位不可重复发起</text>
+          <view class="grow"></view>
+          <text class="muted">{{draft.length}} / 200</text>
+        </view>
+        <text wx:if="{{formError}}" class="err-text">{{formError}}</text>
+      </view>
+
+      <view class="bottombar-space"></view>
+      <view class="bottombar">
+        <button class="btn btn-primary btn-block" disabled="{{sending}}" aria-label="发送内推申请" bindtap="onSendApply">
+          {{sending ? '正在发送…' : '发送'}}
+        </button>
+      </view>
+    </block>
+
+    <!-- 会话 -->
+    <block wx:else>
+      <view class="card pad stack">
+        <view class="hstack">
+          <text class="tag tag-ok">已发送</text>
+          <text class="muted">{{post.job.title}} · {{post.job.company}}</text>
+        </view>
+        <view wx:for="{{thread.messages}}" wx:key="id" class="msg-row {{item.mine ? 'msg-mine' : ''}}">
+          <view class="msg-bubble">{{item.body}}</view>
+          <text class="post-meta">{{item.time}}</text>
+        </view>
+      </view>
+
+      <view class="note note-ok">对方回复后可在本会话中继续沟通；会话仅你们两人可见。</view>
+
+      <view class="card pad stack">
+        <textarea
+          class="textarea reply-input"
+          placeholder="继续沟通"
+          placeholder-class="placeholder"
+          value="{{draft}}"
+          maxlength="200"
+          aria-label="回复内容"
+          bindinput="onDraftInput"
+        ></textarea>
+        <text wx:if="{{formError}}" class="err-text">{{formError}}</text>
+        <button class="btn btn-primary btn-block" disabled="{{sending}}" aria-label="发送回复" bindtap="onSendReply">
+          {{sending ? '正在发送…' : '发送回复'}}
+        </button>
+      </view>
+    </block>
+  </block>
+</view>

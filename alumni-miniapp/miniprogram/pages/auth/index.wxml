@@ -1,0 +1,57 @@
+<view class="page">
+  <view class="head-space"></view>
+  <view class="stack" style="gap: 16rpx;">
+    <view class="display-title">湖南大学</view>
+    <view class="display-title">同校职业圈</view>
+    <view class="muted" style="font-size: 26rpx;">仅限 2013–2015 毕业届校友，实名认证后可见</view>
+  </view>
+
+  <view class="card pad stack">
+    <view class="field">
+      <text class="label">邀请码</text>
+      <input
+        class="input"
+        placeholder="8 位字母数字"
+        placeholder-class="placeholder"
+        value="{{code}}"
+        maxlength="30"
+        aria-label="邀请码输入框"
+        bindinput="onCodeInput"
+      />
+      <text wx:if="{{error}}" class="err-text">{{error}}</text>
+      <text wx:else class="hint">没有邀请码？向任意已认证校友索取</text>
+    </view>
+    <button
+      class="btn btn-primary btn-block"
+      disabled="{{submitting}}"
+      aria-label="下一步，校验邀请码"
+      bindtap="onNext"
+    >{{submitting ? '正在校验…' : '下一步'}}</button>
+    <button class="btn-link" aria-label="查看认证说明" bindtap="onShowDoc">查看认证说明</button>
+  </view>
+
+  <view class="grow"></view>
+  <view class="muted footer-note">
+    <view>认证信息仅用于核验校友身份</view>
+    <view>证书照片 24 小时内删除</view>
+  </view>
+</view>
+
+<view wx:if="{{showDoc}}" class="mask" aria-label="关闭认证说明弹层" bindtap="onCloseDoc">
+  <view class="sheet" aria-label="认证说明弹层内容" catchtap="noop">
+    <view class="sheet-title">认证信息处理说明</view>
+    <view class="sheet-text">
+      为核验你的校友身份，我们需要收集：你上传的毕业证或学位证照片、你填写的毕业年份与院系。
+    </view>
+    <view class="sheet-text">
+      用途：仅用于核验是否为本校 2013–2015 届校友，不用于任何其他目的。
+    </view>
+    <view class="sheet-text">
+      保存：证件照片在审核完成后 24 小时内删除；核验结论（学校、院系、毕业届、核验时间）长期保存。
+    </view>
+    <view class="sheet-text">
+      你的权利：可随时在「我的 - 注销账号」撤回同意并删除全部个人信息。
+    </view>
+    <button class="btn btn-primary btn-block" aria-label="关闭认证说明" bindtap="onCloseDoc">我知道了</button>
+  </view>
+</view>

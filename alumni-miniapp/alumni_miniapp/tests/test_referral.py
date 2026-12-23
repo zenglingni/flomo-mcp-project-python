@@ -221,3 +221,21 @@ def test_thread_missing_404(client: TestClient, make_user) -> None:
 
     assert resp.status_code == 404
     assert resp.json()["code"] == "not_found"
+
+
+def test_post_detail_exposes_my_dm_thread_for_button_state(client: TestClient, make_user) -> None:
+    """P6 的「申请内推」按钮要在点之前就知道是否已发起过，不能靠 429 告知。"""
+    make_user("owner")
+    make_user("applicant")
+    job_id = _job(client)
+
+    before = client.get(f"/api/posts/{job_id}", headers=APPLICANT).json()["data"]
+    thread_id = client.post(f"/api/jobs/{job_id}/dm", json={"body": "师兄好"}, headers=APPLICANT).json()["data"][
+        "thread_id"
+    ]
+    after = client.get(f"/api/posts/{job_id}", headers=APPLICANT).json()["data"]
+    owner_view = client.get(f"/api/posts/{job_id}", headers=OWNER).json()["data"]
+
+    assert before["my_dm_thread_id"] is None
+    assert after["my_dm_thread_id"] == thread_id
+    assert owner_view["my_dm_thread_id"] is None

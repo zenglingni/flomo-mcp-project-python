@@ -217,6 +217,44 @@ def test_verify_allowed_again_after_rejection(client: TestClient, conn: sqlite3.
     assert conn.execute("SELECT used FROM invites WHERE code = 'HNU-2014'").fetchone()["used"] == 2
 
 
+# --------------------------------------------------------------------------- 认证状态（P3 用）
+
+
+def test_me_has_no_verification_before_submit(client: TestClient) -> None:
+    data = client.get("/api/me", headers=_headers()).json()["data"]
+
+    assert data["latest_verification"] is None
+
+
+def test_me_exposes_pending_verification(client: TestClient) -> None:
+    _consent(client)
+    _submit(client)
+
+    data = client.get("/api/me", headers=_headers()).json()["data"]
+
+    assert data["status"] == "pending"
+    assert data["latest_verification"]["status"] == "pending"
+    assert data["latest_verification"]["submitted_at"]
+    assert data["latest_verification"]["reason"] is None
+
+
+def test_me_exposes_reject_reason(client: TestClient, conn: sqlite3.Connection) -> None:
+    """P3 驳回态必须能展示具体原因，不能只说「审核未通过」。"""
+    _consent(client)
+    _submit(client)
+    conn.execute("UPDATE users SET status = 'rejected' WHERE openid = 'u-2014'")
+    conn.execute(
+        "UPDATE verifications SET status = 'rejected', reason = '证件照片不清晰', reviewed_at = '2026-12-23 18:40:00'"
+    )
+    conn.commit()
+
+    data = client.get("/api/me", headers=_headers()).json()["data"]
+
+    assert data["status"] == "rejected"
+    assert data["latest_verification"]["reason"] == "证件照片不清晰"
+    assert data["latest_verification"]["reviewed_at"] == "2026-12-23 18:40:00"
+
+
 # --------------------------------------------------------------------------- 发言闸
 
 

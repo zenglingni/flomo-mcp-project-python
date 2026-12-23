@@ -1,0 +1,3 @@
+.note-input {
+  min-height: 160rpx;
+}

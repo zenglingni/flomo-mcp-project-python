@@ -1,0 +1,16 @@
+{
+  "description": "湖南大学同校职业圈小程序（开发配置）",
+  "miniprogramRoot": "./",
+  "appid": "touristappid",
+  "compileType": "miniprogram",
+  "projectname": "alumni-miniapp",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": false
+  },
+  "libVersion": "3.4.0",
+  "condition": {}
+}

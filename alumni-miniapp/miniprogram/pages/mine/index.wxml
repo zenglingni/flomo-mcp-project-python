@@ -1,0 +1,70 @@
+<view class="page">
+  <block wx:if="{{loading}}">
+    <view class="skeleton"></view>
+    <view class="skeleton"></view>
+  </block>
+
+  <view wx:elif="{{error}}" class="state-center">
+    <text class="tag tag-err">加载失败</text>
+    <view class="muted">{{error}}</view>
+    <button class="btn btn-ghost" aria-label="重试加载我的信息" bindtap="load">重试</button>
+  </view>
+
+  <block wx:else>
+    <view class="card pad hstack" style="gap: 24rpx;">
+      <view class="avatar" style="width: 88rpx; height: 88rpx; font-size: 30rpx;">{{initial}}</view>
+      <view class="stack" style="gap: 8rpx;">
+        <text class="post-name">{{me.nickname}}</text>
+        <text class="badge {{me.status === 'verified' ? '' : 'badge-neutral'}}">{{badgeText}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="row" aria-label="认证状态" bindtap="goStatus">
+        <text class="grow">认证状态</text>
+        <text class="muted">{{statusText}} ›</text>
+      </view>
+      <view class="row" aria-label="认证信息处理说明" bindtap="onShowDoc">
+        <text class="grow">认证信息处理说明</text>
+        <text class="muted">›</text>
+      </view>
+      <view class="row" aria-label="注销账号" bindtap="onDeleteStart">
+        <text class="grow danger">注销账号</text>
+        <text class="muted">›</text>
+      </view>
+    </view>
+
+    <view class="grow"></view>
+    <view class="muted" style="text-align: center;">仅同校 2013–2015 届实名校友可见</view>
+  </block>
+</view>
+
+<!-- 认证说明 -->
+<view wx:if="{{showDoc}}" class="mask" aria-label="关闭认证说明弹层" bindtap="onCloseDoc">
+  <view class="sheet" aria-label="认证说明弹层内容" catchtap="noop">
+    <view class="sheet-title">认证信息处理说明</view>
+    <view class="sheet-text">收集：毕业证或学位证照片、毕业年份与院系。</view>
+    <view class="sheet-text">用途：仅用于核验校友身份，不用于其他目的。</view>
+    <view class="sheet-text">保存：证件照片审核完成后 24 小时内删除；核验结论长期保存。</view>
+    <view class="sheet-text">权利：可随时注销账号，撤回同意并删除个人信息。</view>
+    <button class="btn btn-primary btn-block" aria-label="关闭认证说明" bindtap="onCloseDoc">我知道了</button>
+  </view>
+</view>
+
+<!-- 注销确认 -->
+<view wx:if="{{showDelete}}" class="mask" aria-label="注销确认弹层">
+  <view class="sheet" aria-label="注销确认弹层内容" catchtap="noop">
+    <view class="sheet-title">确认注销账号</view>
+    <view class="sheet-text">注销将删除你的身份信息与全部发帖，且不可恢复。</view>
+    <view class="sheet-text">若你只是不想被找到，可以改用「拉黑」或停止发帖。</view>
+    <view class="note note-warn">已发出的内推申请会话将同时关闭</view>
+    <text wx:if="{{deleteError}}" class="err-text">{{deleteError}}</text>
+    <button
+      class="btn btn-danger-ghost btn-block"
+      disabled="{{deleting}}"
+      aria-label="确认注销并删除数据"
+      bindtap="onDeleteConfirm"
+    >{{deleting ? '正在删除…' : '确认注销并删除数据'}}</button>
+    <button class="btn btn-primary btn-block" aria-label="取消注销" bindtap="onDeleteCancel">我再想想</button>
+  </view>
+</view>

@@ -80,6 +80,7 @@ sources:
 | 2026-12-23 | T6 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k referral`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp` | 14 passed；全量 103 passed、总覆盖 98%，`referral.py` 99%。A6 成立：同岗位第二次 `POST /api/jobs/{id}/dm` 返回 429 `dm_already_sent`，普通帖子私信返回 403 `dm_not_allowed`；非参与方读会话 403 `dm_forbidden` | 通过 |
 | 2026-12-23 | T7 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k report`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp` | 21 passed；全量 122 passed、总覆盖 98%，`report.py` 99%。A7 成立：举报落库含 `level` 且 `dispose_due_at=created_at+24h`、重复举报 409 `report_duplicate`；拉黑后双方 `GET /api/feed` 互不出现，解除后恢复；`warn/remove/ban` 三种处置各写一次 `logger.info` | 通过 |
 | 2026-12-23 | T8 | `.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k account`；全量 `--cov=alumni_miniapp`；`ruff check alumni-miniapp` | 10 passed；全量 132 passed、总覆盖 98%，`account.py` 95%。A8 成立：注销后该用户 `GET /api/feed` 401 `unauthenticated`、其帖子详情 404 且不出现在他人信息流；身份字段清空、点赞/拉黑/私信物理删除、证件原图立即删除而 `verifications` 行保留、`consents` 保留 | 通过 |
+| 2026-12-23 | T9 | 静态：`node --check`（全部 10 个 JS）＋ JSON 解析＋页面四件套完整性＋绑定方法/`aria-label` 脚本自检；后端：`.venv/bin/pytest -q -k e2e`；全量 `--cov=alumni_miniapp` | 小程序 9 个页面全部落文件，JS 语法与 JSON 校验零错误，`bindtap/catchtap` 方法全部存在且交互元素均带 `aria-label`；E2E（真实 uvicorn 随机端口 + httpx）跑通「认证 → 发帖（前 3 条待审） → 看岗位 → 私信一次（二次 429） → 举报/拉黑 → 注销」，全量 137 passed、覆盖 98%。**微信开发者工具内的人工勾验（P1–P8 视觉与交互）尚未执行**，B3 十条已按代码逐条自检（见 §6） | 部分完成，待人工勾验 |
 |  |  |  |  |  |
 
 ## 6. 偏差与决策
@@ -98,3 +99,8 @@ sources:
 | 2026-12-23 | 邀请码名额在「提交认证」时消耗，`POST /api/invites/check` 只校验不消耗；被驳回后重新提交会再消耗一次名额 | 避免用户点开校验页就白扣名额；与 PRD F1「无效邀请码不可进入认证流程、同一邀请码可限量使用」一致 |
 | 2026-12-23 | 内容安全 `wechat` provider 在资质/access_token 未接通前**失败关闭**（503 `moderation_unavailable`），不放行未审内容 | 合规优先：宁可暂时不能发帖，也不能把未经 msgSecCheck 的内容发出去；M0 资质到位后只替换 `moderation.check_wechat` 实现，接口形状不变 |
 | 2026-12-23 | T2 的 `models.py` 拆为 `schemas.py`（pydantic 入参/出参）与 `db.py`（DDL + 连接），职责与 DEV-PLAN 目录一致 | 字段级校验与建表访问分层，避免单文件混合 Web 契约与 SQL；路由与测试均按新拆分落地 |
+| 2026-12-23 | `/api/me` 增加 `latest_verification`（status/reason/submitted_at/reviewed_at），`/api/posts/{id}` 增加 `my_dm_thread_id` | P3 要求驳回必须展示具体原因、P6 要求「已发起」按钮在点击前就呈禁用态；两处均为新增字段，不改既有字段与错误码，不新增端点数 |
+| 2026-12-23 | 小程序端在 P1–P8 之外增加 `pages/detail/index`（普通帖详情 + 评论） | tabBar 的「发布」页不能承载详情路由（`navigateTo` 不能带参进 tab 页），详情必须独立页面；P4 列表点击普通帖进入该页，岗位仍走 P6 |
+| 2026-12-23 | 小程序不实现「我发布的 / 我申请的岗位 / 黑名单」三个列表入口 | 后端没有对应查询端点，先做入口等于给用户假页面；注销、举报、拉黑、认证状态四个入口均已可用（B3「禁用态」要求不可用动作不得假装可点） |
+| 2026-12-23 | E2E 层落在 `tests/test_e2e.py`：用 `sys.executable -c` 起真实 uvicorn（随机端口、tmp 库与 tmp 证件目录）＋httpx 串完整链路 | 满足 §10 E2E 要求，同时避免把证件写进产品 `data/private`；子进程用 `sys.executable` 保证与当前环境一致 |
+| 2026-12-23 | B3 十条自检结论：触控统一 ≥88rpx（筛选徽标外层补 88rpx 热区，相邻间距 16rpx）；底部操作条留 48rpx + `env(safe-area-inset-bottom)`；正文 30rpx、脚注 24rpx、徽标 22rpx；状态均以文字表达（待审核/已驳回/已发送/已拉黑）；表单错误紧贴字段且草稿不清空；列表页四态齐全；不可用动作一律 `disabled` + 原因文案；页面不展示姓名/学号/手机号/微信；文案无感叹号且错误含「发生了什么 + 怎么办」 | 与 `ui-prototype/index.html` B3 表格逐条对照 |

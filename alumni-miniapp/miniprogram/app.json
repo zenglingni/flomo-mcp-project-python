@@ -1,0 +1,34 @@
+{
+  "pages": [
+    "pages/feed/index",
+    "pages/auth/index",
+    "pages/verify/index",
+    "pages/status/index",
+    "pages/post/index",
+    "pages/detail/index",
+    "pages/job/index",
+    "pages/report/index",
+    "pages/mine/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "湖南大学同校职业圈",
+    "navigationBarBackgroundColor": "#f6f5f3",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f6f5f3",
+    "backgroundTextStyle": "dark",
+    "enablePullDownRefresh": false
+  },
+  "tabBar": {
+    "color": "#8f96a3",
+    "selectedColor": "#9e2b25",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/feed/index", "text": "校友圈" },
+      { "pagePath": "pages/post/index", "text": "发布" },
+      { "pagePath": "pages/mine/index", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

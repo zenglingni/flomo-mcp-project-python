@@ -1,0 +1,76 @@
+<view class="page">
+  <block wx:if="{{loading}}">
+    <view class="skeleton"></view>
+    <view class="skeleton"></view>
+  </block>
+
+  <block wx:elif="{{error}}">
+    <view class="state-center">
+      <text class="tag tag-err">加载失败</text>
+      <view class="muted">{{error}}</view>
+      <button class="btn btn-ghost" aria-label="重新加载认证状态" bindtap="load">重试</button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <!-- 待审核 -->
+    <block wx:if="{{me.status === 'pending'}}">
+      <view class="card pad stack state-card">
+        <text class="tag tag-pending">待审核</text>
+        <view class="state-title">已提交，等待人工审核</view>
+        <view class="muted" style="text-align: center;">通常在 24 小时内完成；审核期间可以先浏览，但不能发帖</view>
+      </view>
+      <view class="card pad stack">
+        <view class="hstack">
+          <text class="muted">提交时间</text>
+          <view class="grow"></view>
+          <text class="post-meta">{{verification.submitted_at || '—'}}</text>
+        </view>
+        <view class="hstack">
+          <text class="muted">预计完成</text>
+          <view class="grow"></view>
+          <text class="post-meta">{{dueAt || '—'}} 前</text>
+        </view>
+      </view>
+      <button class="btn btn-ghost btn-block" aria-label="先去浏览校友圈" bindtap="goFeed">先去浏览</button>
+    </block>
+
+    <!-- 已驳回 -->
+    <block wx:elif="{{me.status === 'rejected'}}">
+      <view class="card pad stack state-card">
+        <text class="tag tag-err">已驳回</text>
+        <view class="state-title">{{verification.reason || '认证未通过'}}</view>
+        <view class="muted" style="text-align: center;">请按上面的原因重新拍摄或补充材料后再提交</view>
+      </view>
+      <view class="card pad stack">
+        <view class="hstack">
+          <text class="muted">审核时间</text>
+          <view class="grow"></view>
+          <text class="post-meta">{{verification.reviewed_at || '—'}}</text>
+        </view>
+        <button class="btn btn-primary btn-block" aria-label="重新上传认证材料" bindtap="goVerify">重新上传</button>
+      </view>
+    </block>
+
+    <!-- 已通过 -->
+    <block wx:elif="{{me.status === 'verified'}}">
+      <view class="card pad stack state-card">
+        <text class="tag tag-ok">已通过</text>
+        <view class="state-title">你是 {{me.grad_year}} 届 {{me.dept}} 校友</view>
+        <text class="badge">{{me.grad_year}} 届 · {{me.dept}}</text>
+      </view>
+      <view class="note note-ok">证件照片已删除，仅保留核验结论</view>
+      <button class="btn btn-primary btn-block" aria-label="进入校友圈" bindtap="goFeed">进入校友圈</button>
+    </block>
+
+    <!-- 未提交 -->
+    <block wx:else>
+      <view class="card pad stack state-card">
+        <text class="badge badge-neutral">未认证</text>
+        <view class="state-title">还没有提交认证</view>
+        <view class="muted" style="text-align: center;">通过邀请码 + 证件审核后，才能发帖和申请内推</view>
+      </view>
+      <button class="btn btn-primary btn-block" aria-label="去认证" bindtap="goVerify">去认证</button>
+    </block>
+  </block>
+</view>

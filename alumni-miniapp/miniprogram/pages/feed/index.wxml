@@ -1,0 +1,93 @@
+<view class="page">
+  <view class="hstack filter-row">
+    <view class="filter-hit" aria-label="筛选：全部" data-filter="all" bindtap="onFilter">
+      <view class="badge {{filter === 'all' ? '' : 'badge-neutral'}}">全部</view>
+    </view>
+    <view class="filter-hit" aria-label="筛选：内推" data-filter="job" bindtap="onFilter">
+      <view class="badge {{filter === 'job' ? '' : 'badge-neutral'}}">内推</view>
+    </view>
+    <view class="grow"></view>
+    <text wx:if="{{me && me.status === 'pending'}}" class="muted">审核中 · 可浏览不可发帖</text>
+  </view>
+
+  <view wx:if="{{me && me.status === 'pending'}}" class="note note-warn">
+    你的身份还在人工审核中，期间可以先浏览；审核通过后才能发帖与申请内推。
+  </view>
+
+  <!-- 加载态 -->
+  <block wx:if="{{loading}}">
+    <view class="skeleton"></view>
+    <view class="skeleton"></view>
+    <view class="skeleton"></view>
+  </block>
+
+  <!-- 错误态 -->
+  <view wx:elif="{{error}}" class="state-center">
+    <text class="tag tag-err">加载失败</text>
+    <view class="muted">{{error}}</view>
+    <button class="btn btn-ghost" aria-label="重试加载信息流" bindtap="retry">重试</button>
+  </view>
+
+  <!-- 空态 -->
+  <view wx:elif="{{items.length === 0}}" class="empty">
+    <view class="empty-box"></view>
+    <view class="empty-title">还没有人发帖</view>
+    <view>成为第一个分享的人，你的经验对同校人有用</view>
+    <button class="btn btn-primary" style="margin-top: 16rpx;" aria-label="去发布第一条内容" bindtap="goPost">去发布</button>
+  </view>
+
+  <!-- 正常态 -->
+  <block wx:else>
+    <view
+      wx:for="{{items}}"
+      wx:key="id"
+      class="card pad stack list-item"
+      data-item="{{item}}"
+      aria-label="{{item.kind === 'job' ? '内推岗位' : '帖子'}}，来自{{item.author.nickname}}"
+      bindtap="onOpenItem"
+    >
+      <block wx:if="{{item.kind === 'job'}}">
+        <view class="hstack">
+          <text class="job-title">{{item.job.title}}</text>
+          <text class="tag tag-ok">{{item.job.status === 'open' ? '在招' : '已结束'}}</text>
+        </view>
+        <view class="job-sub">{{item.job.city}} · {{item.job.years || '经验不限'}} · {{item.job.company}}</view>
+        <view class="post-body">{{item.body}}</view>
+        <view class="post-foot">
+          <text>{{item.authorLabel}}</text>
+          <text>{{item.time}}</text>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="post-head">
+          <view class="avatar">{{item.initial}}</view>
+          <view class="stack" style="gap: 0;">
+            <text class="post-name">{{item.author.nickname}}</text>
+            <text class="post-meta">{{item.authorLabel}} · {{item.time}}</text>
+          </view>
+          <view class="grow"></view>
+          <text wx:if="{{item.status !== 'published'}}" class="tag tag-pending">待审核</text>
+        </view>
+        <view class="post-body">{{item.body}}</view>
+        <view class="post-foot">
+          <view
+            class="foot-action"
+            aria-label="{{item.liked ? '取消点赞' : '点赞'}}"
+            data-item="{{item}}"
+            catchtap="onLike"
+          >{{item.liked ? '已赞' : '赞'}} {{item.likes}}</view>
+          <text class="foot-action">评论 {{item.comments}}</text>
+          <view
+            class="foot-action"
+            aria-label="举报这条内容"
+            data-item="{{item}}"
+            catchtap="onReport"
+          >举报</view>
+        </view>
+      </block>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="muted" style="text-align: center;">正在加载更多…</view>
+    <view wx:elif="{{!nextCursor}}" class="muted" style="text-align: center; padding-bottom: 24rpx;">没有更多了</view>
+  </block>
+</view>

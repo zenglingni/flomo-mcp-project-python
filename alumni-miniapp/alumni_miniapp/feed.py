@@ -97,6 +97,8 @@ def _post_item(row: sqlite3.Row, viewer_id: int) -> dict[str, Any]:
         "comments": row["comment_count"],
         "mine": row["user_id"] == viewer_id,
         "job": None,
+        # 岗位详情用：查看者是否已就该岗位发起过私信（决定「申请内推」按钮是否禁用）
+        "my_dm_thread_id": None,
     }
     if row["kind"] == "job":
         item["job"] = {
@@ -217,6 +219,12 @@ def get_post(conn: sqlite3.Connection, viewer_id: int, post_id: int) -> dict[str
         raise ApiError(404, "not_found", "该帖子不存在或已下架")
 
     item = _post_item(row, viewer_id)
+    if item["kind"] == "job":
+        sent = conn.execute(
+            "SELECT id FROM dm_threads WHERE job_post_id = ? AND from_user = ?",
+            (post_id, viewer_id),
+        ).fetchone()
+        item["my_dm_thread_id"] = sent["id"] if sent else None
     comments = conn.execute(
         "SELECT c.id, c.body, c.created_at, u.nickname FROM comments c JOIN users u ON u.id = c.user_id "
         "WHERE c.post_id = ? AND c.status = 'published' ORDER BY c.id ASC LIMIT 100",

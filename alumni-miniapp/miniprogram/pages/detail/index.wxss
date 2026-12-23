@@ -1,0 +1,14 @@
+.comment-row {
+  display: flex;
+  gap: 16rpx;
+  padding: 16rpx 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.comment-row:last-child {
+  border-bottom: 0;
+}
+
+.comment-input {
+  min-height: 200rpx;
+}

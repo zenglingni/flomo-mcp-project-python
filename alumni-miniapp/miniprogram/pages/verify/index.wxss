@@ -1,0 +1,31 @@
+.picker-value {
+  display: flex;
+  align-items: center;
+}
+
+.upload {
+  min-height: 240rpx;
+  border: 1px dashed var(--line-2);
+  border-radius: 20rpx;
+  background: #fbfaf9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  color: var(--t3);
+  font-size: 24rpx;
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+.upload-title {
+  color: var(--primary);
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.upload-done {
+  color: var(--ok);
+  font-size: 26rpx;
+}

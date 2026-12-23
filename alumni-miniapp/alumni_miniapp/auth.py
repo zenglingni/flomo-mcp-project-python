@@ -65,6 +65,16 @@ def public_profile(row: sqlite3.Row) -> dict[str, Any]:
     }
 
 
+def latest_verification(conn: sqlite3.Connection, user_id: int) -> dict[str, Any] | None:
+    """最近一次认证申请；P3 驳回态要展示具体原因，因此必须单独回传。"""
+    row = conn.execute(
+        "SELECT status, reason, submitted_at, reviewed_at FROM verifications "
+        "WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+        (user_id,),
+    ).fetchone()
+    return dict(row) if row else None
+
+
 def require_openid(request: Request) -> str:
     """从请求头取登录态；缺失即 401。"""
     openid = (request.headers.get("X-Openid") or "").strip()
@@ -277,7 +287,9 @@ async def verify(
 
 @router.get("/me")
 def me(request: Request, user: sqlite3.Row = Depends(require_user)) -> dict:
-    """当前身份与认证状态。"""
+    """当前身份与认证状态（含最近一次认证申请，供 P3 驳回态展示原因）。"""
     with db.session(request.app) as conn:
         fresh = user_by_openid(conn, user["openid"])
-    return ok(public_profile(fresh))
+        profile = public_profile(fresh)
+        profile["latest_verification"] = latest_verification(conn, fresh["id"])
+    return ok(profile)

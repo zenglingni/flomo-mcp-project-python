@@ -1,0 +1,53 @@
+<view class="page">
+  <view class="card pad stack">
+    <text class="label">举报这条内容</text>
+    <view
+      wx:for="{{levels}}"
+      wx:key="value"
+      class="radio {{level === item.value ? 'radio-on' : ''}}"
+      aria-label="举报级别：{{item.label}}"
+      data-level="{{item.value}}"
+      bindtap="onPickLevel"
+    >
+      <view class="radio-dot"></view>
+      <text>{{item.label}}</text>
+    </view>
+    <textarea
+      class="textarea note-input"
+      placeholder="补充说明（选填）"
+      placeholder-class="placeholder"
+      value="{{note}}"
+      maxlength="200"
+      aria-label="举报补充说明"
+      bindinput="onNoteInput"
+    ></textarea>
+    <text wx:if="{{error}}" class="err-text">{{error}}</text>
+    <view wx:if="{{submitted}}" class="note note-ok">
+      举报已提交，我们会在 24 小时内处置；处置结果不通知被举报人。
+    </view>
+    <button
+      class="btn btn-primary btn-block"
+      disabled="{{submitting || submitted}}"
+      aria-label="提交举报"
+      bindtap="onSubmit"
+    >{{submitted ? '已提交' : (submitting ? '正在提交…' : '提交举报')}}</button>
+  </view>
+
+  <view class="card pad stack">
+    <view class="hstack">
+      <text class="label grow">拉黑该用户</text>
+      <text class="badge {{blocked ? '' : 'badge-neutral'}}">{{blocked ? '已拉黑' : '未拉黑'}}</text>
+    </view>
+    <text class="hint">拉黑后你与对方在校友圈内互相不可见，可随时点下方按钮解除</text>
+    <text wx:if="{{blockError}}" class="err-text">{{blockError}}</text>
+    <button
+      class="btn {{blocked ? 'btn-ghost' : 'btn-danger-ghost'}} btn-block"
+      disabled="{{blockBusy}}"
+      aria-label="{{blocked ? '解除拉黑' : '拉黑该用户'}}"
+      bindtap="onToggleBlock"
+    >{{blockBusy ? '正在处理…' : (blocked ? '解除拉黑' : '拉黑该用户')}}</button>
+  </view>
+
+  <view class="note note-warn">同一用户被多次有效举报将被封禁，恶意举报同样会被记录。</view>
+  <button class="btn btn-ghost btn-block" aria-label="返回上一页" bindtap="onBack">返回</button>
+</view>

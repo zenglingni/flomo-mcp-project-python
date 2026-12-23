@@ -1,0 +1,10 @@
+.display-title {
+  font-size: 44rpx;
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+.footer-note {
+  text-align: center;
+  padding-bottom: 16rpx;
+}

@@ -1,0 +1,21 @@
+.filter-row {
+  padding: 8rpx 0;
+}
+
+/* 筛选标签视觉只有 22px，外层补足 44px 热区 */
+.filter-hit {
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  padding: 0 4rpx;
+}
+
+.list-item {
+  border-radius: 20rpx;
+}
+
+.empty-title {
+  font-size: 34rpx;
+  color: var(--t2);
+  font-weight: 600;
+}

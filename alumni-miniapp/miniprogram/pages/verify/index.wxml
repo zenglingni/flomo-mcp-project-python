@@ -1,0 +1,65 @@
+<view class="page">
+  <view class="card pad stack">
+    <view class="field">
+      <text class="label">毕业年份</text>
+      <picker mode="selector" range="{{years}}" value="{{yearIndex}}" bindchange="onYearChange" aria-label="选择毕业年份">
+        <view class="input picker-value">{{years[yearIndex]}} 届</view>
+      </picker>
+      <text class="hint">只接受 2013 / 2014 / 2015 届</text>
+    </view>
+
+    <view class="field">
+      <text class="label">院系</text>
+      <input
+        class="input"
+        placeholder="如 信息科学与工程学院"
+        placeholder-class="placeholder"
+        value="{{dept}}"
+        maxlength="30"
+        aria-label="院系输入框"
+        bindinput="onDeptInput"
+      />
+      <text wx:if="{{errors.dept}}" class="err-text">{{errors.dept}}</text>
+    </view>
+
+    <view class="field">
+      <text class="label">证件照片</text>
+      <view class="upload" aria-label="上传毕业证或学位证照片" bindtap="onPickCert">
+        <text wx:if="{{certPath}}" class="upload-done">已选择照片，点击可重新选择</text>
+        <block wx:else>
+          <text class="upload-title">拍照或从相册选择</text>
+          <text class="hint">毕业证 / 学位证，任一张即可</text>
+        </block>
+      </view>
+      <text wx:if="{{errors.cert}}" class="err-text">{{errors.cert}}</text>
+      <text wx:else class="hint">照片仅审核员可见，24 小时内删除</text>
+    </view>
+
+    <view wx:if="{{errors.code}}" class="err-text">{{errors.code}}</view>
+    <view wx:if="{{!agreed}}" class="note note-warn">需要先单独同意《认证信息处理说明》才能提交</view>
+  </view>
+
+  <view class="grow"></view>
+  <view class="bottombar-space"></view>
+  <view class="bottombar">
+    <button
+      class="btn btn-primary btn-block"
+      disabled="{{submitting || !agreed}}"
+      aria-label="提交认证审核"
+      bindtap="onSubmit"
+    >{{submitting ? '正在提交…' : '提交审核'}}</button>
+  </view>
+</view>
+
+<view wx:if="{{showSheet}}" class="mask">
+  <view class="sheet" aria-label="认证信息处理说明弹层内容" catchtap="noop">
+    <view class="sheet-title">认证信息处理说明</view>
+    <view class="sheet-text">为核验你的校友身份，我们需要收集：你上传的毕业证或学位证照片、你填写的毕业年份与院系。</view>
+    <view class="sheet-text">用途：仅用于核验是否为本校指定届别校友，不用于任何其他目的。</view>
+    <view class="sheet-text">保存：证件照片在审核完成后 24 小时内删除；核验结论（学校、院系、毕业届、核验时间）长期保存。</view>
+    <view class="sheet-text">你的权利：可随时在「我的 - 注销账号」撤回并删除全部个人信息。</view>
+    <button class="btn btn-primary btn-block" aria-label="我已知悉，同意并继续" bindtap="onAgree">我已知悉，同意并继续</button>
+    <button class="btn btn-ghost btn-block" aria-label="不同意并退出认证" bindtap="onDisagree">不同意</button>
+    <view class="muted" style="text-align: center;">不同意将无法使用本产品</view>
+  </view>
+</view>

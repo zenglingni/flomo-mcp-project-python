@@ -1,0 +1,90 @@
+<view class="page">
+  <block wx:if="{{meLoading}}">
+    <view class="skeleton"></view>
+  </block>
+
+  <!-- 发布结果：待审 / 已发布 -->
+  <block wx:elif="{{posted}}">
+    <view class="card pad stack state-card">
+      <text class="tag {{posted.status === 'pending' ? 'tag-pending' : 'tag-ok'}}">
+        {{posted.status === 'pending' ? '待审核' : '已发布'}}
+      </text>
+      <view class="state-title">
+        {{posted.status === 'pending' ? '你的前 3 条内容需人工审核' : '已发布到校友圈'}}
+      </view>
+      <view class="muted" style="text-align: center;">
+        {{posted.status === 'pending' ? '通常 2 小时内完成，通过后自动出现在校友圈' : '同校实名校友现在可以看到这条内容'}}
+      </view>
+      <button class="btn btn-primary btn-block" aria-label="返回校友圈" bindtap="onBackToFeed">返回校友圈</button>
+      <button class="btn btn-ghost btn-block" aria-label="再写一条" bindtap="onWriteAnother">再写一条</button>
+    </view>
+  </block>
+
+  <!-- 发布表单 -->
+  <block wx:else>
+    <view wx:if="{{me && me.status !== 'verified'}}" class="note note-warn">
+      {{me.status === 'pending' ? '你的身份还在审核中，审核通过后才能发帖。' : '认证通过后才能发帖，请先完成校友认证。'}}
+    </view>
+
+    <view class="field">
+      <textarea
+        class="textarea"
+        placeholder="分享一条同校人用得上的职业信息"
+        placeholder-class="placeholder"
+        value="{{body}}"
+        maxlength="1000"
+        aria-label="帖子正文"
+        bindinput="onBodyInput"
+      ></textarea>
+      <view class="hstack">
+        <text class="muted">{{count}} / 1000</text>
+        <view class="grow"></view>
+        <text class="muted">仅同校实名校友可见</text>
+      </view>
+      <text wx:if="{{errors.body}}" class="err-text">{{errors.body}}</text>
+    </view>
+
+    <view wx:if="{{notice}}" class="note note-err">{{notice}}（草稿已保留，修改后可重新提交）</view>
+
+    <view class="card pad stack">
+      <view class="hstack">
+        <text class="label grow">同时发布为内推岗位</text>
+        <switch checked="{{isJob}}" color="#9e2b25" aria-label="同时发布为内推岗位" bindchange="onToggleJob" />
+      </view>
+      <text wx:if="{{!isJob}}" class="hint">开启后需填写公司、岗位、城市</text>
+
+      <block wx:if="{{isJob}}">
+        <view class="field">
+          <text class="label">公司</text>
+          <input class="input" value="{{company}}" maxlength="30" placeholder="如 某电商中台" placeholder-class="placeholder" aria-label="公司名称" data-key="company" bindinput="onInput" />
+          <text wx:if="{{errors.company}}" class="err-text">{{errors.company}}</text>
+        </view>
+        <view class="field">
+          <text class="label">岗位</text>
+          <input class="input" value="{{title}}" maxlength="30" placeholder="如 后端开发（Go）" placeholder-class="placeholder" aria-label="岗位名称" data-key="title" bindinput="onInput" />
+          <text wx:if="{{errors.title}}" class="err-text">{{errors.title}}</text>
+        </view>
+        <view class="field">
+          <text class="label">城市</text>
+          <input class="input" value="{{city}}" maxlength="30" placeholder="如 杭州" placeholder-class="placeholder" aria-label="工作城市" data-key="city" bindinput="onInput" />
+          <text wx:if="{{errors.city}}" class="err-text">{{errors.city}}</text>
+        </view>
+        <view class="field">
+          <text class="label">经验要求（选填）</text>
+          <input class="input" value="{{years}}" maxlength="20" placeholder="如 3-5 年" placeholder-class="placeholder" aria-label="经验要求" data-key="years" bindinput="onInput" />
+        </view>
+        <text class="hint">联系方式不要写进正文，申请人会通过岗位私信联系你</text>
+      </block>
+    </view>
+
+    <view class="bottombar-space"></view>
+    <view class="bottombar">
+      <button
+        class="btn {{me && me.status === 'verified' ? 'btn-primary' : 'btn-disabled'}} btn-block"
+        disabled="{{submitting || !me || me.status !== 'verified'}}"
+        aria-label="{{me && me.status === 'verified' ? '发布' : '认证通过后才能发布'}}"
+        bindtap="onSubmit"
+      >{{submitting ? '正在提交…' : (me && me.status === 'verified' ? '发布' : '认证通过后才能发布')}}</button>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,11 @@
+.state-card {
+  align-items: center;
+  gap: 16rpx;
+  padding: 48rpx 32rpx;
+}
+
+.state-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  text-align: center;
+}

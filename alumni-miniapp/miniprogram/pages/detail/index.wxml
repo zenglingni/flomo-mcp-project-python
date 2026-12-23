@@ -1,0 +1,68 @@
+<view class="page">
+  <block wx:if="{{loading}}">
+    <view class="skeleton"></view>
+    <view class="skeleton"></view>
+  </block>
+
+  <view wx:elif="{{error}}" class="state-center">
+    <text class="tag tag-err">加载失败</text>
+    <view class="muted">{{error}}</view>
+    <button class="btn btn-ghost" aria-label="重试加载帖子" bindtap="load">重试</button>
+  </view>
+
+  <block wx:else>
+    <view class="card pad stack">
+      <view class="post-head">
+        <view class="avatar">{{post.initial}}</view>
+        <view class="stack" style="gap: 0;">
+          <text class="post-name">{{post.author.nickname}}</text>
+          <text class="post-meta">{{post.authorLabel}} · {{post.time}}</text>
+        </view>
+        <view class="grow"></view>
+        <text wx:if="{{post.status !== 'published'}}" class="tag tag-pending">待审核</text>
+      </view>
+      <view class="post-body">{{post.body}}</view>
+      <view class="post-foot">
+        <view class="foot-action" aria-label="{{post.liked ? '取消点赞' : '点赞'}}" bindtap="onLike">
+          {{post.liked ? '已赞' : '赞'}} {{post.likes}}
+        </view>
+        <text class="foot-action">评论 {{post.comments}}</text>
+        <view class="foot-action" aria-label="举报这条内容" bindtap="onReport">举报</view>
+      </view>
+    </view>
+
+    <view class="card pad stack">
+      <text class="label">评论 {{post.comment_list.length}}</text>
+      <view wx:if="{{post.comment_list.length === 0}}" class="muted" style="padding: 24rpx 0;">还没有评论，来说两句</view>
+      <view wx:for="{{post.comment_list}}" wx:key="id" class="comment-row">
+        <view class="avatar" style="width: 48rpx; height: 48rpx; font-size: 22rpx;">{{item.initial}}</view>
+        <view class="stack" style="gap: 4rpx;">
+          <view class="hstack">
+            <text class="post-name">{{item.nickname}}</text>
+            <text class="post-meta">{{item.time}}</text>
+          </view>
+          <text class="post-body" style="font-size: 28rpx;">{{item.body}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card pad stack">
+      <textarea
+        class="textarea comment-input"
+        placeholder="写下你的评论"
+        placeholder-class="placeholder"
+        value="{{draft}}"
+        maxlength="1000"
+        aria-label="评论输入框"
+        bindinput="onDraftInput"
+      ></textarea>
+      <text wx:if="{{formError}}" class="err-text">{{formError}}</text>
+      <button
+        class="btn btn-primary btn-block"
+        disabled="{{sending}}"
+        aria-label="提交评论"
+        bindtap="onComment"
+      >{{sending ? '正在提交…' : '提交评论'}}</button>
+    </view>
+  </block>
+</view>

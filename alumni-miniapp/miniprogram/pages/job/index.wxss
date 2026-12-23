@@ -1,0 +1,34 @@
+.apply-input {
+  min-height: 240rpx;
+}
+
+.reply-input {
+  min-height: 160rpx;
+}
+
+.msg-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8rpx;
+  padding: 8rpx 0;
+}
+
+.msg-mine {
+  align-items: flex-end;
+}
+
+.msg-bubble {
+  max-width: 80%;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  background: #f2f1ee;
+  color: var(--t1);
+  font-size: 28rpx;
+  word-break: break-all;
+}
+
+.msg-mine .msg-bubble {
+  background: var(--primary-weak);
+  border: 1px solid var(--primary-line);
+}
