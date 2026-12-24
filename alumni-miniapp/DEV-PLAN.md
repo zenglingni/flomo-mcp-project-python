@@ -48,6 +48,7 @@ alumni-miniapp/
     ├── storage.py              # 证件落盘/删除、静态媒体目录隔离
     ├── moderation.py           # 内容安全 provider（mock / wechat）
     ├── feed.py                 # 信息流、发帖、评论、点赞、前 3 条先审后发
+    ├── favorites.py            # 收藏 / 取消收藏、我的收藏列表（与点赞完全独立）
     ├── referral.py             # 岗位卡片、一次性私信
     ├── report.py               # 举报、拉黑、处置
     ├── account.py              # 注销与数据删除
@@ -171,6 +172,15 @@ CREATE TABLE IF NOT EXISTS likes (
   PRIMARY KEY (post_id, user_id)
 );
 
+-- 收藏：本人可见的个人标记，与点赞独立；注销时物理删除
+CREATE TABLE IF NOT EXISTS favorites (
+  post_id    INTEGER NOT NULL,
+  user_id    INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (post_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_favorites_user ON favorites(user_id, created_at DESC);
+
 -- 一次性私信：唯一约束即产品规则
 CREATE TABLE IF NOT EXISTS dm_threads (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -241,6 +251,8 @@ CREATE TABLE IF NOT EXISTS blocks (
 | 16 | POST | `/api/account/delete` | 注销并删除数据 | 401 `unauthenticated` |
 | 17 | GET | `/admin/review?token=` | 待审列表（证件缩略图） | 403 `admin_forbidden` |
 | 18 | POST | `/admin/review/{id}` | 通过 / 驳回（reason 必填） | 403 `admin_forbidden` |
+| 19 | POST | `/api/posts/{id}/favorite` | 收藏 / 取消收藏（重复调用反选） | 401 `unauthenticated` / 404 `not_found` |
+| 20 | GET | `/api/favorites?limit=` | 我的收藏列表（仅本人、仅已发布、按收藏时间倒序） | 401 `unauthenticated` |
 
 实现要点：
 
@@ -335,6 +347,12 @@ CREATE TABLE IF NOT EXISTS blocks (
 - 命令：`.venv/bin/ruff check alumni-miniapp` + 两个 pytest（新模块 80%、旧链路 90%）+ `git status --porcelain` 检查
 - 验收：spec A9、A10 两条全绿，证据表补齐
 
+### T14 收藏功能
+
+- 规格：`specs/alumni-favorites/spec.md`（本任务唯一验收口径），说明见本文 §15
+- 文件：`alumni_miniapp/favorites.py`（新增）、`db.py`、`feed.py`、`app.py`、`account.py`、`tests/test_favorites.py`、`miniprogram/pages/favorites/**`（新增）、`miniprogram/pages/{feed,detail,job,mine}/**`、`miniprogram/utils/api.js`、`miniprogram/app.json`
+- 验收：`.venv/bin/pytest alumni-miniapp/alumni_miniapp/tests -q -k favorites`；小程序 `node --check` + JSON 解析 + 绑定方法自检
+
 ## 10. 测试策略
 
 | 层 | 范围 | 工具 |
@@ -393,3 +411,93 @@ curl -s localhost:8090/healthz
 - 每个 T 完成即：① 在 `specs/alumni-miniapp/spec.md` §5 证据表追加一行（命令 + 结果摘要 + 日期）；② 一次提交，格式 `spec(alumni-miniapp): T3 邀请码与认证上传`；
 - 代码与规格不一致时，先在 spec §6 写偏差（原规格 / 实际 / 原因），再继续；
 - 全部 T 完成后把 spec 的 `status` 改为 `done` 并提交。
+- 本文件新增的 T14（收藏功能）以 `specs/alumni-favorites/spec.md` 为验收口径，证据写在该文件的 §5。
+
+---
+
+## 15. 收藏功能（T14）
+
+规格与验收口径以 `specs/alumni-favorites/spec.md` 为准，本节只写实现说明与使用注意。
+
+### 15.1 功能说明
+
+| 项 | 说明 |
+|---|---|
+| 定位 | 收藏是「个人书签」：仅本人可见，不参与内容热度与排序；与点赞（公开认同、进入热度）是两套独立数据 |
+| 可收藏对象 | 帖子、动态、内推岗位（同属 `posts` 表，`kind` 区分），只要求内容当前可读 |
+| 展示位置 | 信息流卡片交互区、帖子详情操作行、岗位详情操作行；「我的 → 我的收藏」集中查看 |
+| 与点赞关系 | 表、接口、字段、按钮位置与文案完全独立，互不读写；点赞计数不变 |
+| 可见性 | 收藏总数仅作为按钮旁展示值，不进入信息流卡片；他人的收藏行为不可见 |
+
+### 15.2 操作流程
+
+```text
+收藏：列表/详情点「收藏」→ POST /api/posts/{id}/favorite → 返回 favorited=true → 按钮变「已收藏」并 toast
+取消：再点「已收藏」     → 同一接口反选           → 返回 favorited=false → 按钮变「收藏」并 toast
+回看：「我的」→「我的收藏」→ GET /api/favorites → 按收藏时间倒序 → 点卡片进详情（job→岗位页，其余→帖子详情）
+```
+
+用户视角的判定点：
+
+1. 点击后按钮文案立即切换为「已收藏 / 收藏」，并有 toast 提示，不依赖颜色区分状态；
+2. 退出重进信息流或详情，收藏态由服务端字段还原，不靠本地缓存；
+3. 收藏页每次 `onShow` 重新拉取，取消收藏后返回即可看到条目消失。
+
+### 15.3 接口定义
+
+统一响应 `{"ok":true,"data":...}` / `{"ok":false,"code","message"}`，鉴权用 `X-Openid` 头（与既有接口一致）。
+
+**POST `/api/posts/{post_id}/favorite`** — 收藏 / 取消收藏（重复调用反选）
+
+| 项 | 内容 |
+|---|---|
+| 路径参数 | `post_id`：内容 id（帖子、动态、岗位通用） |
+| 请求体 | 无 |
+| 成功响应 | `{"ok":true,"data":{"post_id":12,"favorited":true,"favorites":3}}` |
+| 错误 | 401 `unauthenticated`（未登录）；404 `not_found`（内容不存在或未发布） |
+
+**GET `/api/favorites?limit=200`** — 我的收藏列表
+
+| 项 | 内容 |
+|---|---|
+| 查询参数 | `limit`：1–200，默认 200 |
+| 成功响应 | `{"ok":true,"data":{"items":[<与信息流同形状的内容条目 + favorited_at>],"total":2}}` |
+| 条目字段 | `id` `kind` `body` `created_at` `author{nickname,avatar,school,dept,grad_year}` `likes` `liked` `favorites` `favorited` `comments` `job`（岗位才有）`favorited_at` |
+| 过滤规则 | 仅本人收藏、仅 `posts.status='published'`、拉黑双向不可见（与信息流同口径） |
+| 排序 | `favorites.created_at DESC, post_id DESC`（收藏越新越靠前） |
+| 错误 | 401 `unauthenticated` |
+
+### 15.4 数据结构变更
+
+新增表（`db.py` 的 `SCHEMA`，`CREATE TABLE IF NOT EXISTS` 幂等建表，老库启动自动补表、无需迁移脚本）：
+
+```sql
+CREATE TABLE IF NOT EXISTS favorites (
+  post_id    INTEGER NOT NULL,
+  user_id    INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (post_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_favorites_user ON favorites(user_id, created_at DESC);
+```
+
+接口字段变更（**只增不改**）：
+
+| 接口 | 新增字段 | 含义 |
+|---|---|---|
+| `GET /api/feed` | `favorites` / `favorited` | 该内容被收藏总数 / 当前查看者是否已收藏 |
+| `GET /api/posts/{id}` | `favorites` / `favorited` | 同上 |
+| `GET /api/favorites` | `favorited_at`（条目级） | 收藏时间，用于列表展示「收藏于 X」 |
+
+注销口径补充：`POST /api/account/delete` 在原有「点赞、拉黑、私信物理删除」之外，同步 `DELETE FROM favorites WHERE user_id = ?`。
+
+### 15.5 使用注意事项
+
+1. **只收藏已发布内容**：待审 / 驳回 / 已删除内容返回 404；内容下架后收藏记录保留但不展示，人工恢复发布后自动回到列表。
+2. **收藏随注销删除**：与点赞同属个人数据，注销即物理删除且不可恢复。
+3. **拉黑优先**：拉黑后双向不可见同样作用于收藏列表，避免被拉黑者的内容从收藏页绕过屏蔽。
+4. **不做分页**：单次最多 200 条，超出按收藏时间保留最近 200 条；单校 MVP 量级下不引入游标。
+5. **不改点赞**：`likes` 表、`/api/posts/{id}/like`、点赞按钮的位置与文案均未改动；两端计数各自独立。
+6. **状态文案必须写出来**：按钮用「收藏 / 已收藏」表达状态，不依赖颜色或图标，符合 B3「状态以文字表达」的硬约束。
+7. **新增页面需注册**：`pages/favorites/index` 已加入 `app.json` 的 `pages`，未注册会在跳转时报页面不存在。
+
