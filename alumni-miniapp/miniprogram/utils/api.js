@@ -159,6 +159,14 @@ module.exports = {
   toggleLike: function (id) {
     return request('/api/posts/' + id + '/like', { method: 'POST' });
   },
+  // 收藏 / 取消收藏：与点赞同一套「重复调用即反选」约定，返回 { post_id, favorited, favorites }
+  toggleFavorite: function (id) {
+    return request('/api/posts/' + id + '/favorite', { method: 'POST' });
+  },
+  // 我的收藏列表：仅本人可见，按收藏时间倒序；条目字段与信息流一致
+  favorites: function () {
+    return request('/api/favorites');
+  },
   startDm: function (jobId, body) {
     return request('/api/jobs/' + jobId + '/dm', { method: 'POST', data: { body: body } });
   },

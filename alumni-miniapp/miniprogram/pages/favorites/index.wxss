@@ -1,0 +1,10 @@
+/* 收藏列表卡片沿用信息流卡片视觉，仅补两个局部样式 */
+.list-item {
+  border-radius: 20rpx;
+}
+
+/* 跳转提示用品牌色强调，但不改变可点区域（整卡可点） */
+.fav-jump {
+  color: var(--primary);
+  font-weight: 600;
+}

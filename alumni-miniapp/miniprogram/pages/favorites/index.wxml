@@ -1,0 +1,58 @@
+<view class="theme-root {{themeClass}}">
+<view class="page">
+  <!-- 加载态 -->
+  <block wx:if="{{loading}}">
+    <view class="skeleton"></view>
+    <view class="skeleton"></view>
+    <view class="skeleton"></view>
+  </block>
+
+  <!-- 错误态 -->
+  <view wx:elif="{{error}}" class="state-center">
+    <text class="tag tag-err">加载失败</text>
+    <view class="muted">{{error}}</view>
+    <button class="btn btn-ghost" aria-label="重试加载收藏" bindtap="retry">重试</button>
+  </view>
+
+  <!-- 空态 -->
+  <view wx:elif="{{items.length === 0}}" class="empty">
+    <view class="empty-box"></view>
+    <view class="empty-title">还没有收藏</view>
+    <view>在信息流或详情页点「收藏」，内容会集中在这里</view>
+    <button class="btn btn-primary" style="margin-top: 16rpx;" aria-label="去校友圈看看" bindtap="goFeed">去校友圈</button>
+  </view>
+
+  <!-- 正常态：整卡可点，进入对应详情 -->
+  <block wx:else>
+    <view
+      wx:for="{{items}}"
+      wx:key="id"
+      class="card pad stack list-item"
+      data-item="{{item}}"
+      aria-label="{{item.kindLabel}}，来自{{item.nickname}}，点击查看详情"
+      bindtap="onOpen"
+    >
+      <view class="post-head">
+        <view class="avatar">
+          <image wx:if="{{item.avatarUrl}}" class="avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+          <text wx:else>{{item.initial}}</text>
+        </view>
+        <view class="stack" style="gap: 0;">
+          <text class="post-name">{{item.nickname}}</text>
+          <text class="post-meta">{{item.authorLabel}}</text>
+        </view>
+        <view class="grow"></view>
+        <!-- 类型标签用文字表达：动态 / 内推岗位（内推用品牌色，动态用中性色） -->
+        <text class="badge {{item.kind === 'job' ? '' : 'badge-neutral'}}">{{item.kindLabel}}</text>
+      </view>
+      <view wx:if="{{item.jobTitle}}" class="job-sub">{{item.jobTitle}}</view>
+      <view class="post-body">{{item.body}}</view>
+      <view class="post-foot">
+        <text>收藏于 {{item.favoritedTime}}</text>
+        <view class="grow"></view>
+        <text class="fav-jump">查看详情 ›</text>
+      </view>
+    </view>
+  </block>
+</view>
+</view>

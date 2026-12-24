@@ -12,3 +12,8 @@
 .comment-input {
   min-height: 200rpx;
 }
+
+/* 收藏是操作行最后一个动作，去掉右内边距避免横向溢出 */
+.foot-action-end {
+  padding-right: 0;
+}

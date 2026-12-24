@@ -32,6 +32,12 @@
         </view>
         <text class="foot-action">评论 {{post.comments}}</text>
         <view class="foot-action" aria-label="举报这条内容" bindtap="onReport">举报</view>
+        <!-- 收藏：与点赞独立的个人标记，文案直接表达当前状态 -->
+        <view
+          class="foot-action foot-action-end"
+          aria-label="{{post.favorited ? '取消收藏' : '收藏'}}"
+          bindtap="onFavorite"
+        >{{post.favorited ? '已收藏' : '收藏'}}</view>
       </view>
     </view>
 

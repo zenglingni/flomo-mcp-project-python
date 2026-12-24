@@ -19,3 +19,14 @@
   color: var(--t2);
   font-weight: 600;
 }
+
+/* 收藏动作是一行里最后一个，去掉右内边距避免超出卡片 */
+.foot-action-end {
+  padding-right: 0;
+}
+
+/* 岗位卡片没有独立的操作条，收藏靠右放，与作者、时间同一行 */
+.job-fav {
+  margin-left: auto;
+  padding-right: 0;
+}

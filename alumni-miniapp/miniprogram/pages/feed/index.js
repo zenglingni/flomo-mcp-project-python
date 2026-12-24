@@ -82,6 +82,9 @@ Page({
       avatarUrl: api.mediaUrl(item.author.avatar),
       likes: item.likes,
       liked: item.liked,
+      // 收藏与点赞独立：favorites 为收藏总数，favorited 为「我是否已收藏」
+      favorites: item.favorites,
+      favorited: item.favorited,
       comments: item.comments,
       mine: item.mine,
       job: item.job
@@ -117,6 +120,24 @@ Page({
           return Object.assign({}, one, { liked: data.liked, likes: data.likes });
         });
         this.setData({ items: items });
+      })
+      .catch((err) => wx.showToast({ title: err.message, icon: 'none' }));
+  },
+
+  // 收藏 / 取消收藏：只更新本地列表里这一条，不重载整页，避免打断阅读位置
+  onFavorite(event) {
+    const item = event.currentTarget.dataset.item;
+    api
+      .toggleFavorite(item.id)
+      .then((data) => {
+        const items = this.data.items.map((one) => {
+          if (one.id !== item.id) {
+            return one;
+          }
+          return Object.assign({}, one, { favorited: data.favorited, favorites: data.favorites });
+        });
+        this.setData({ items: items });
+        wx.showToast({ title: data.favorited ? '已收藏' : '已取消收藏', icon: 'none' });
       })
       .catch((err) => wx.showToast({ title: err.message, icon: 'none' }));
   },

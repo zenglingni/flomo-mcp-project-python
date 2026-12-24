@@ -37,6 +37,12 @@
 
       <view class="hstack">
         <view class="foot-action" aria-label="举报这条岗位" bindtap="onReport">举报</view>
+        <!-- 收藏：与举报同一交互行，文案直接表达收藏状态 -->
+        <view
+          class="foot-action"
+          aria-label="{{post.favorited ? '取消收藏这条岗位' : '收藏这条岗位'}}"
+          bindtap="onFavorite"
+        >{{post.favorited ? '已收藏' : '收藏'}}</view>
       </view>
 
       <view class="bottombar-space"></view>

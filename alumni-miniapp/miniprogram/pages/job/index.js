@@ -149,5 +149,17 @@ Page({
     wx.navigateTo({
       url: '/pages/report/index?target_type=post&target_id=' + post.id + '&author_id=' + post.author.id
     });
+  },
+
+  // 收藏 / 取消收藏岗位：岗位也属于内容，收藏后可在「我的 → 我的收藏」回看
+  onFavorite() {
+    const post = this.data.post;
+    api
+      .toggleFavorite(post.id)
+      .then((data) => {
+        this.setData({ 'post.favorited': data.favorited, 'post.favorites': data.favorites });
+        wx.showToast({ title: data.favorited ? '已收藏' : '已取消收藏', icon: 'none' });
+      })
+      .catch((err) => wx.showToast({ title: err.message, icon: 'none' }));
   }
 });

@@ -85,6 +85,11 @@ Page({
     wx.navigateTo({ url: '/pages/status/index' });
   },
 
+  // 我的收藏：独立的列表页入口，展示本人收藏的全部内容
+  goFavorites() {
+    wx.navigateTo({ url: '/pages/favorites/index' });
+  },
+
   // ------------------------------------------------------------------ 头像
 
   onAvatarTap() {

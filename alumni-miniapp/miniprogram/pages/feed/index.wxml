@@ -57,6 +57,13 @@
         <view class="post-foot">
           <text>{{item.authorLabel}}</text>
           <text>{{item.time}}</text>
+          <!-- 岗位内容同样支持收藏；靠右放，避免挤压原有的作者与时间信息 -->
+          <view
+            class="foot-action job-fav"
+            aria-label="{{item.favorited ? '取消收藏这条岗位' : '收藏这条岗位'}}"
+            data-item="{{item}}"
+            catchtap="onFavorite"
+          >{{item.favorited ? '已收藏' : '收藏'}}</view>
         </view>
       </block>
       <block wx:else>
@@ -87,6 +94,13 @@
             data-item="{{item}}"
             catchtap="onReport"
           >举报</view>
+          <!-- 收藏独立于点赞：按钮文案直接表达收藏状态，不靠颜色区分 -->
+          <view
+            class="foot-action foot-action-end"
+            aria-label="{{item.favorited ? '取消收藏' : '收藏'}}"
+            data-item="{{item}}"
+            catchtap="onFavorite"
+          >{{item.favorited ? '已收藏' : '收藏'}}</view>
         </view>
       </block>
     </view>

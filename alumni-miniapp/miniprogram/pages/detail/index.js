@@ -70,6 +70,17 @@ Page({
       .catch((err) => wx.showToast({ title: err.message, icon: 'none' }));
   },
 
+  // 收藏 / 取消收藏：只刷新收藏相关两个字段，点赞与评论状态不受影响
+  onFavorite() {
+    api
+      .toggleFavorite(this.data.id)
+      .then((data) => {
+        this.setData({ 'post.favorited': data.favorited, 'post.favorites': data.favorites });
+        wx.showToast({ title: data.favorited ? '已收藏' : '已取消收藏', icon: 'none' });
+      })
+      .catch((err) => wx.showToast({ title: err.message, icon: 'none' }));
+  },
+
   onComment() {
     const body = (this.data.draft || '').trim();
     if (!body) {
