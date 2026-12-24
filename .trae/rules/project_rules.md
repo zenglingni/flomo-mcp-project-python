@@ -6,15 +6,27 @@
 
 ## 0. 唯一事实源（先消灭文档冗余）
 
+**按内容类型定位**（一个产品一套，路径见下方产品清单）
+
 | 内容 | 唯一位置 | 说明 |
 |---|---|---|
-| 需求范围 | `PRD-test-platform.md` | 只写"做什么、验收口径" |
-| 技术方案与任务 | `DEV-PLAN-test-platform.md` | 只写"怎么做、命令级验收" |
-| 视觉与交互 | `ui-prototype/index.html` | 视觉冲突以它为准 |
+| 需求范围 | `<product>/PRD.md` 或 `PRD-<product>.md` | 只写"做什么、验收口径" |
+| 技术方案与任务 | `<product>/DEV-PLAN.md` 或 `DEV-PLAN-<product>.md` | 只写"怎么做、命令级验收" |
+| 视觉与交互 | `<product>/ui-prototype/` 或 `ui-prototype/` | 视觉冲突以它为准 |
 | 本次要做什么 | `specs/<feature>/spec.md` | 一功能一文件，**执行入口** |
 | 设计推导过程 | `notes/` | 只增不改，不作验收依据 |
 
-禁止：新建第二份 PRD、第二份开发计划、功能级"设计文档"、会议纪要式 MD。需要补充说明时，**改已有文件**，不新建。
+**当前产品清单**（新产品一律建 `<product>/` 目录，三件套放同目录；已存在产品保持原位不迁移，避免为统一制造无意义 diff）
+
+| 产品 | PRD | DEV-PLAN | 视觉 | spec |
+|---|---|---|---|---|
+| MCP 主链路 | — | — | — | `specs/real-agent-mode/`、`specs/api-json/`、`specs/api-contract-snapshot/` |
+| test-platform | `PRD-test-platform.md` | `DEV-PLAN-test-platform.md` | `ui-prototype/index.html` | `specs/test-platform/` |
+| ios-client | `PRD-ios-client.md` | `DEV-PLAN-ios-client.md` | `ui-prototype/ios/` | `specs/ios-client/` |
+| android-client | `android-client/PRD-android-client.md` | `android-client/DEV-PLAN-android-client.md` | `android-client/UI-DESIGN-android-client.md` | `specs/android-client/` |
+| alumni-miniapp | `alumni-miniapp/PRD.md` | `alumni-miniapp/DEV-PLAN.md` | `alumni-miniapp/ui-prototype/index.html` | `specs/alumni-miniapp/` |
+
+禁止：新建第二份 PRD、第二份开发计划、功能级"设计文档"、会议纪要式 MD。需要补充说明时，**改已有文件**，不新建。新产品上线文档时，必须同步补上表的"产品清单"一行。
 
 ---
 

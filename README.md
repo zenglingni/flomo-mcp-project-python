@@ -15,6 +15,7 @@
 ## 目录
 
 - [0. 三分钟读懂这个仓库](#0-三分钟读懂这个仓库)
+- [0.1 开发流程（轻量 SDD）](#01-开发流程轻量-sdd)
 - [1. 能力全景](#1-能力全景)
 - [2. 架构设计](#2-架构设计)
 - [3. 快速开始](#3-快速开始)
@@ -74,6 +75,48 @@ langfuse-observability（vitest）           →  12 passed
 ```
 
 > 唯一 skip 是 `RT-DLL-02`：Windows 原生动态库加载面在 Linux/macOS 不存在，按设计登记为 N/A，不计入通过率分母。
+
+---
+
+## 0.1 开发流程（轻量 SDD）
+
+流程约束只有一份常驻规则：[.trae/rules/project_rules.md](.trae/rules/project_rules.md)。原则是**先规范、后编码、留痕迹**，不建第二份流程文档、第二份 PRD、第二份开发计划。
+
+| 阶段 | 做什么 | 出口条件（不满足不进入下一阶段） |
+| :--- | :--- | :--- |
+| **S1 SPEC** | 复制 `specs/_template/spec.md`，填目标 / 范围 / 验收 / 任务 | 范围与验收被确认，`status: ready` |
+| **S2 BUILD** | 按任务表逐条实现，**一次只做一个 T** | 该 T 的验收命令在本机跑通，证据表立即追加一行 |
+| **S3 PROVE** | 跑回归 + 可用性检查 | 证据齐全，`status: done`，提交 |
+
+**产品文档索引**（一个产品一套：需求范围看 PRD，怎么做看 DEV-PLAN，视觉以 HTML 原型为准，本次做什么看 spec）
+
+| 产品 | PRD | DEV-PLAN | 视觉 | 执行入口 |
+| :--- | :--- | :--- | :--- | :--- |
+| MCP 主链路 | — | — | — | `specs/real-agent-mode/`、`specs/api-json/`、`specs/api-contract-snapshot/` |
+| 测试平台 | [PRD-test-platform.md](PRD-test-platform.md) | [DEV-PLAN-test-platform.md](DEV-PLAN-test-platform.md) | [ui-prototype/index.html](ui-prototype/index.html) | [specs/test-platform/](specs/test-platform/spec.md) |
+| iOS 客户端 | [PRD-ios-client.md](PRD-ios-client.md) | [DEV-PLAN-ios-client.md](DEV-PLAN-ios-client.md) | `ui-prototype/ios/` | [specs/ios-client/](specs/ios-client/spec.md) |
+| Android 客户端 | [android-client/PRD-android-client.md](android-client/PRD-android-client.md) | [android-client/DEV-PLAN-android-client.md](android-client/DEV-PLAN-android-client.md) | [android-client/UI-DESIGN-android-client.md](android-client/UI-DESIGN-android-client.md) | [specs/android-client/](specs/android-client/spec.md) |
+| 校友小程序 | [alumni-miniapp/PRD.md](alumni-miniapp/PRD.md) | [alumni-miniapp/DEV-PLAN.md](alumni-miniapp/DEV-PLAN.md) | [alumni-miniapp/ui-prototype/index.html](alumni-miniapp/ui-prototype/index.html) | [specs/alumni-miniapp/](specs/alumni-miniapp/spec.md) |
+
+**必须先写 spec 的触发条件**：新增目录 / 模块 / 服务 / 脚本入口；一次改动跨 ≥ 2 个文件或 ≥ 20 行有效代码；引入或升级依赖；改数据模型、协议格式、路由、CI 配置；改动会影响他人使用方式（命令、接口、页面）。
+**豁免**：错别字、注释、格式化；单文件 < 20 行且不改变行为的修复；回滚上一次提交。
+
+**门禁命令**（任一失败：不提交、不标 done）
+
+```bash
+# G3：本阶段只应出现新增文件
+git status --porcelain | grep -v '^?? ' && echo "❌ 有已跟踪文件被改" || echo "✅"
+
+# 静态检查 + 新模块测试（以 test-platform 为例，其他产品换成自己的路径与阈值）
+.venv/bin/ruff check test_platform
+.venv/bin/pytest test_platform/tests -q --cov=test_platform --cov-fail-under=80
+
+# 旧链路回归（必须与 CI 同款）
+.venv/bin/pytest tests/ deepeval_test/tests -q --cov=src --cov-fail-under=90
+
+# 协议 trace 校验
+.venv/bin/python tests/check_trace.py test_trace.jsonl
+```
 
 ---
 
