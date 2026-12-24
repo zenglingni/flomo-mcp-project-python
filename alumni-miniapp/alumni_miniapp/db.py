@@ -107,6 +107,16 @@ CREATE TABLE IF NOT EXISTS likes (
   PRIMARY KEY (post_id, user_id)
 );
 
+-- 收藏：本人可见的个人标记，与点赞完全独立；注销时物理删除（属个人数据）
+CREATE TABLE IF NOT EXISTS favorites (
+  post_id    INTEGER NOT NULL,
+  user_id    INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (post_id, user_id)
+);
+-- 我的收藏按收藏时间倒序取，故按 user_id 建索引
+CREATE INDEX IF NOT EXISTS idx_favorites_user ON favorites(user_id, created_at DESC);
+
 -- 一次性私信：唯一约束即产品规则
 CREATE TABLE IF NOT EXISTS dm_threads (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,

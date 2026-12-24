@@ -34,6 +34,8 @@ SELECT p.id, p.user_id, p.kind, p.body, p.status, p.created_at,
        j.company, j.title, j.city, j.years, j.status AS job_status,
        (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
        (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id AND l.user_id = ?) AS liked_by_me,
+       (SELECT COUNT(*) FROM favorites f WHERE f.post_id = p.id) AS favorite_count,
+       (SELECT COUNT(*) FROM favorites f WHERE f.post_id = p.id AND f.user_id = ?) AS favorited_by_me,
        (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = 'published') AS comment_count
 FROM posts p
 JOIN users u ON u.id = p.user_id
@@ -58,8 +60,13 @@ def _query(
     params: tuple[Any, ...],
     limit: int,
 ) -> list[sqlite3.Row]:
+    """执行信息流查询。
+
+    ``_FEED_SELECT`` 里有两个占位符（``liked_by_me`` / ``favorited_by_me``）都要传查看者 id，
+    因此这里固定在前两位各传一次 viewer_id，调用方无需感知占位符顺序。
+    """
     sql = f"{_FEED_SELECT} {condition} ORDER BY p.id DESC LIMIT ?"
-    return conn.execute(sql, (viewer_id, *params, limit)).fetchall()
+    return conn.execute(sql, (viewer_id, viewer_id, *params, limit)).fetchall()
 
 
 def content_count(conn: sqlite3.Connection, user_id: int) -> int:
@@ -96,6 +103,9 @@ def _post_item(row: sqlite3.Row, viewer_id: int) -> dict[str, Any]:
         },
         "likes": row["like_count"],
         "liked": bool(row["liked_by_me"]),
+        # 收藏与点赞相互独立：favorites 是收藏总数，favorited 是「我是否已收藏」
+        "favorites": row["favorite_count"],
+        "favorited": bool(row["favorited_by_me"]),
         "comments": row["comment_count"],
         "mine": row["user_id"] == viewer_id,
         "job": None,
