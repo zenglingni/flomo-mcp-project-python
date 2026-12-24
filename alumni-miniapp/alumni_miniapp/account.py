@@ -52,6 +52,8 @@ def delete_account(
         "UPDATE comments SET status = 'deleted' WHERE user_id = ? AND status != 'deleted'", (user_id,)
     )
     conn.execute("DELETE FROM likes WHERE user_id = ?", (user_id,))
+    # 收藏与点赞同属个人数据：注销即物理删除，不留个人行为痕迹
+    conn.execute("DELETE FROM favorites WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM blocks WHERE user_id = ? OR blocked_id = ?", (user_id, user_id))
     # 私信属个人数据：先删该用户参与会话里的全部消息，再删会话本身
     conn.execute(

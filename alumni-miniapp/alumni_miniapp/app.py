@@ -22,6 +22,7 @@ from alumni_miniapp.account import router as account_router
 from alumni_miniapp.admin import router as admin_router
 from alumni_miniapp.auth import router as auth_router
 from alumni_miniapp.config import MEDIA_DIR, PRIVATE_DIR, moderation_provider, resolve_db
+from alumni_miniapp.favorites import router as favorites_router
 from alumni_miniapp.feed import router as feed_router
 from alumni_miniapp.referral import router as referral_router
 from alumni_miniapp.report import router as report_router
@@ -82,6 +83,7 @@ def create_app(
     app.include_router(auth_router)
     app.include_router(admin_router)
     app.include_router(feed_router)
+    app.include_router(favorites_router)
     app.include_router(referral_router)
     app.include_router(report_router)
 
