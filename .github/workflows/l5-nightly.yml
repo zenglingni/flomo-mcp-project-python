@@ -76,3 +76,22 @@ jobs:
             report-r3.json
             drift.log
           if-no-files-found: ignore
+
+  # 💡 制品与版本追溯：定时全量评估同样归档，便于定位样本/模型漂移
+  traceability:
+    needs: full-eval
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Archive build traceability
+        uses: ./.github/actions/traceability
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}

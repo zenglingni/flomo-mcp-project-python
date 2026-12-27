@@ -324,3 +324,26 @@ jobs:
           path: notification/
           retention-days: 7
           if-no-files-found: warn
+
+  # ==========================================================================
+  # 制品与版本追溯：每次构建（含失败构建）都归档，独立作业、零侵入
+  # 💡 采集 commit/分支/构建号、依赖清单、测试与覆盖率报告、模型/Judge/样本/红队规则版本
+  # 💡 采集与归档步骤全部 continue-on-error，只告警不阻断
+  # ==========================================================================
+  traceability:
+    needs: [ build-and-test, redteam-hijack ]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Archive build traceability
+        uses: ./.github/actions/traceability
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}

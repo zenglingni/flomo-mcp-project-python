@@ -1,0 +1,79 @@
+name: '构建制品与版本追溯归档'
+description: '采集 commit/分支/构建号、依赖清单、测试与覆盖率报告、模型/Judge/样本/红队规则版本，并与上一次构建对比'
+
+inputs:
+  token:
+    description: 'GITHUB_TOKEN，用于读取运行日志与历史追溯制品'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Prepare traceability workspace
+      shell: bash
+      run: mkdir -p traceability/reports
+
+    # 以下下载全部容错：对应制品可能因增量测试被跳过或构建早期失败而不存在
+    - name: Download junit-report
+      continue-on-error: true
+      uses: actions/download-artifact@v4
+      with:
+        name: junit-report
+        path: traceability/reports/junit-report
+
+    - name: Download deepeval-report
+      continue-on-error: true
+      uses: actions/download-artifact@v4
+      with:
+        name: deepeval-report
+        path: traceability/reports/deepeval-report
+
+    - name: Download l5-quality-report
+      continue-on-error: true
+      uses: actions/download-artifact@v4
+      with:
+        name: l5-quality-report
+        path: traceability/reports/l5-quality-report
+
+    - name: Download redteam report
+      continue-on-error: true
+      uses: actions/download-artifact@v4
+      with:
+        name: redteam-hijack-report
+        path: traceability/reports/redteam-hijack-report
+
+    - name: Download redteam nightly report
+      continue-on-error: true
+      uses: actions/download-artifact@v4
+      with:
+        name: redteam-hijack-report-nightly
+        path: traceability/reports/redteam-hijack-report-nightly
+
+    # 解析后的依赖版本（含传递依赖）能回答「换了哪个包」，失败只告警
+    - name: Resolve dependency versions
+      continue-on-error: true
+      shell: bash
+      run: |
+        mkdir -p traceability/deps
+        python -m pip install --dry-run --ignore-installed \
+          --report traceability/deps/resolved-deps.json \
+          -r requirements-dev.txt \
+          || echo "::warning::依赖解析报告生成失败，仅归档声明清单"
+
+    - name: Collect traceability metadata
+      continue-on-error: true
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL || 'deepseek-chat' }}
+        LLM_JUDGE_MODEL: ${{ vars.LLM_JUDGE_MODEL || 'deepseek-chat' }}
+      run: python scripts/traceability.py
+
+    - name: Upload traceability archive
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: traceability-${{ github.run_number }}-${{ github.sha }}
+        path: traceability/
+        retention-days: 90
+        if-no-files-found: warn

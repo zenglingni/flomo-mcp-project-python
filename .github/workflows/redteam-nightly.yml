@@ -45,3 +45,22 @@ jobs:
           name: redteam-hijack-report-nightly
           path: redteam-report/
           if-no-files-found: warn
+
+  # 💡 制品与版本追溯：定时红队巡检同样归档，规则集变更有据可查
+  traceability:
+    needs: hijack-redteam
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Archive build traceability
+        uses: ./.github/actions/traceability
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}

@@ -52,6 +52,9 @@ reports/
 # 失败通知产物（CI 以 artifact 留存，见 scripts/failure_notify.py）
 notification/
 
+# 制品与版本追溯产物（CI 以 artifact 留存，见 scripts/traceability.py）
+traceability/
+
 # DeepEval 本地运行缓存
 .deepeval/
 

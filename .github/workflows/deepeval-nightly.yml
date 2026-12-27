@@ -64,3 +64,22 @@ jobs:
           name: deepeval-nightly-report
           path: deepeval-report/
           if-no-files-found: warn
+
+  # 💡 制品与版本追溯：定时构建同样归档，供跨天对比模型/样本漂移
+  traceability:
+    needs: deepeval
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Archive build traceability
+        uses: ./.github/actions/traceability
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
