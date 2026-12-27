@@ -15,10 +15,40 @@ jobs:
       uses: actions/checkout@v4
 
     - name: Set up Python 3.12
+      id: setup-python
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-        cache: 'pip' # 开启缓存，加速后续流水线
+
+    # ========================================================================
+    # 依赖下载缓存（官方 actions/cache 显式管理，替代 setup-python 内置 cache）
+    # 💡 键的三个维度：
+    #    1) runner.os           —— 不同平台产物不通用，必须隔离；
+    #    2) Python 版本         —— ABI 不同，wheel 不通用；
+    #    3) 依赖清单哈希        —— requirements 改动即视为新键，避免用旧包。
+    # 💡 restore-keys 前缀回退：依赖小改动时仍能复用旧缓存（部分命中也能提速）。
+    # 💡 只缓存 pip 的 HTTP 下载目录，明确不含 .env、*.db、reports/、
+    #    test_trace.jsonl 等运行期状态，避免敏感配置或脏数据被带进后续任务。
+    # ========================================================================
+    - name: Cache pip downloads
+      id: pip-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: pip-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}
+        restore-keys: |
+          pip-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-
+
+    - name: Log pip cache status
+      run: |
+        hit="${{ steps.pip-cache.outputs.cache-hit }}"
+        echo "pip cache hit = ${hit}"
+        echo "requirements hash = ${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}"
+        if [ "$hit" = "true" ]; then
+          echo "::notice::依赖缓存命中，Install 步骤直接复用本地下载缓存"
+        else
+          echo "::notice::依赖缓存未命中（或键已失效），pip 正常联网安装，结束时自动回填缓存"
+        fi
 
     - name: Install dependencies
       run: |
@@ -157,10 +187,30 @@ jobs:
       uses: actions/checkout@v4
 
     - name: Set up Python 3.12
+      id: setup-python
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-        cache: 'pip'
+
+    # 💡 与 build-and-test 同键：第一个作业回填的缓存可被本作业直接复用
+    - name: Cache pip downloads
+      id: pip-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: pip-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}
+        restore-keys: |
+          pip-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-
+
+    - name: Log pip cache status
+      run: |
+        hit="${{ steps.pip-cache.outputs.cache-hit }}"
+        echo "pip cache hit = ${hit}"
+        if [ "$hit" = "true" ]; then
+          echo "::notice::依赖缓存命中，复用 build-and-test 作业回填的下载缓存"
+        else
+          echo "::notice::依赖缓存未命中，pip 正常联网安装并在结束时回填缓存"
+        fi
 
     - name: Install dependencies
       run: |
