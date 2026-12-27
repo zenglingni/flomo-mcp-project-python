@@ -278,3 +278,49 @@ jobs:
         name: redteam-hijack-report
         path: redteam-report/
         if-no-files-found: warn
+
+  # ==========================================================================
+  # 构建失败通知（独立作业，零侵入）
+  # 💡 failure() 是唯一判定条件；always() 只用于突破「上游作业被跳过 → 下游也跳过」的
+  #    默认短路：build-and-test 失败时 redteam-hijack 必然被跳过，不加 always() 通知会丢。
+  # 💡 作业内所有步骤都不改变流水线结论：数据缺失只标注「未获取」，发送失败只告警。
+  # ==========================================================================
+  notify-on-failure:
+    needs: [ build-and-test, redteam-hijack ]
+    if: always() && failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read      # 读 Jobs / 日志 API，用于定位失败阶段与完整日志
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1   # 仅用于读取 commit 作者信息
+
+      - name: Download JUnit report (if any)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: junit-report
+          path: notification/artifacts
+
+      - name: Build failure notification
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+          NOTIFY_WEBHOOK_TYPE: ${{ vars.NOTIFY_WEBHOOK_TYPE || 'text' }}
+          DEFECT_TRACKER_URL: ${{ vars.DEFECT_TRACKER_URL }}
+        run: |
+          python scripts/failure_notify.py
+
+      - name: Upload failure notification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-notification
+          path: notification/
+          retention-days: 7
+          if-no-files-found: warn

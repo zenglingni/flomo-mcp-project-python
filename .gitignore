@@ -49,6 +49,9 @@ deepeval-report/
 # JUnit 报告与测试趋势数据（CI 以 artifact 留存，见 .github/scripts/test_report.py）
 reports/
 
+# 失败通知产物（CI 以 artifact 留存，见 scripts/failure_notify.py）
+notification/
+
 # DeepEval 本地运行缓存
 .deepeval/
 
