@@ -76,6 +76,8 @@ jobs:
       timeout-minutes: 10
       env:
         DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        # 模型名走仓库 Variables（Settings → Variables），未配置时回落到 deepseek-chat
+        DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL || 'deepseek-chat' }}
         LLM_JUDGE_ENABLED: "1"
       run: |
         if [ -z "$DEEPSEEK_API_KEY" ]; then
@@ -102,6 +104,46 @@ jobs:
         name: l5-quality-report
         path: l5-report.json
         if-no-files-found: ignore
+
+    # ========================================================================
+    # 测试报告与趋势（追加段）
+    # 💡 非侵入约束：以上既有步骤一律不改；本段全部 if: always() + continue-on-error，
+    #    只做观测，不参与作业结论判定，失败也只告警。
+    # 💡 为什么重跑一次测试：--junitxml 只能在执行时产生，而既有 pytest 步骤不允许修改，
+    #    因此用一次不带覆盖率的重跑来换取标准 JUnit；代价是测试耗时增加，可接受。
+    # ========================================================================
+    - name: Generate JUnit Report
+      if: always()
+      continue-on-error: true
+      run: |
+        mkdir -p reports
+        pytest tests/ deepeval_test/tests -q --junitxml=reports/junit.xml
+
+    - name: Test Trend Summary
+      if: always()
+      continue-on-error: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        python .github/scripts/test_report.py
+
+    - name: Upload JUnit Report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: junit-report
+        path: reports/junit.xml
+        retention-days: 14  # XML 体积大、排障时效短，保留 14 天
+        if-no-files-found: warn
+
+    - name: Upload Test History
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: junit-history
+        path: reports/history.json
+        retention-days: 30  # 趋势数据只有几 KB，保留 30 天覆盖月度观察窗口
+        if-no-files-found: warn
 
   # 💡 安全阶段：功能测试通过后才跑劫持对抗，避免把"功能坏了"误报成"防线失守"。
   # 代码变更即触发；定时巡检见 redteam-nightly.yml。

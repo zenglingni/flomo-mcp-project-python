@@ -36,6 +36,8 @@ jobs:
       - name: Run DeepEval semantic evaluation
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          # 与本地 .env 对齐：模型名取仓库 Variables，未配置时回落到 deepseek-chat
+          DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL || 'deepseek-chat' }}
         run: |
           # 未配置 secret 时 GitHub 会注入空字符串：显式跳过，避免夜间任务因 401 刷红
           if [ -z "$DEEPSEEK_API_KEY" ]; then

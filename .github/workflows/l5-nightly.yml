@@ -34,6 +34,8 @@ jobs:
       - name: Full 158-sample evaluation
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          # 与本地 .env 对齐：模型名取仓库 Variables，未配置时回落到 deepseek-chat
+          DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL || 'deepseek-chat' }}
           LLM_JUDGE_ENABLED: "1"
         run: |
           if [ -z "$DEEPSEEK_API_KEY" ]; then

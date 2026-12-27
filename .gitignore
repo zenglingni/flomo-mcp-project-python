@@ -46,6 +46,9 @@ redteam-report/
 # DeepEval 评测报告（CI 以 artifact 留存）
 deepeval-report/
 
+# JUnit 报告与测试趋势数据（CI 以 artifact 留存，见 .github/scripts/test_report.py）
+reports/
+
 # DeepEval 本地运行缓存
 .deepeval/
 
