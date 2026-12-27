@@ -84,6 +84,7 @@ sources:
 |---|---|---|---|---|
 | 2026-12-27 | T1 | `pytest tests/test_traceability.py -q`；本地 `python scripts/traceability.py` | 8 passed；本地采集：构建号 42、分支 main、commit、依赖声明 2 个、报告 1 个、模型 deepseek-flash、Judge `deepeval ==4.3.7 / deepseek-chat`、样本 6 个、红队规则 26 个；无 Token 时覆盖率「未获取」，退出码 0 | 通过 |
 | 2026-12-27 | T2 | `yaml.safe_load` 四个 workflow 与 action；`git diff` 检查；`ruff` + 全量 pytest | 作业列表：python-ci 增加 `traceability`，三个 nightly 各增加一个；既有作业无删除行；145 passed + 1 skipped、ruff 零告警 | 通过（真实四场景待 CI 首跑观察） |
+| 2026-12-27 | T2 修复 | CI 首跑报 `Unrecognized named-value: 'vars'`（action.yml L68/L69）；改为入参后重跑 `yaml.safe_load`（5 文件）+ 复合动作 `vars` 扫描 + `pytest tests/test_traceability.py -q` | 报错原因：composite action 的 step `env` 不支持 `vars` 上下文；action.yml 新增 `deepseek_model`/`llm_judge_model` 入参（默认 `deepseek-chat`），四个 workflow 调用处传 `${{ vars.* || 'deepseek-chat' }}`；YAML 全部可解析、复合动作内已无 `vars` 表达式、8 passed | 通过 |
 
 ## 9. 偏差与决策
 
@@ -93,3 +94,4 @@ sources:
 | 2026-12-27 | 每条流水线各写一套采集步骤 | 复合动作 + 每条流水线一个 8 行作业 | 四处复制会漂移；复合动作只在调用处出现一次 |
 | 2026-12-27 | 每次构建重新生成覆盖率报告 | 解析运行日志的 `TOTAL` 行 | 既有 pytest 步骤不允许改动，无法追加 `--cov-report`；日志解析为零侵入方案 |
 | 2026-12-27 | 指纹用绝对路径 | 改为仓库相对路径 | 不同 runner 检出路径不同，绝对路径会让同一份代码指纹不稳定，跨构建对比失效 |
+| 2026-12-27 | 复合动作内直接用 `vars.DEEPSEEK_MODEL` / `vars.LLM_JUDGE_MODEL` | 改为声明 `deepseek_model`/`llm_judge_model` 入参，由调用方 workflow 传入 `vars`，动作内兜底 `deepseek-chat` | composite action 元数据只允许 `github`/`env`/`inputs`/`steps` 等上下文，使用 `vars` 会让整个 workflow 模板校验失败（作业根本无法启动） |

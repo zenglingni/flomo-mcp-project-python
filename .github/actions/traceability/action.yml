@@ -5,6 +5,15 @@ inputs:
   token:
     description: 'GITHUB_TOKEN，用于读取运行日志与历史追溯制品'
     required: true
+  # composite action 内不可使用 vars 上下文，模型名由调用方以入参传入并在此兜底
+  deepseek_model:
+    description: '主模型名，由调用方从仓库 Variables 传入'
+    required: false
+    default: 'deepseek-chat'
+  llm_judge_model:
+    description: 'Judge 模型名，由调用方从仓库 Variables 传入'
+    required: false
+    default: 'deepseek-chat'
 
 runs:
   using: composite
@@ -65,8 +74,8 @@ runs:
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.token }}
-        DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL || 'deepseek-chat' }}
-        LLM_JUDGE_MODEL: ${{ vars.LLM_JUDGE_MODEL || 'deepseek-chat' }}
+        DEEPSEEK_MODEL: ${{ inputs.deepseek_model }}
+        LLM_JUDGE_MODEL: ${{ inputs.llm_judge_model }}
       run: python scripts/traceability.py
 
     - name: Upload traceability archive

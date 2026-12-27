@@ -89,3 +89,5 @@ jobs:
         uses: ./.github/actions/traceability
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          deepseek_model: ${{ vars.DEEPSEEK_MODEL || 'deepseek-chat' }}
+          llm_judge_model: ${{ vars.LLM_JUDGE_MODEL || 'deepseek-chat' }}
