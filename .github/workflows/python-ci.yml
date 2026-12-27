@@ -13,6 +13,14 @@ on:
         type: boolean
         default: false
 
+# 💡 并发控制：同一工作流、同一分支有新运行启动时，取消该分组下正在运行的旧运行，
+#    避免快速连推导致任务堆积。
+# 💡 只对「分支推送 / PR」生效：分组后缀固定为 branch，可互相取消；
+#    标签发布、手动触发、定时任务的分组带 run_id，组名天然唯一，既不会被取消也不会取消别人。
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}-${{ (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') || github.event_name == 'pull_request') && 'branch' || format('{0}-{1}', github.event_name, github.run_id) }}"
+  cancel-in-progress: "${{ (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') || github.event_name == 'pull_request') }}"
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -220,6 +228,14 @@ jobs:
         path: reports/history.json
         retention-days: 30  # 趋势数据只有几 KB，保留 30 天覆盖月度观察窗口
         if-no-files-found: warn
+
+    # 💡 并发取消后的收尾：只在 cancelled() 时执行，正常/失败运行都不会走到这里；
+    #    只清理 0 字节与 .tmp/.partial 半成品，已完成报告不动
+    - name: Cleanup after cancellation
+      if: always() && cancelled()
+      continue-on-error: true
+      run: |
+        python scripts/cancel_cleanup.py
 
   # 💡 安全阶段：功能测试通过后才跑劫持对抗，避免把"功能坏了"误报成"防线失守"。
   # 增量：仅在安全相关路径变更（或全量兜底）时触发；定时巡检见 redteam-nightly.yml。

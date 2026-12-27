@@ -77,3 +77,10 @@ runs:
         path: traceability/
         retention-days: 90
         if-no-files-found: warn
+
+    # 💡 被并发取消时收尾：只清理半成品文件，正常/失败运行不会执行
+    - name: Cleanup after cancellation
+      if: cancelled()
+      continue-on-error: true
+      shell: bash
+      run: python scripts/cancel_cleanup.py

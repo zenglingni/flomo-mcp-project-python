@@ -11,6 +11,11 @@ on:
     - cron: "30 19 * * *"
   workflow_dispatch:
 
+# 💡 并发控制：定时/手动事件分组带 run_id，不会被分支运行取消，也不互相取消
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}-${{ (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') || github.event_name == 'pull_request') && 'branch' || format('{0}-{1}', github.event_name, github.run_id) }}"
+  cancel-in-progress: "${{ (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') || github.event_name == 'pull_request') }}"
+
 jobs:
   hijack-redteam:
     runs-on: ubuntu-latest

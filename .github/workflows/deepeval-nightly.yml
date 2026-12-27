@@ -11,6 +11,12 @@ on:
     - cron: "0 20 * * *"
   workflow_dispatch:
 
+# 💡 并发控制：定时/手动事件的分组带 run_id，组名天然唯一——
+#    既不会被分支运行的 cancel-in-progress 取消，也不会互相取消（本流水线只做观察，不抢占）
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}-${{ (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') || github.event_name == 'pull_request') && 'branch' || format('{0}-{1}', github.event_name, github.run_id) }}"
+  cancel-in-progress: "${{ (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') || github.event_name == 'pull_request') }}"
+
 jobs:
   deepeval:
     runs-on: ubuntu-latest
