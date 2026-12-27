@@ -3,16 +3,43 @@ name: Python MCP QA Pipeline
 on:
   push:
     branches: [ "main" ]
+    tags: [ "v*" ]        # 标签发布按全量执行（见 scripts/change_scope.py）
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
+    inputs:
+      force_full:
+        description: "强制运行完整测试套件（忽略变更范围）"
+        type: boolean
+        default: false
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    # 💡 把变更范围判定结果暴露给 redteam 作业（决定是否触发安全扫描）
+    outputs:
+      run_core: ${{ steps.scope.outputs.run_core }}
+      run_deepeval: ${{ steps.scope.outputs.run_deepeval }}
+      run_alumni: ${{ steps.scope.outputs.run_alumni }}
+      security: ${{ steps.scope.outputs.security }}
+      full: ${{ steps.scope.outputs.full }}
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+      with:
+        fetch-depth: 0   # 需要完整历史才能对比 base...head 变更范围
+
+    # 💡 智能增量测试入口：输出 run_core / run_deepeval / run_alumni / security / full
+    #    拿不到 diff（新分支/浅克隆/强推）、标签发布、手动全量都会自动兜底为全量
+    - name: Detect change scope
+      id: scope
+      run: |
+        python scripts/change_scope.py \
+          --event "${{ github.event_name }}" \
+          --before "${{ github.event.before }}" \
+          --base-ref "${{ github.base_ref }}" \
+          --force-full "${{ github.event.inputs.force_full }}"
 
     - name: Set up Python 3.12
       id: setup-python
@@ -64,17 +91,20 @@ jobs:
     # deepeval_test/tests 是迁出后的 DeepEval 接入层单测，与主套件同进程顺序执行
     # --cov-fail-under=90 是质量红线（当前实际 100%），用于拦截覆盖率回退
     - name: Run Pytest Matrix
+      if: steps.scope.outputs.run_core == 'true'
       run: |
         pytest tests/ deepeval_test/tests -v --cov=src --cov-report=term-missing --cov-fail-under=90
 
     # 💡 L4 独立门禁校验：读取测试生成的 trace 文件，校验 MCP 协议时序
     - name: Run Trace Protocol Validation
+      if: steps.scope.outputs.run_core == 'true'
       run: |
         python tests/check_trace.py test_trace.jsonl
 
     # 💡 DeepEval 确定性门禁：工具轨迹、参数、延迟预算，不调用模型、零成本。
     # 语义指标（GEval）由 deepeval-nightly.yml 在真实 Judge 下执行。
     - name: DeepEval Offline Gate
+      if: steps.scope.outputs.run_deepeval == 'true'
       run: |
         python deepeval_test/run_deepeval.py \
           --mode offline --report-dir deepeval-report --min-pass-rate 100
@@ -91,6 +121,7 @@ jobs:
     # 样本文件被误删/改坏/用例 id 写错都会在这里直接失败，
     # 这类腐化若不拦，后续所有质量结论都会失真。
     - name: L5 Judge Assets Self-Check
+      if: steps.scope.outputs.run_deepeval == 'true'
       run: |
         python tests/judge_quality_eval.py --self-check
         python tests/judge_quality_eval.py --samples-file tests/samples/long-tail.json --self-check
@@ -102,6 +133,7 @@ jobs:
     # 解除条件：连续 5 次 PR 运行中漏放=0 且误报≤1，再删掉这一行转为阻断。
     # 直接阻断的风险：模型抖动会把无关 PR 刷红，团队最终会绕过或关掉整条门禁。
     - name: L5 Semantic Judge Gate
+      if: steps.scope.outputs.run_deepeval == 'true'
       continue-on-error: true
       timeout-minutes: 10
       env:
@@ -136,6 +168,20 @@ jobs:
         if-no-files-found: ignore
 
     # ========================================================================
+    # 增量：非核心模块（校友小程序）只有相关目录变更时才安装依赖并跑自己的测试集
+    # 💡 独立依赖声明在 alumni-miniapp/requirements.txt，不进根依赖，避免污染核心环境
+    # ========================================================================
+    - name: Install alumni-miniapp dependencies
+      if: steps.scope.outputs.run_alumni == 'true'
+      run: |
+        pip install -r alumni-miniapp/requirements.txt
+
+    - name: Run alumni-miniapp tests
+      if: steps.scope.outputs.run_alumni == 'true'
+      run: |
+        pytest alumni-miniapp/alumni_miniapp/tests -q
+
+    # ========================================================================
     # 测试报告与趋势（追加段）
     # 💡 非侵入约束：以上既有步骤一律不改；本段全部 if: always() + continue-on-error，
     #    只做观测，不参与作业结论判定，失败也只告警。
@@ -143,14 +189,14 @@ jobs:
     #    因此用一次不带覆盖率的重跑来换取标准 JUnit；代价是测试耗时增加，可接受。
     # ========================================================================
     - name: Generate JUnit Report
-      if: always()
+      if: always() && steps.scope.outputs.run_core == 'true'
       continue-on-error: true
       run: |
         mkdir -p reports
         pytest tests/ deepeval_test/tests -q --junitxml=reports/junit.xml
 
     - name: Test Trend Summary
-      if: always()
+      if: always() && steps.scope.outputs.run_core == 'true'
       continue-on-error: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -158,7 +204,7 @@ jobs:
         python .github/scripts/test_report.py
 
     - name: Upload JUnit Report
-      if: always()
+      if: always() && steps.scope.outputs.run_core == 'true'
       uses: actions/upload-artifact@v4
       with:
         name: junit-report
@@ -167,7 +213,7 @@ jobs:
         if-no-files-found: warn
 
     - name: Upload Test History
-      if: always()
+      if: always() && steps.scope.outputs.run_core == 'true'
       uses: actions/upload-artifact@v4
       with:
         name: junit-history
@@ -176,9 +222,10 @@ jobs:
         if-no-files-found: warn
 
   # 💡 安全阶段：功能测试通过后才跑劫持对抗，避免把"功能坏了"误报成"防线失守"。
-  # 代码变更即触发；定时巡检见 redteam-nightly.yml。
+  # 增量：仅在安全相关路径变更（或全量兜底）时触发；定时巡检见 redteam-nightly.yml。
   redteam-hijack:
     needs: build-and-test
+    if: needs.build-and-test.outputs.security == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
