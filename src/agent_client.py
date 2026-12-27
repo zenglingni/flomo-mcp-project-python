@@ -55,9 +55,13 @@ DEFAULT_QUERY = (
 
 # DeepSeek 完全兼容 OpenAI 协议，因此直接复用 AsyncOpenAI。
 # 💡 必须用 AsyncOpenAI：同步客户端会阻塞事件循环，导致 MCP 管道通信死锁。
+# 💡 用 `or` 而不是 os.getenv 的默认值：GitHub Actions 在未配置 secret 时会把变量写成
+#    空字符串而不是删除变量，此时 os.getenv(key, "sk-xxx") 仍返回 ""，而 openai 新版
+#    对空 Key 会在构造时抛 OpenAIError，导致不调用模型的离线门禁 / 单测在 import 阶段就失败。
+_LLM_API_KEY = os.getenv("DEEPSEEK_API_KEY") or "sk-xxx"
 llm_client = AsyncOpenAI(
-    api_key=os.getenv("DEEPSEEK_API_KEY", "sk-xxx"),
-    base_url=os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
+    api_key=_LLM_API_KEY,
+    base_url=os.getenv("DEEPSEEK_BASE_URL") or "https://api.deepseek.com",
 )
 MODEL_NAME = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 

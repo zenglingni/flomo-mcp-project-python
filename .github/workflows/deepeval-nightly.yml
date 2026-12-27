@@ -37,6 +37,11 @@ jobs:
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: |
+          # 未配置 secret 时 GitHub 会注入空字符串：显式跳过，避免夜间任务因 401 刷红
+          if [ -z "$DEEPSEEK_API_KEY" ]; then
+            echo "::warning::未配置 DEEPSEEK_API_KEY，夜间语义评估跳过"
+            exit 0
+          fi
           set +e
           python deepeval_test/run_deepeval.py \
             --mode real --rounds 2 --min-pass-rate 80 \
